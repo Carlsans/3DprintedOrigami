@@ -42,7 +42,9 @@ function cs_inside(p, size, margin = 0) =
 function cs_num(x) = let(f = floor(x), a = floor((x - f) * 1e6), b = round(((x - f) * 1e6 - a) * 1e6))
   str(f, ":", a, ":", b);
 
-module cs_echo(size, creases, holes, creasewidth, holediameter) {
+function cs_join(list, i = 0) = i >= len(list) ? "" : str(list[i], cs_join(list, i + 1));
+
+module cs_echo(size, creases, holes, creasewidth, holediameter, cutouts = []) {
   echo(str("CP_SHEET;", cs_num(size[0]), ";", cs_num(size[1]), ";",
            cs_num(creasewidth), ";", cs_num(holediameter)));
   for (c = creases)
@@ -50,6 +52,8 @@ module cs_echo(size, creases, holes, creasewidth, holediameter) {
              cs_num(c[1][0]), ";", cs_num(c[1][1]), ";", c[2]));
   for (h = holes)
     echo(str("CP_HOLE;", cs_num(h[0]), ";", cs_num(h[1])));
+  for (c = cutouts)
+    echo(str("CP_CUT", cs_join([for (p = c) str(";", cs_num(p[0]), ";", cs_num(p[1]))])));
 }
 
 // One groove in 2D: a strip of width w, extended by w/2 past each end so that
@@ -78,11 +82,13 @@ module cs_holes(holes, d) {
 //                     creasethickness deep and leave a hinge of
 //                     sheetthickness - creasethickness.
 //   verify          : echo the pattern for tools/verify_creases.py
+//   cutouts         : polygons cut out of the sheet (their edges are free paper edges)
 module crease_sheet(size, creases, holes = [], sheetthickness = 0.4, creasethickness = 0.2,
-                    creasewidth = 0.5, holediameter = 3, mvsides = false, verify = false) {
+                    creasewidth = 0.5, holediameter = 3, mvsides = false, verify = false,
+                    cutouts = []) {
   cc = cs_clip_all(creases, size);
   hh = [for (h = holes) if (cs_inside(h, size)) h];
-  if (verify) cs_echo(size, cc, hh, creasewidth, holediameter);
+  if (verify) cs_echo(size, cc, hh, creasewidth, holediameter, cutouts);
 
   top = [for (c = cc) if (!mvsides || c[2] >= 0) c];
   bottom = [for (c = cc) if (mvsides && c[2] < 0) c];
@@ -93,6 +99,7 @@ module crease_sheet(size, creases, holes = [], sheetthickness = 0.4, creasethick
       square(size);
       cs_grooves(bottom, creasewidth);
       cs_holes(hh, holediameter);
+      for (c = cutouts) polygon(c);
     }
   // upper layer: the grooves are the gaps in it
   translate([0, 0, creasethickness])
@@ -101,6 +108,7 @@ module crease_sheet(size, creases, holes = [], sheetthickness = 0.4, creasethick
         square(size);
         cs_grooves(top, creasewidth);
         cs_holes(hh, holediameter);
+        for (c = cutouts) polygon(c);
       }
 }
 

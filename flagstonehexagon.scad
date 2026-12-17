@@ -1,0 +1,37 @@
+// Hexagon flagstone tessellation (shrink-rotate of the hexagonal tiling 6.6.6):
+// hexagonal flagstones with a triangle twist at every corner of the honeycomb.
+// The twists alternate mountain / valley, so the flagstones come out separated
+// by a ring of pleats.
+//
+// Variations (all checked with tools/check_all.py):
+//   rotation = 20, shrink = 0.6     default
+//   rotation = 10, shrink = 0.8     big flagstones, thin pleats
+//   rotation = 30, shrink = 0.5
+//   rotation = 40, shrink = 0.4     small flagstones, big twists
+use <creasesheet.scad>
+use <flagstones.scad>
+
+sheetwidth = 150;
+sheetthickness = 0.4;
+creasethickness = 0.2;
+creasewidth = 0.5;
+holediameter = 2.5;    // 0 = no holes
+mvsides = false;       // true = valley grooves printed on the bottom face
+verify = false;        // set by tools/verify_creases.py
+
+hexagonedge = 15;      // edge of a hexagon of the underlying honeycomb
+rotation = 20;         // turn of each flagstone (degrees)
+shrink = 0.6;          // flagstone size / tile size
+
+L = hexagonedge;
+a1 = sqrt(3) * L * cs_dir(30);
+a2 = sqrt(3) * L * cs_dir(90);
+N = ceil(sheetwidth / (sqrt(3) * L)) + 2;
+centre = [sheetwidth / 2, sheetwidth / 2];
+// every hexagon has its vertex 0 in the same class: lattice moves keep the honeycomb's two classes
+honeycomb = [for (i = [-N:N]) for (j = [-N:N]) let(c = centre + i * a1 + j * a2)
+  if (cs_inside(c, [sheetwidth, sheetwidth], 3 * L)) fs_regular_tile(c, 6, L, 0, 0, [6, 6, 6, 6, 6, 6])];
+
+crease_sheet([sheetwidth, sheetwidth], flagstone_creases(honeycomb, shrink, rotation),
+             flagstone_holes(honeycomb, shrink, rotation),
+             sheetthickness, creasethickness, creasewidth, holediameter, mvsides, verify);

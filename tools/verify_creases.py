@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Check that a crease-pattern .scad file (one using creasesheet.scad) folds flat.
 
-    python3 tools/verify_creases.py miuraori.scad [-D columns=12 ...] [--png out.png]
+    python3 tools/verify_creases.py miuraori.scad [-D columns=12 ...] [--png out.png] [--solve]
 
 OpenSCAD is run with verify=true, which makes crease_sheet() echo every crease
-(already clipped to the sheet), every hole and the sheet size. The script then:
+(already clipped to the sheet), every hole, every cut-out and the sheet size.
+The script then:
 
   * builds the planar crease graph, splitting creases wherever they cross or
     touch, so a crease that crosses another without a proper vertex is caught;
+    the sheet outline and cut-outs are free paper edges;
   * at every interior vertex checks
       - even degree (a crease that stops in the middle of the sheet fails),
       - Kawasaki: alternate angles sum to 180 degrees,
@@ -15,15 +17,19 @@ OpenSCAD is run with verify=true, which makes crease_sheet() echo every crease
         big-little-big lemma together decide if one vertex can fold flat);
   * folds the whole sheet (each face reflected across the creases from a root
     face) and checks every crease agrees with that fold, i.e. the flat-folded
-    state exists and is unique;
+    state exists and is unique (this also covers sheets with cut-outs, where
+    Kawasaki alone isn't enough);
+  * with --solve, searches for any mountain/valley assignment that works at
+    every vertex, independently of the file's own: "NO" proves the pattern
+    can't fold flat whatever you do;
   * reports physical limits: narrowest panel, smallest corner angle, holes that
     miss a vertex or overlap each other;
   * optionally draws the crease pattern and the folded state to a PNG.
 
 Exit status is 0 when the pattern passes, 1 otherwise. Local and fold-map checks
 do not prove the layers can be stacked without the paper passing through
-itself (that is NP-hard in general), but every pattern here is a classic one
-whose layer order is known to work.
+itself (that is NP-hard in general). Most patterns here are classic ones whose
+layer order is known to work; for the others only a fold will tell.
 """
 import argparse
 import math
@@ -31,6 +37,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import itertools
 from collections import defaultdict, deque
 
 import numpy as np
@@ -70,6 +77,9 @@ def run_openscad(scad, defines):
             sheet = dict(w=num(f[1]), h=num(f[2]), creasewidth=num(f[3]), holediameter=num(f[4]))
         elif f[0] == "CP_CREASE":
             creases.append(((num(f[1]), num(f[2])), (num(f[3]), num(f[4])), int(f[5])))
+        elif f[0] == "CP_CUT":
+            v = [num(x) for x in f[1:]]
+            sheet.setdefault("cutouts", []).append(list(zip(v[0::2], v[1::2])))
         elif f[0] == "CP_HOLE":
             holes.append((num(f[1]), num(f[2])))
     if sheet is None:
@@ -79,6 +89,12 @@ def run_openscad(scad, defines):
 
 # --------------------------------------------------------------------- graph
 class Graph:
+    def on_boundary(self, v):
+        """True for vertices on the sheet outline or a cut-out (free paper edge)."""
+        if not hasattr(self, "_bnd"):
+            self._bnd = {i for e, mv in self.edges.items() if mv == BOUNDARY for i in e}
+        return v in self._bnd
+
     def __init__(self):
         self.pts = []
         self.grid = {}
@@ -102,12 +118,12 @@ class Graph:
         if i == j:
             return
         key = (min(i, j), max(i, j))
-        if mv != BOUNDARY or key not in self.line:
+        if mv == BOUNDARY or key not in self.line:
             self.line[key] = line
         old = self.edges.get(key)
         if old is not None and old != mv:
             if BOUNDARY in (old, mv):
-                mv = old if old != BOUNDARY else mv    # a crease along the edge: keep the crease
+                mv = BOUNDARY          # a crease along the paper's edge folds nothing
             else:
                 self.conflicts.append((key, old, mv))
         self.edges[key] = mv
@@ -117,6 +133,8 @@ def build_graph(sheet, creases):
     w, h = sheet["w"], sheet["h"]
     segs = list(creases) + [((0, 0), (w, 0), BOUNDARY), ((w, 0), (w, h), BOUNDARY),
                             ((w, h), (0, h), BOUNDARY), ((0, h), (0, 0), BOUNDARY)]
+    for poly in sheet.get("cutouts", []):          # cut-out edges are free paper edges too
+        segs += [(poly[k], poly[(k + 1) % len(poly)], BOUNDARY) for k in range(len(poly))]
     P = np.array([s[0] for s in segs], float)
     Q = np.array([s[1] for s in segs], float)
     D = Q - P
@@ -197,7 +215,7 @@ def check_vertices(g, sheet):
     errors, info = [], dict(vertices=0, real=[], min_sector=360.0, degrees=defaultdict(int), unassigned=0)
     for v, nbrs in adj.items():
         x, y = g.pts[v]
-        if min(x, w - x, y, h - y) <= MERGE_TOL:
+        if g.on_boundary(v):
             continue
         creases = [(math.degrees(math.atan2(g.pts[j][1] - y, g.pts[j][0] - x)) % 360, mv)
                    for j, mv in nbrs if mv != BOUNDARY]
@@ -229,6 +247,79 @@ def check_vertices(g, sheet):
         elif not crimp_foldable(sectors, mvs):
             errors.append(f"mountain/valley assignment can't fold flat at {where} (big-little-big)")
     return errors, info
+
+
+# ------------------------------------------------------------ MV solver
+def solve_mv(g, sheet, prefer=None):
+    """Search for any mountain/valley assignment that lets every vertex fold flat.
+
+    Each interior vertex allows only the assignments that pass the crimp test;
+    the search propagates those constraints and backtracks when stuck.
+    Returns {edge: mv} or None when no assignment exists."""
+    w, h = sheet["w"], sheet["h"]
+    adj = defaultdict(list)
+    for (i, j), mv in g.edges.items():
+        if mv != BOUNDARY:
+            adj[i].append((j, (i, j)))
+            adj[j].append((i, (i, j)))
+    cons, var_cons = [], defaultdict(list)
+    for v, nbrs in adj.items():
+        x, y = g.pts[v]
+        if g.on_boundary(v):
+            continue
+        cr = sorted(((math.degrees(math.atan2(g.pts[j][1] - y, g.pts[j][0] - x)) % 360, e) for j, e in nbrs))
+        d = len(cr)
+        ang = [c[0] for c in cr]
+        sectors = [(ang[(k + 1) % d] - ang[k]) % 360 or 360 for k in range(d)]
+        allowed = [t for t in itertools.product((1, -1), repeat=d) if crimp_foldable(sectors, t)]
+        if not allowed:
+            return None
+        for _, e in cr:
+            var_cons[e].append(len(cons))
+        cons.append(([e for _, e in cr], allowed))
+    prefer = prefer or {}
+    sys.setrecursionlimit(100000)
+
+    def propagate(assign, queue):
+        while queue:
+            vars_, allowed = cons[queue.pop()]
+            ok = [t for t in allowed if all(assign.get(x, t[i]) == t[i] for i, x in enumerate(vars_))]
+            if not ok:
+                return False
+            for i, x in enumerate(vars_):
+                if x not in assign:
+                    vals = {t[i] for t in ok}
+                    if len(vals) == 1:
+                        assign[x] = vals.pop()
+                        queue.extend(var_cons[x])
+        return True
+
+    order = sorted(var_cons, key=lambda e: (g.pts[e[0]][0], g.pts[e[0]][1]))
+
+    def search(assign):
+        free = next((e for e in order if e not in assign), None)
+        if free is None:
+            return assign
+        first = prefer.get(free, 1) or 1
+        for val in (first, -first):
+            a = dict(assign)
+            a[free] = val
+            if propagate(a, list(var_cons[free])):
+                r = search(a)
+                if r is not None:
+                    return r
+        return None
+
+    start = {}
+    if not propagate(start, list(range(len(cons)))):
+        return None
+    sol = search(start)
+    if sol is None:
+        return None
+    for e in g.edges:                       # creases touching no interior vertex
+        if g.edges[e] != BOUNDARY and e not in sol:
+            sol[e] = prefer.get(e, 1) or 1
+    return sol
 
 
 # ------------------------------------------------------------------ fold map
@@ -271,9 +362,28 @@ def reflection(p, q):
     return T
 
 
-def fold(g):
+def inside(p, poly):
+    x, y = p
+    c = False
+    for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            c = not c
+    return c
+
+
+def fold(g, cutouts=()):
     faces, face_of, area = faces_of(g)
     inner = [k for k, a in enumerate(area) if a > 1e-9]
+    if cutouts:                                      # faces that are holes in the sheet
+        def interior_point(f):
+            pts = np.array([g.pts[v] for v in faces[f]])
+            for k in range(len(pts)):                # centroid of an ear: inside the face
+                a, b, c = pts[k - 1], pts[k], pts[(k + 1) % len(pts)]
+                cand = (a + b + c) / 3
+                if inside(cand, [tuple(p) for p in pts]):
+                    return cand
+            return pts.mean(axis=0)
+        inner = [k for k in inner if not any(inside(interior_point(k), poly) for poly in cutouts)]
     T = {}
     worst = 0.0
     adj = defaultdict(list)
@@ -315,7 +425,7 @@ def physical(g, sheet, holes, real):
     A, B = pts[E0], pts[E1]
     lens2 = ((B - A) ** 2).sum(-1)
     used = sorted({v for e in crease_edges for v in e})
-    on_edge = lambda v: min(pts[v][0], w - pts[v][0], pts[v][1], h - pts[v][1]) <= MERGE_TOL
+    on_edge = g.on_boundary
 
     def narrowest(vertices):
         best = (math.inf, (0, 0))
@@ -360,7 +470,7 @@ def physical(g, sheet, holes, real):
 
 
 # ------------------------------------------------------------------- drawing
-def draw(g, sheet, holes, faces, inner, T, png, title):
+def draw(g, sheet, holes, faces, inner, T, png, title, dpi=110):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -387,7 +497,7 @@ def draw(g, sheet, holes, faces, inner, T, png, title):
     a2.set_title("folded flat (x-ray): yellow = top face up, blue = flipped")
     fig.suptitle(title)
     fig.tight_layout()
-    fig.savefig(png, dpi=110)
+    fig.savefig(png, dpi=dpi)
     plt.close(fig)
 
 
@@ -397,6 +507,9 @@ def main():
     ap.add_argument("scad")
     ap.add_argument("-D", dest="defines", action="append", default=[], help="var=value passed to openscad")
     ap.add_argument("--png", help="draw the crease pattern and folded state here")
+    ap.add_argument("--dpi", type=int, default=110, help="resolution of the drawing")
+    ap.add_argument("--solve", action="store_true",
+                    help="also search for any valid mountain/valley assignment (and draw it if the file's fails)")
     args = ap.parse_args()
 
     sheet, creases, holes = run_openscad(args.scad, args.defines)
@@ -406,7 +519,7 @@ def main():
               for k, _, _ in g.conflicts]
     verr, info = check_vertices(g, sheet)
     errors += verr
-    faces, inner, T, worst, unreached = fold(g)
+    faces, inner, T, worst, unreached = fold(g, sheet.get("cutouts", []))
     if unreached:
         errors.append(f"{len(unreached)} faces not reached by the fold")
     # chained reflections accumulate rounding error; a real mismatch is millimetres
@@ -432,8 +545,20 @@ def main():
         print("  " + n)
     for wmsg in warns:
         print("  WARNING: " + wmsg)
+    if args.solve:
+        own = {e: mv for e, mv in g.edges.items() if mv != BOUNDARY}
+        sol = solve_mv(g, sheet, prefer=own)
+        if sol is None:
+            print("  solver: NO mountain/valley assignment can fold every vertex flat")
+        else:
+            diff = sum(1 for e, mv in own.items() if mv != sol[e])
+            print(f"  solver: a valid mountain/valley assignment exists ({diff} of {len(own)} creases differ from the file's)")
+            if diff and any("mountain/valley" in e or "Maekawa" in e for e in errors):
+                for e, mv in sol.items():
+                    g.edges[e] = mv
+                print("  (the drawing shows the solver's assignment)")
     if args.png:
-        draw(g, sheet, holes, faces, inner, T, args.png, os.path.basename(args.scad))
+        draw(g, sheet, holes, faces, inner, T, args.png, os.path.basename(args.scad), args.dpi)
         print(f"  drawing: {args.png}")
     if errors:
         print(f"  FAIL: {len(errors)} problems")
