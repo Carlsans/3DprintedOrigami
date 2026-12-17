@@ -1,0 +1,4 @@
+# OpenSCAD auto-format backups
+*.scadbak
+# Python cache
+__pycache__/
