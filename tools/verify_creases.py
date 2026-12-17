@@ -80,12 +80,17 @@ def run_openscad(scad, defines):
         elif f[0] == "CP_CUT":
             v = [num(x) for x in f[1:]]
             sheet.setdefault("cutouts", []).append(list(zip(v[0::2], v[1::2])))
+        elif f[0] == "CP_OUTLINE":                   # sheet outline, when it isn't the rectangle
+            v = [num(x) for x in f[1:]]
+            params["_outline"] = list(zip(v[0::2], v[1::2]))
         elif f[0] == "CP_PARAM":                     # pattern parameters for the other tools
             params[f[1]] = num(f[2])
         elif f[0] == "CP_HOLE":
             holes.append((num(f[1]), num(f[2])))
     if sheet is None:
         sys.exit("no CP_SHEET line: does the file call crease_sheet(..., verify = verify)?")
+    if "_outline" in params:
+        sheet["outline"] = params.pop("_outline")
     sheet["params"] = params
     return sheet, creases, holes
 

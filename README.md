@@ -1,9 +1,10 @@
 # 3D printed origami
 
-Origami tessellations printed as a thin plastic sheet (0.4 mm) with grooves
-on every crease (0.5 mm wide, leaving a 0.2 mm hinge) and pressure-release
-holes at the vertices where many layers meet. Print the sheet flat, then fold
-along the grooves.
+Origami tessellations and modular origami units printed as a thin plastic
+sheet (0.4 mm) with grooves on every crease (0.5 mm wide, leaving a 0.2 mm
+hinge) and pressure-release holes at the vertices where many layers meet.
+Print the sheet flat, then fold along the grooves. The tessellations are in
+[`patterns/`](patterns), the modular units in [`modular/`](#modular-origami).
 
 Each pattern has its own folder in [`patterns/`](patterns) containing:
 
@@ -33,6 +34,38 @@ The print doesn't show which way each groove folds, so fold from the guide.
 (3D) marks patterns that make a 3D shape: their layers can't all be pressed
 flat. Each `.scad` file's header lists the variations that were checked; the
 exact settings are in [`tools/check_all.py`](tools/check_all.py).
+
+## Modular origami
+
+Units printed separately and slotted together, without glue: every unit has
+tabs and pockets, and each tab slides into the pocket of another unit. Each
+unit has its own folder in [`modular/`](modular) with the `.scad` source, one
+STL per variant, a two-sided `-guide.pdf` and `preview.png`.
+* **Front of the guide:** the unit's crease pattern and step-by-step folding
+  diagrams.
+* **Back of the guide:** the unit folded, part of an assembly, and every
+  shape it builds with the number of units.
+
+| | | |
+|:-:|:-:|:-:|
+| [![](modular/sonobe/preview.png)](modular/sonobe)<br>**[Sonobe unit](modular/sonobe)**<br>the classic, folded from a square | [![](modular/pyramid-unit/preview.png)](modular/pyramid-unit)<br>**[Pyramid unit](modular/pyramid-unit)**<br>Sonobe cut to shape, any face angle | |
+
+| Unit | Shapes (units) |
+|---|---|
+| Sonobe (`side` = 75 mm) | Toshie's jewel (3), cube (6), stellated octahedron (12), stellated icosahedron (30) |
+| Pyramid, 120° | tetrahedron (6), octahedron (12), icosahedron (30) |
+| Pyramid, 90° | cube (12), stellated octahedron (12) |
+| Pyramid, 72° | dodecahedron (30) |
+| Pyramid, 60° | stella octangula (12), spiked icosahedron (30) |
+| Pyramid, 120°/90° | cuboctahedron (24) |
+| Pyramid, 120°/72° | icosidodecahedron (60) |
+
+The pyramid unit is the Sonobe lock with the paper the square hides inside left
+out. It is two layers thick at most (the Sonobe unit is four), folds with four
+creases, and its triangles can have any apex angle. With 360°/n the triangles
+of n units make a flat n-sided face, so the same unit builds exact Platonic
+and Archimedean solids. With smaller angles it builds spiked stars. Both
+files have a `copies` parameter to print several units on one plate.
 
 ## Other folders
 
@@ -75,6 +108,7 @@ python3 tools/verify_creases.py patterns/hypar/hypar.scad -D sides=6 --solve
 python3 tools/layers.py patterns/waterbomb/waterbomb.scad --png folded.png
 python3 tools/fold3d.py patterns/miura-ori/miuraori.scad --fold 0.5 --png 3d.png
 python3 tools/make_guides.py [folder]         # rebuild the PDF guides and previews
+python3 tools/make_modular_guides.py [folder] # the modular units' guides, previews and STLs
 ```
 
 OpenSCAD runs with `verify=true` and echoes the exact creases it cuts. The
@@ -99,6 +133,17 @@ tools rebuild the crease graph from that and check the following.
    creases that fold the wrong way, panels that bend, stretching and
    self-intersections. A small software renderer draws the views in the
    guides.
+
+5. **Modular units: the folding sequence** (`foldseq.py`): each unit's
+   folding steps are simulated layer by layer, flap folds and tucks
+   included. The tool checks that no paper tears and that wherever layers
+   overlap they are ordered without a cycle (a cycle between layers that
+   never all meet at one point is allowed: the Sonobe unit locks like a
+   pinwheel). The crease pattern the sequence leaves must be exactly the
+   `.scad` file's, mountains and valleys included. The same simulation
+   draws the step diagrams. The assembled shapes are exact models
+   (`polyhedra.py`): the units' triangles meet at the face centres or the
+   pyramid tips.
 
 ### What the checks found
 
@@ -129,3 +174,13 @@ tools rebuild the crease graph from that and check the following.
   * Yoshimura triangles can be no taller than equilateral.
   * A hypar's central X can't fold, so its centre is cut out.
   * The radial Miura's zigzag must be deeper than the bend of its rings.
+* **Modular units.**
+  * **The Sonobe lock is a pinwheel.** The unit's two big triangles each tuck
+    under one flap and over the other. Its layers therefore form a cycle
+    round the middle, which is what holds the unit together. A check that
+    wants one stacking order for the whole unit would reject it, so
+    `foldseq.py` checks the order point by point.
+  * **The pyramid unit's flaps have a limit.** They fold back onto the unit
+    only while `apexangle + apexangle2 / 2` is at least 90° (60° when both
+    angles are equal). The file refuses smaller angles. This rules out the
+    small stellated dodecahedron (36°).

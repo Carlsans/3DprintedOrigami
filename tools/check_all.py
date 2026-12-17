@@ -5,6 +5,7 @@
     python3 tools/check_all.py miura        # only files whose path contains "miura"
     python3 tools/check_all.py --png out    # also draw each one into the folder out/
     python3 tools/check_all.py --no-layers  # skip the (slower) layer check
+    python3 tools/check_all.py modular      # only the modular units
 
 For each variation (a set of OpenSCAD -D overrides, the first one being the
 file's defaults) it runs
@@ -12,6 +13,8 @@ file's defaults) it runs
     fold map, and the mountain/valley solver;
   * tools/layers.py: a stacking order of the folded layers exists, so the
     sheet folds flat without passing through itself.
+For the modular units, the folding sequence of tools/modular_info.py is
+also simulated (tools/foldseq.py) and the creases it makes must be the file's.
 Patterns marked "3d" are not meant to be pressed flat (the hypar, tubes, the
 vault): their layer result is reported but doesn't fail the run.
 
@@ -119,7 +122,39 @@ VARIATIONS = {
         ("big-flagstones", ["rotation=5", "shrink=0.85"]),
         ("25deg", ["rotation=25", "shrink=0.6"]),
     ]),
+    # modular units: also checked against their folding sequence (tools/modular_info.py)
+    "modular/sonobe/sonobe.scad": ("flat", [
+        ("default", []),
+        ("60mm", ["side=60"]),
+    ]),
+    "modular/pyramid-unit/pyramidunit.scad": ("flat", [
+        ("90deg", ["apexangle=90"]),
+        ("120deg", ["apexangle=120"]),
+        ("72deg", ["apexangle=72"]),
+        ("60deg", ["apexangle=60"]),
+        ("100deg-30mm", ["apexangle=100", "edge=30"]),
+        ("120-90", ["apexangle=120", "apexangle2=90"]),
+        ("120-72", ["apexangle=120", "apexangle2=72"]),
+        ("72-60", ["apexangle=72", "apexangle2=60"]),
+        ("90-45", ["apexangle=90", "apexangle2=45"]),
+    ]),
 }
+
+
+def sequence_check(scad, defines):
+    """For a modular unit: the creases its folding sequence makes must be the
+    file's, mountains and valleys included. Returns a list of problems."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import foldseq
+    import verify_creases as vc
+    from modular_info import MODULES
+    folder = os.path.basename(os.path.dirname(scad))
+    sheet, creases, _ = vc.run_openscad(os.path.join(ROOT, scad), defines)
+    try:
+        seq = MODULES[folder]["sequence"](sheet["params"])
+    except ValueError as err:
+        return [f"folding sequence: {err}"]
+    return [f"folding sequence: {d}" for d in foldseq.same_pattern(seq.creases(), creases)]
 
 
 def run(scad, kind, name, defines, png, layers):
@@ -145,6 +180,13 @@ def run(scad, kind, name, defines, png, layers):
             warn.append(out)
         elif kind == "3d":
             layer += " (3D pattern)"
+    if ok and scad.startswith("modular/"):
+        problems = sequence_check(scad, defines)
+        if problems:
+            ok = False
+            warn += problems
+        else:
+            layer += ", sequence matches"
     print(f"{'PASS' if ok else 'FAIL'}  {os.path.basename(scad):30s} {name:15s} {summary:24s} {layer}", flush=True)
     for w in warn:
         print(f"      {w}")

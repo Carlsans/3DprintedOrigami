@@ -141,8 +141,11 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
                     ok = (xx >= 0) & (xx < W) & (yy >= 0) & (yy < H)
                     img[yy[ok], xx[ok]] = np.minimum(img[yy[ok], xx[ok]], value)
 
-    for kind_is_edge in (False, True):
-        sel = [(u, v) for u, v, k in edges if (k == BOUNDARY) == kind_is_edge]
+    # faint lines (kind 2: seams where flaps meet), creases, then paper edges
+    for group in ("faint", "crease", "edge"):
+        kind_is_edge = group == "edge"
+        sel = [(u, v) for u, v, k in edges
+               if (k == BOUNDARY) == kind_is_edge and (k == 2) == (group == "faint")]
         if not sel:
             continue
         U = np.array([e[0] for e in sel])
@@ -164,8 +167,9 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
             xx = np.clip(xs + dx, 0, W - 1)
             yy = np.clip(ys + dy, 0, H - 1)
             vis |= wl >= wbuf[yy, xx] * (1 - line_tol)
-        rad = (edge_px if kind_is_edge else crease_px) * ss / 2
-        stamp(xs[vis], ys[vis], 0.0 if kind_is_edge else crease_grey, rad)
+        rad = (edge_px if kind_is_edge else crease_px * (0.8 if group == "faint" else 1.0)) * ss / 2
+        value = 0.0 if kind_is_edge else (crease_grey if group == "crease" else min(1.0, crease_grey + 0.3))
+        stamp(xs[vis], ys[vis], value, rad)
 
     # downsample
     img = img.reshape(size[1], ss, size[0], ss).mean((1, 3))
