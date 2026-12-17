@@ -66,7 +66,7 @@ def run_openscad(scad, defines):
     problems = [l for l in (r.stderr + "\n" + text).splitlines() if l.startswith(("WARNING", "ERROR"))]
     if r.returncode != 0 or problems:
         sys.exit("OpenSCAD failed:\n" + "\n".join(problems or [r.stderr]))
-    sheet, creases, holes = None, [], []
+    sheet, creases, holes, params = None, [], [], {}
     for line in text.splitlines():
         if not line.startswith('ECHO: "CP_'):
             if line.startswith("ECHO:"):
@@ -80,10 +80,13 @@ def run_openscad(scad, defines):
         elif f[0] == "CP_CUT":
             v = [num(x) for x in f[1:]]
             sheet.setdefault("cutouts", []).append(list(zip(v[0::2], v[1::2])))
+        elif f[0] == "CP_PARAM":                     # pattern parameters for the other tools
+            params[f[1]] = num(f[2])
         elif f[0] == "CP_HOLE":
             holes.append((num(f[1]), num(f[2])))
     if sheet is None:
         sys.exit("no CP_SHEET line: does the file call crease_sheet(..., verify = verify)?")
+    sheet["params"] = params
     return sheet, creases, holes
 
 
@@ -100,6 +103,7 @@ class Graph:
         self.grid = {}
         self.edges = {}       # (i, j) with i < j -> mv
         self.line = {}        # (i, j) -> the full input segment it lies on (precise direction)
+        self.src = {}         # (i, j) -> indices of the input segments covering it
         self.conflicts = []
 
     def vertex(self, p):
@@ -114,10 +118,12 @@ class Graph:
         self.grid.setdefault((kx, ky), []).append(len(self.pts) - 1)
         return len(self.pts) - 1
 
-    def add_edge(self, i, j, mv, line):
+    def add_edge(self, i, j, mv, line, src=None):
         if i == j:
             return
         key = (min(i, j), max(i, j))
+        if src is not None:
+            self.src.setdefault(key, []).append(src)
         if mv == BOUNDARY or key not in self.line:
             self.line[key] = line
         old = self.edges.get(key)
@@ -135,6 +141,12 @@ def build_graph(sheet, creases):
                             ((w, h), (0, h), BOUNDARY), ((0, h), (0, 0), BOUNDARY)]
     for poly in sheet.get("cutouts", []):          # cut-out edges are free paper edges too
         segs += [(poly[k], poly[(k + 1) % len(poly)], BOUNDARY) for k in range(len(poly))]
+    return arrangement(segs)
+
+
+def arrangement(segs, track=False):
+    """Planar graph of segments [(p, q, mv)], split wherever they cross or touch.
+    track=True records in g.src which input segments cover each edge."""
     P = np.array([s[0] for s in segs], float)
     Q = np.array([s[1] for s in segs], float)
     D = Q - P
@@ -175,7 +187,7 @@ def build_graph(sheet, creases):
             if not ids or ids[-1] != i:
                 ids.append(i)
         for a, b in zip(ids, ids[1:]):
-            g.add_edge(a, b, mv, (tuple(P[k]), tuple(Q[k])))
+            g.add_edge(a, b, mv, (tuple(P[k]), tuple(Q[k])), k if track else None)
     return g
 
 

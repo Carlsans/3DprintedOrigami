@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Verify every tessellation and every listed variation, and redraw the diagrams.
+"""Verify every pattern and every listed variation.
 
     python3 tools/check_all.py              # everything
-    python3 tools/check_all.py miuraori     # only files whose name contains "miuraori"
-    python3 tools/check_all.py --no-png     # skip drawing
+    python3 tools/check_all.py miura        # only files whose path contains "miura"
+    python3 tools/check_all.py --png out    # also draw each one into the folder out/
+    python3 tools/check_all.py --no-layers  # skip the (slower) layer check
 
-Each variation is a set of OpenSCAD -D overrides. Use plain values, not
-expressions naming the pattern's variables: OpenSCAD applies -D inside the
-used library files too, where those variables don't exist.
-The first variation of each file is its default (no overrides) and is drawn to
-crease_patterns/<file>.png; the others go to
-crease_patterns/variations/<file>-<name>.png.
-Runs with --solve, so every pattern is also checked by the mountain/valley solver.
+For each variation (a set of OpenSCAD -D overrides, the first one being the
+file's defaults) it runs
+  * tools/verify_creases.py --solve: Kawasaki, Maekawa, big-little-big, the
+    fold map, and the mountain/valley solver;
+  * tools/layers.py: a stacking order of the folded layers exists, so the
+    sheet folds flat without passing through itself.
+Patterns marked "3d" are not meant to be pressed flat (the hypar, tubes, the
+vault): their layer result is reported but doesn't fail the run.
+
+Use plain values in the overrides, not expressions naming the pattern's
+variables: OpenSCAD applies -D inside the used library files too, where those
+variables don't exist.
 Exit status 1 if anything fails.
 """
 import os
@@ -20,123 +26,149 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# file -> (kind, [(name, [defines])]); kind "flat" = must fold flat, "3d" = meant to stay 3D
 VARIATIONS = {
-    "miuraori.scad": [
+    "patterns/miura-ori/miuraori.scad": ("flat", [
         ("default", []),
         ("steep", ["zigzagangle=35", "columns=9", "rows=7"]),
         ("fine", ["columns=14", "rows=12", "zigzagangle=15"]),
-    ],
-    "yoshimura.scad": [
+    ]),
+    "patterns/herringbone/herringbone.scad": ("flat", [
         ("default", []),
-        ("equilateral", ["columns=5", "rows=round(150/(30*sqrt(3)/2))"]),
-        ("shallow", ["rows=16"]),
-    ],
-    "squaretwisttessellation.scad": [
-        ("default", []),
-        ("angle30", ["twistangle=30"]),
-        ("3x3", ["twists=3", "twistangle=20"]),
-        ("5x5-200mm", ["twists=5", "sheetwidth=200"]),
-        ("narrow-pleats", ["pleatwidth=7.5", "twistangle=35"]),
-    ],
-    "hextwisttessellation.scad": [
-        ("default", []),
-        ("long-pleats", ["pleatlength=3"]),
-        ("fine-grid", ["steps=4", "pleatlength=4"]),
-        ("150mm", ["sheetwidth=150"]),
-    ],
-    "triangletwistspread.scad": [
-        ("default", []),
-        ("37.5deg", ["twistangle=37.5"]),
-        ("strong", ["twistangle=45", "twistside=9"]),
-        ("200mm", ["tileside=40", "sheetwidth=200", "twistside=14"]),
-    ],
-    "flagstonesquare.scad": [
-        ("default", []),
-        ("big-flagstones", ["rotation=15", "shrink=0.7"]),
-        ("22.5deg", ["rotation=22.5", "shrink=0.6"]),
-        ("big-twists", ["rotation=45", "shrink=0.4"]),
-        ("rectangles", ["aspect=1.5"]),
-    ],
-    "flagstonehexagon.scad": [
-        ("default", []),
-        ("big-flagstones", ["rotation=10", "shrink=0.8"]),
-        ("30deg", ["rotation=30", "shrink=0.5"]),
-        ("big-twists", ["rotation=40", "shrink=0.4"]),
-    ],
-    "flagstoneoctagon.scad": [
-        ("default", []),
-        ("big-flagstones", ["rotation=8", "shrink=0.8"]),
-        ("25deg", ["rotation=25", "shrink=0.5"]),
-    ],
-    "flagstonedodecagon.scad": [
-        ("default", []),
-        ("big-flagstones", ["rotation=5", "shrink=0.85"]),
-        ("20deg", ["rotation=20", "shrink=0.7"]),
-    ],
-    "hypar.scad": [
-        ("default", []),
-        ("hexagonal", ["sides=6"]),
-        ("octagonal", ["sides=8", "rings=10"]),
-        ("fine", ["rings=12"]),
-    ],
-    "radialmiura.scad": [
-        ("default", []),
-        ("24-spokes", ["spokes=24", "growth=1.25"]),
-        ("coarse", ["spokes=12", "growth=1.5", "amplitude=0.25"]),
-    ],
-    "arcmiura.scad": [
+        ("12-folds", ["folds=12"]),
+        ("30deg", ["chevronangle=30"]),
+    ]),
+    "patterns/arc-miura/arcmiura.scad": ("flat", [
         ("default", []),
         ("reversed", ["angle1=35", "angle2=10"]),
         ("strong", ["angle1=5", "angle2=45", "rows=10"]),
-    ],
-    "zigzagmiura.scad": [
+    ]),
+    "patterns/zigzag-miura/zigzagmiura.scad": ("flat", [
         ("default", []),
         ("double", ["rowangle=25", "columnangle=25"]),
         ("columns", ["rowangle=10", "columnangle=20"]),
-    ],
-    "kresling.scad": [
+    ]),
+    "patterns/radial-miura/radialmiura.scad": ("3d", [
+        ("default", []),
+        ("24-spokes", ["spokes=24", "growth=1.25"]),
+        ("coarse", ["spokes=12", "growth=1.5", "amplitude=0.25"]),
+    ]),
+    "patterns/yoshimura/yoshimura.scad": ("3d", [
+        ("default", []),
+        ("equilateral", ["columns=5", "rows=round(150/(30*sqrt(3)/2))"]),
+        ("shallow", ["rows=16"]),
+    ]),
+    "patterns/kresling/kresling.scad": ("3d", [
         ("default", []),
         ("8-sides", ["sides=8", "rows=6"]),
         ("strong-twist", ["shift=2.5"]),
         ("yoshimura", ["shift=12.5"]),
-    ],
+    ]),
+    "patterns/waterbomb/waterbomb.scad": ("flat", [
+        ("default", []),
+        ("6-cells", ["cells=6"]),
+    ]),
+    "patterns/hypar/hypar.scad": ("3d", [
+        ("default", []),
+        ("hexagonal", ["sides=6"]),
+        ("octagonal", ["sides=8", "rings=10"]),
+        ("fine", ["rings=12"]),
+    ]),
+    "patterns/triangle-twist/triangletwist.scad": ("flat", [
+        ("default", []),
+        ("70deg", ["twistangle=70"]),
+        ("big", ["side=45"]),
+    ]),
+    "patterns/square-twist-tessellation/squaretwisttessellation.scad": ("flat", [
+        ("default", []),
+        ("50deg", ["twistangle=50"]),
+        ("3x3", ["twists=3"]),
+        ("narrow-pleats", ["pleatwidth=7.5", "twistangle=60"]),
+        ("5x5-200mm", ["twists=5", "sheetwidth=200"]),
+    ]),
+    "patterns/triangle-twist-tessellation/triangletwisttessellation.scad": ("flat", [
+        ("default", []),
+        ("70deg", ["twistangle=70", "twistside=10"]),
+        ("200mm", ["tileside=40", "sheetwidth=200", "twistside=12"]),
+    ]),
+    "patterns/hex-twist-tessellation/hextwisttessellation.scad": ("flat", [
+        ("default", []),
+        ("70deg", ["twistangle=70", "pleatlength=36"]),
+        ("150mm", ["sheetwidth=150", "side=12", "pleatlength=26"]),
+    ]),
+    "patterns/flagstone-square/flagstonesquare.scad": ("flat", [
+        ("default", []),
+        ("big-flagstones", ["rotation=20", "shrink=0.7"]),
+        ("22.5deg", ["rotation=22.5", "shrink=0.6"]),
+        ("big-twists", ["rotation=45", "shrink=0.4"]),
+        ("rectangles", ["aspect=1.5"]),
+    ]),
+    "patterns/flagstone-hexagon/flagstonehexagon.scad": ("flat", [
+        ("default", []),
+        ("big-flagstones", ["rotation=20", "shrink=0.8"]),
+        ("25deg", ["rotation=25", "shrink=0.7"]),
+        ("big-twists", ["rotation=40", "shrink=0.4"]),
+    ]),
+    "patterns/flagstone-octagon/flagstoneoctagon.scad": ("flat", [
+        ("default", []),
+        ("big-flagstones", ["rotation=15", "shrink=0.8"]),
+        ("30deg", ["rotation=30", "shrink=0.5"]),
+    ]),
+    "patterns/flagstone-dodecagon/flagstonedodecagon.scad": ("flat", [
+        ("default", []),
+        ("big-flagstones", ["rotation=5", "shrink=0.85"]),
+        ("25deg", ["rotation=25", "shrink=0.6"]),
+    ]),
 }
 
 
-def run(scad, name, defines, png, dpi=110):
-    cmd = [sys.executable, os.path.join(ROOT, "tools", "verify_creases.py"), scad, "--solve"]
-    for d in defines:
-        cmd += ["-D", d]
+def run(scad, kind, name, defines, png, layers):
+    D = [x for d in defines for x in ("-D", d)]
+    cmd = [sys.executable, os.path.join(ROOT, "tools", "verify_creases.py"), scad, "--solve"] + D
     if png:
-        cmd += ["--png", png, "--dpi", str(dpi)]
+        cmd += ["--png", png, "--dpi", "70"]
     r = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
     ok = r.returncode == 0
     lines = r.stdout.strip().splitlines()
     warn = [l.strip() for l in lines if "WARNING" in l or l.strip().startswith("solver: NO")]
     summary = next((l.strip() for l in lines if l.strip().startswith("folds flat")), "")
-    print(f"{'PASS' if ok else 'FAIL'}  {scad:34s} {name:16s} {summary}")
+    layer = ""
+    if ok and layers:
+        budget = ["--budget", "20000"] if kind == "3d" else []
+        lr = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "layers.py"), scad] + D + budget,
+                            capture_output=True, text=True, cwd=ROOT)
+        out = (lr.stdout.strip().splitlines() or ["?"])[-1].strip()
+        stacks = out.startswith("a stacking order exists")
+        layer = "layers stack" if stacks else ("layers can't stack" if out.startswith("no stacking") else "layers undecided")
+        if kind == "flat" and not stacks:
+            ok = False
+            warn.append(out)
+        elif kind == "3d":
+            layer += " (3D pattern)"
+    print(f"{'PASS' if ok else 'FAIL'}  {os.path.basename(scad):30s} {name:15s} {summary:24s} {layer}", flush=True)
     for w in warn:
         print(f"      {w}")
-    if not ok:
+    if r.returncode != 0:
         print("\n".join("      " + l for l in (lines + r.stderr.splitlines())[-12:]))
     return ok
 
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    draw = "--no-png" not in sys.argv
-    os.makedirs(os.path.join(ROOT, "crease_patterns", "variations"), exist_ok=True)
+    png_dir = None
+    if "--png" in sys.argv:
+        png_dir = sys.argv[sys.argv.index("--png") + 1]
+        args = [a for a in args if a != png_dir]
+        os.makedirs(png_dir, exist_ok=True)
+    layers = "--no-layers" not in sys.argv
     failed = 0
-    for scad, variations in VARIATIONS.items():
+    for scad, (kind, variations) in VARIATIONS.items():
         if args and not any(a in scad for a in args):
             continue
-        base = scad[:-5]
-        for k, (name, defines) in enumerate(variations):
-            png = None
-            if draw:
-                png = os.path.join("crease_patterns", base + ".png") if k == 0 else \
-                    os.path.join("crease_patterns", "variations", f"{base}-{name}.png")
-            failed += not run(scad, name, defines, png, 110 if k == 0 else 60)
+        base = os.path.basename(scad)[:-5]
+        for name, defines in variations:
+            png = os.path.join(png_dir, f"{base}-{name}.png") if png_dir else None
+            failed += not run(scad, kind, name, defines, png, layers)
     print("all passed" if not failed else f"{failed} failed")
     sys.exit(1 if failed else 0)
 

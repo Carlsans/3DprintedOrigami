@@ -1,54 +1,57 @@
 # 3D printed origami
 
-OpenSCAD models of origami tessellations, printed as a thin plastic sheet
-(0.4 mm) with half-depth grooves (0.2 mm hinge, 0.5 mm wide) on every crease,
-and pressure-release holes at the vertices where many layers meet. Print it
-flat, then fold along the grooves.
+Origami tessellations printed as a thin plastic sheet (0.4 mm) with grooves
+on every crease (0.5 mm wide, leaving a 0.2 mm hinge) and pressure-release
+holes at the vertices where many layers meet. Print the sheet flat, then fold
+along the grooves.
 
-Every pattern built on `creasesheet.scad` is **checked by a script** that
-proves it can fold flat (see [Verification](#verification)), and the
-`crease_patterns/` folder has a mountain/valley diagram for each one to fold
-from, since the print itself doesn't show which way each crease goes.
+Each pattern has its own folder in [`patterns/`](patterns) containing:
+
+* `<name>.scad`: the OpenSCAD source. Every size and angle is a parameter.
+* `<name>.stl`: the default model, ready to slice.
+* `<name>-guide.pdf`: a black-and-white folding guide on one US-letter sheet,
+  printed on both sides.
+  * **Front:** the mountain/valley crease pattern, at actual size for the
+    150 mm sheets, with what was checked.
+  * **Back:** 3D views of the shape while folding, the finished folded state
+    (front, back, and held against the light), and how to fold it.
+* `preview.png`: the picture shown below.
+
+The print doesn't show which way each groove folds, so fold from the guide.
 
 ## Patterns
 
-Red = mountain, blue dashed = valley, seen from the printed face. On the right
-of each diagram: the computed flat-folded state (x-ray view).
-
-| File | Pattern | Variations (all verified) |
-|---|---|---|
-| `miuraori.scad` | Miura-ori: folds rigidly, panels stay flat while folding | zigzag angle, rows, columns |
-| `zigzagmiura.scad` | Miura-ori whose straight lines zigzag too; folds into a sheared block | row and column zigzag angles |
-| `arcmiura.scad` | Miura-ori with a zigzag angle graded row by row; curls into an arch | start/end angle |
-| `radialmiura.scad` | Miura-ori bent round a centre: radial spokes, zigzag rings | spokes, ring growth, zigzag depth |
-| `yoshimura.scad` | Diamond pattern; curls into a vault, or a buckled tube | rows, columns |
-| `kresling.scad` | Kresling tube pattern (twisting collapsible cylinder) | sides, storeys, twist |
-| `hypar.scad` | Pleated hypar (square) and hexagonal/octagonal rosettes | polygon, number of rings |
-| `squaretwisttessellation.scad` | Square twists along grid pleats, alternating direction | twist angle, count, pleat width |
-| `triangletwistspread.scad` | Triangle twists on a triangle tiling (exact version of `triangletwisttessellation.scad`) | twist angle (≥ 30°), twist size |
-| `hextwisttessellation.scad` | Hexagon + triangle twists, on the same grid as `triangulargrid()` | pleat length, grid steps |
-| `flagstonesquare.scad` | Square flagstones, square twists (shrink-rotate) | rotation, shrink, rectangles |
-| `flagstonehexagon.scad` | Hexagon flagstones, triangle twists | rotation, shrink |
-| `flagstoneoctagon.scad` | Octagon + square flagstones (4.8.8 tiling) | rotation, shrink |
-| `flagstonedodecagon.scad` | Dodecagon + hexagon + square flagstones (4.6.12 tiling) | rotation, shrink |
-
-The exact settings of every checked variation are listed in
-`tools/check_all.py`, with their diagrams in `crease_patterns/variations/`.
-
 | | | |
-|---|---|---|
-| ![](crease_patterns/miuraori.png) | ![](crease_patterns/zigzagmiura.png) | ![](crease_patterns/arcmiura.png) |
-| ![](crease_patterns/radialmiura.png) | ![](crease_patterns/yoshimura.png) | ![](crease_patterns/kresling.png) |
-| ![](crease_patterns/hypar.png) | ![](crease_patterns/squaretwisttessellation.png) | ![](crease_patterns/triangletwistspread.png) |
-| ![](crease_patterns/hextwisttessellation.png) | ![](crease_patterns/flagstonesquare.png) | ![](crease_patterns/flagstonehexagon.png) |
-| ![](crease_patterns/flagstoneoctagon.png) | ![](crease_patterns/flagstonedodecagon.png) | |
+|:-:|:-:|:-:|
+| [![](patterns/miura-ori/preview.png)](patterns/miura-ori)<br>**[Miura-ori](patterns/miura-ori)**<br>the rigid-folding map fold | [![](patterns/herringbone/preview.png)](patterns/herringbone)<br>**[Herringbone](patterns/herringbone)**<br>45° Miura-ori, 200 mm | [![](patterns/arc-miura/preview.png)](patterns/arc-miura)<br>**[Arc Miura-ori](patterns/arc-miura)**<br>curls into an arch |
+| [![](patterns/zigzag-miura/preview.png)](patterns/zigzag-miura)<br>**[Zigzag Miura-ori](patterns/zigzag-miura)**<br>zigzags both ways | [![](patterns/radial-miura/preview.png)](patterns/radial-miura)<br>**[Radial Miura-ori](patterns/radial-miura)**<br>a star-shaped dome (3D) | [![](patterns/yoshimura/preview.png)](patterns/yoshimura)<br>**[Yoshimura](patterns/yoshimura)**<br>vault or buckled tube (3D) |
+| [![](patterns/kresling/preview.png)](patterns/kresling)<br>**[Kresling tube](patterns/kresling)**<br>twisting collapsible cylinder (3D) | [![](patterns/waterbomb/preview.png)](patterns/waterbomb)<br>**[Waterbomb](patterns/waterbomb)**<br>the magic ball pattern | [![](patterns/hypar/preview.png)](patterns/hypar)<br>**[Hypar](patterns/hypar)**<br>pleated saddle (3D) |
+| [![](patterns/triangle-twist/preview.png)](patterns/triangle-twist)<br>**[Triangle twist](patterns/triangle-twist)**<br>a single twist, to start with | [![](patterns/square-twist-tessellation/preview.png)](patterns/square-twist-tessellation)<br>**[Square twists](patterns/square-twist-tessellation)**<br>twists joined by pleats | [![](patterns/triangle-twist-tessellation/preview.png)](patterns/triangle-twist-tessellation)<br>**[Triangle twists](patterns/triangle-twist-tessellation)**<br>on a triangle tiling |
+| [![](patterns/hex-twist-tessellation/preview.png)](patterns/hex-twist-tessellation)<br>**[Hexagon twists](patterns/hex-twist-tessellation)**<br>hexagons and triangles | [![](patterns/flagstone-square/preview.png)](patterns/flagstone-square)<br>**[Square flagstones](patterns/flagstone-square)**<br>shrink-rotate | [![](patterns/flagstone-hexagon/preview.png)](patterns/flagstone-hexagon)<br>**[Hexagon flagstones](patterns/flagstone-hexagon)**<br>shrink-rotate |
+| [![](patterns/flagstone-octagon/preview.png)](patterns/flagstone-octagon)<br>**[Octagon flagstones](patterns/flagstone-octagon)**<br>4.8.8 tiling | [![](patterns/flagstone-dodecagon/preview.png)](patterns/flagstone-dodecagon)<br>**[Dodecagon flagstones](patterns/flagstone-dodecagon)**<br>4.6.12 tiling | |
 
-Older files, made before the shared library (full grid plus extra creases):
-`herringbones.scad`, `waterbomb.scad`, `triangletwist.scad`,
-`triangletwisttessellation.scad`. Tools: `guides.scad` (crease guides to press
-paper into), `bladev1.scad` (scoring knife). Printed STLs are in `stl/`.
+(3D) marks patterns that make a 3D shape: their layers can't all be pressed
+flat. Each `.scad` file's header lists the variations that were checked; the
+exact settings are in [`tools/check_all.py`](tools/check_all.py).
 
-## Printing settings
+## Other folders
+
+* [`lib/`](lib): the shared OpenSCAD library.
+  * `creasesheet.scad`: `crease_sheet()` turns a list of
+    `[[x1, y1], [x2, y2], mv]` creases (1 = mountain, -1 = valley) into the
+    printable sheet, with holes and cut-outs.
+  * `twists.scad`: polygon twists with their pleats.
+  * `flagstones.scad`: shrink-rotate tessellations of a tiling.
+  * `base_grids.scad`: the full square and triangle grids used by the older files.
+* [`accessories/`](accessories): things to print that help folding.
+  * `folding-guides/`: crease guides to press paper into.
+  * `scoring-knife/`: a scoring blade.
+* [`archive/`](archive): the first versions, made before the library
+  (`herringbones`, `waterbomb`, `triangletwist`, `triangletwisttessellation`),
+  and old test prints in `archive/stl/`.
+* [`tools/`](tools): the Python checkers and the guide generator (below).
+
+## Printing
 
 Every pattern file starts with the same parameters:
 
@@ -58,48 +61,71 @@ Every pattern file starts with the same parameters:
 | `creasethickness` | 0.2 | hinge left under a groove |
 | `creasewidth` | 0.5 | groove width |
 | `holediameter` | 2–3 | pressure-release holes at the vertices (0 = none) |
-| `mvsides` | false | true = valley grooves on the bottom face, so every groove is on the outside of its fold and opens instead of being crushed |
+| `mvsides` | false | true = valley grooves on the bottom face, so every groove opens as it folds instead of being crushed |
 
-Render with F6 and export STL. Most render in under a minute; the flagstone
-octagon and dodecagon take a few minutes.
+Print flat, grooved face up. To change a pattern, open its `.scad` file,
+change the parameters, render (F6) and export the STL. Most render in under a
+minute; the octagon and dodecagon flagstones take a few minutes.
 
-## Verification
+## How the patterns are checked
 
 ```
-python3 tools/check_all.py                 # every pattern and variation, redraws the diagrams
-python3 tools/verify_creases.py hypar.scad -D sides=6 --solve --png out.png
+python3 tools/check_all.py                    # every pattern and variation
+python3 tools/verify_creases.py patterns/hypar/hypar.scad -D sides=6 --solve
+python3 tools/layers.py patterns/waterbomb/waterbomb.scad --png folded.png
+python3 tools/fold3d.py patterns/miura-ori/miuraori.scad --fold 0.5 --png 3d.png
+python3 tools/make_guides.py [folder]         # rebuild the PDF guides and previews
 ```
 
 OpenSCAD runs with `verify=true` and echoes the exact creases it cuts. The
-script rebuilds the crease graph (splitting at every crossing) and checks:
+tools rebuild the crease graph from that and check the following.
 
-* every interior vertex has even degree and satisfies **Kawasaki's theorem**
-  (alternate angles sum to 180°);
-* the file's mountain/valley assignment folds flat at every vertex
-  (**Maekawa** and the **big-little-big lemma**, via the crimp test);
-* folding the whole sheet face by face gives one consistent **flat-folded
-  state** (this also covers sheets with cut-outs);
-* `--solve`: an independent search for *any* valid mountain/valley
-  assignment; "NO" proves a pattern can't fold flat at all;
-* physical limits: narrowest panel, holes overlapping or missing a vertex.
+1. **Every vertex folds flat** (`verify_creases.py`): Kawasaki's theorem
+   (alternate angles sum to 180°), Maekawa's theorem, and the
+   big-little-big lemma for the file's mountain/valley assignment.
+   `--solve` searches for *any* assignment that works.
+2. **The whole sheet folds** (`verify_creases.py`): folding it panel by panel
+   gives one consistent flat state.
+3. **The layers stack** (`layers.py`): the paper doesn't have to pass through
+   itself. This is the hard part of flat folding, and the reason a pattern can
+   pass 1 and 2 and still be impossible to fold. The tool overlays the folded
+   panels and writes the conditions every pair of overlapping layers must meet
+   (two panels joined by a crease, a panel caught inside a fold, two folds
+   that interleave). It then solves them with a SAT solver, the method of
+   Jason Ku's *Flat-Folder*. It draws the folded result from the front, from
+   the back and against the light.
+4. **The 3D shape** (`fold3d.py`, `render3d.py`): a bar-and-hinge simulation
+   (the model used by Origami Simulator) folds the sheet gradually and reports
+   creases that fold the wrong way, panels that bend, stretching and
+   self-intersections. A small software renderer draws the views in the
+   guides.
 
-What it can't prove is that the layers stack without passing through each
-other (NP-hard in general). The classic patterns are known to work; for the
-newer variants, a fold will tell.
+### What the checks found
 
-Some limits it found, now enforced by `assert`s in the files:
-
-* Triangle twists need a twist angle of at least 30°: below that, no
-  mountain/valley assignment exists.
-* Yoshimura's diagonals must be at most 60° from horizontal.
-* A hypar's central X can't fold flat, so its centre is cut out.
-* The radial Miura's zigzag must be deeper than the rings' own bend.
-
-## Library
-
-* `creasesheet.scad`: `crease_sheet(size, creases, holes, ..., cutouts)` turns a
-  list of `[[x1, y1], [x2, y2], mv]` creases into the printable sheet;
-  `crease_pattern_2d()` draws it.
-* `twists.scad`: a regular-polygon twist with pleats running to its neighbours.
-* `flagstones.scad`: shrink-rotate flagstone tessellations from a tiling.
-* `base_grids.scad`: the full square and triangle grids used by the older files.
+* **Twists need a large enough angle.** A single n-sided twist stacks only if
+  its pleats leave at 180°/n or more from the edge normals. That is 60° for
+  triangles, 45° for squares, 30° for hexagons and 22.5° for octagons; the
+  solver confirms it as a sharp limit.
+  * Triangle twists drawn on a 60° grid have 30° pleats, so they **can't fold
+    flat**. This applies to `archive/triangletwist.scad` and
+    `archive/triangletwisttessellation.scad`, even though every vertex passes
+    Kawasaki and Maekawa.
+  * The triangle twist, triangle twist tessellation and hexagon twist
+    tessellation now use 60°.
+  * The hexagon twist tessellation also needs pleats about twice the hexagon
+    side, or neighbouring pleats collide.
+* **Flagstones:** the twist angle follows from the rotation and the shrink.
+  The old hexagon, octagon and dodecagon defaults didn't stack, so I changed
+  them. The files now refuse settings known to fail, and their headers give
+  the tested settings.
+* **3D patterns.** Hypar, Kresling, Yoshimura (as a sheet) and the coarse
+  radial Miura can't be pressed completely flat, as expected: they are 3D
+  forms.
+* **Kresling mountains and valleys.** These were swapped. In the exact open
+  tube (every triangle undistorted), the horizontal creases fold in and the
+  slanted ones fold out. The file now has horizontal valleys and slanted
+  mountains, seen from the outside.
+* **Other limits, enforced by `assert`s:**
+  * Yoshimura triangles can be no taller than equilateral.
+  * A hypar's central X can't fold, so its centre is cut out.
+  * The radial Miura's zigzag must be deeper than the bend of its rings.
