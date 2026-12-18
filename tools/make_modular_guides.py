@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Make the folding guide of every modular unit: one US-letter sheet, both
-sides, black and white, saved as modular/<folder>/<file>-guide.pdf, plus
+"""Make the folding guide of every modular unit: US letter, black and white
+(two pages; three for a unit with an assembly page), saved as modular/<folder>/<file>-guide.pdf, plus
 modular/<folder>/preview.png for the README and one STL per variant.
 
     python3 tools/make_modular_guides.py            # all modules
@@ -11,7 +11,9 @@ Front: the unit's crease pattern, what was checked, and the folding sequence
 as step diagrams (simulated layer by layer by tools/foldseq.py, which also
 proves the sequence makes exactly the printed creases). Back: the unit
 folded, a partial assembly, every shape it builds (exact 3D models from
-tools/polyhedra.py, drawn by tools/render3d.py), and how to assemble.
+tools/polyhedra.py, drawn by tools/render3d.py), and how to assemble. The
+pyramid unit has a page of its own for assembling (lock diagrams, the unit
+bent for flat faces and stars, steps) and a table of how to bend it per shape.
 
 Texts, sequences and shapes are in tools/modular_info.py.
 """
@@ -167,7 +169,7 @@ def legend(fig, x, y, holes, width=4.0):
         lax.text(xx + 0.25, 0.5, "hole", fontsize=8.5, va="center")
 
 
-def page_front(pdf, folder, M, scad, A):
+def page_front(pdf, folder, M, scad, A, pages=2):
     fig = plt.figure(figsize=(W_IN, H_IN))
     fig.text(0.6 / W_IN, 10.68 / H_IN, M["title"], fontsize=22, weight="bold", va="top")
     fig.text(0.6 / W_IN, 10.22 / H_IN, M["tagline"], fontsize=11.5, style="italic", va="top")
@@ -282,26 +284,28 @@ def page_front(pdf, folder, M, scad, A):
                    numbered=False) if k >= len(steps) else \
             text_block(fig, x + 0.05, ytop - cell_h + cap_h - 0.02, cell_w - 0.1, [f"{k + 1}. {cap}"], size=7.4)
     rel = os.path.relpath(scad, ROOT)
-    fig.text(0.5, 0.25 / H_IN, f"{rel}   •   page 1 of 2: the unit   •   turn over for the shapes",
+    nxt = "turn over to assemble" if pages == 3 else "turn over for the shapes"
+    fig.text(0.5, 0.25 / H_IN, f"{rel}   •   page 1 of {pages}: the unit   •   {nxt}",
              fontsize=7.5, color="0.35", ha="center")
     pdf.savefig(fig)
     plt.close(fig)
 
 
-def page_back(pdf, folder, M, scad, A, images):
+def page_back(pdf, folder, M, scad, A, images, pages=2):
     fig = plt.figure(figsize=(W_IN, H_IN))
     fig.text(0.6 / W_IN, 10.55 / H_IN, f"{M['title']}: what to build", fontsize=15, weight="bold", va="top")
     y = 10.05
-    # row A: the unit and partial assemblies
-    rowA = images["rowA"]
-    n = len(rowA)
     gap = 0.12
-    w = (7.3 - gap * (n - 1)) / n
-    hA = 1.95
-    for k, (img, cap) in enumerate(rowA):
-        show(fig, 0.6 + k * (w + gap), y - hA, w, hA, img, None)
-        text_block(fig, 0.6 + k * (w + gap) + 0.05, y - hA + 0.17, w - 0.1, [cap], size=7.6)
-    y -= hA + 0.32
+    if pages == 2:
+        # row A: the unit and partial assemblies (on the assembly page otherwise)
+        rowA = images["rowA"]
+        n = len(rowA)
+        w = (7.3 - gap * (n - 1)) / n
+        hA = 1.95
+        for k, (img, cap) in enumerate(rowA):
+            show(fig, 0.6 + k * (w + gap), y - hA, w, hA, img, None)
+            text_block(fig, 0.6 + k * (w + gap) + 0.05, y - hA + 0.17, w - 0.1, [cap], size=7.6)
+        y -= hA + 0.32
     # the shapes
     shapes = images["shapes"]
     ncol = 4 if len(shapes) <= 8 else 5
@@ -321,16 +325,25 @@ def page_back(pdf, folder, M, scad, A, images):
                  color="0.2", linespacing=1.25)
     y -= nrow * (hS + 0.1) + 0.12
     # text
-    fig.text(0.6 / W_IN, y / H_IN, "Assembling", fontsize=11, weight="bold", va="top")
-    text_block(fig, 0.6, y - 0.28, 4.3, M["assembly"], size=8.3, numbered=True)
-    fig.text(5.15 / W_IN, y / H_IN, "Tips", fontsize=11, weight="bold", va="top")
-    text_block(fig, 5.15, y - 0.28, 2.75, M["tips"], size=7.8, bullet=True)
+    if pages == 3:
+        fig.text(0.6 / W_IN, y / H_IN, "How to bend the units for each shape", fontsize=11, weight="bold",
+                 va="top")
+        y = draw_fold_table(fig, M, y - 0.3)
+        fig.text(0.6 / W_IN, y / H_IN, "Tips", fontsize=11, weight="bold", va="top")
+        half = (len(M["tips"]) + 1) // 2
+        text_block(fig, 0.6, y - 0.28, 3.55, M["tips"][:half], size=7.8, bullet=True)
+        text_block(fig, 4.35, y - 0.28, 3.55, M["tips"][half:], size=7.8, bullet=True)
+    else:
+        fig.text(0.6 / W_IN, y / H_IN, "Assembling", fontsize=11, weight="bold", va="top")
+        text_block(fig, 0.6, y - 0.28, 4.3, M["assembly"], size=8.3, numbered=True)
+        fig.text(5.15 / W_IN, y / H_IN, "Tips", fontsize=11, weight="bold", va="top")
+        text_block(fig, 5.15, y - 0.28, 2.75, M["tips"], size=7.8, bullet=True)
     text_block(fig, 0.6, 0.62, 7.3, [
         "Light = the outside of the units, grey = inside. The 3D views are exact models (tools/polyhedra.py) "
         "drawn by tools/render3d.py; the paper's thickness is left out. Lines: unit edges; fainter lines: "
         "where a unit's two flaps meet."], size=6.8, color="0.35")
     rel = os.path.relpath(scad, ROOT)
-    fig.text(0.5, 0.25 / H_IN, f"{rel}   •   page 2 of 2", fontsize=7.5, color="0.35", ha="center")
+    fig.text(0.5, 0.25 / H_IN, f"{rel}   •   page {pages} of {pages}", fontsize=7.5, color="0.35", ha="center")
     pdf.savefig(fig)
     plt.close(fig)
 
@@ -373,22 +386,272 @@ def pictures(folder, M, A):
         V, F = ph.solid("dodecahedron", e)
         T = ph.tips(V, F, apexangle=72)
         ed = ph.face_edges(F, 0)
-        rowA.append((units_img(V, F, T, [ed[0]], 1.75, 1.75),
-                     "A 72 degree unit, folded for the dodecahedron."))
+        rowA.append((units_img(V, F, T, [ed[0]], 1.75, 1.75, 0, 50),
+                     "Flat faces: a 72 degree unit for the dodecahedron, middle line mountain, tabs flat."))
         rowA.append((units_img(V, F, T, ed, 1.75, 1.75, 15, 20),
-                     "Five units make a face; the tabs meet in the middle."))
+                     "Five units close a pentagon; their tips meet at its centre."))
         V, F = ph.solid("octahedron", e)
         T = ph.tips(V, F, apexangle=60)
         ed = ph.face_edges(F, 0)
-        rowA.append((units_img(V, F, T, [ed[0]], 1.75, 1.75),
-                     "A 60 degree unit with its tabs folded, for a star."))
+        rowA.append((units_img(V, F, T, [ed[0]], 1.75, 1.75, 0, 20),
+                     "Stars: a 60 degree unit, middle line valley, both tabs behind."))
         rowA.append((units_img(V, F, T, ed, 1.75, 1.75, 20, 15),
                      "Three units make one spike of the stella octangula."))
         V, F = ph.solid("cube", e)
         T = ph.tips(V, F, apexangle=90)
         M["_unit_img"] = units_img(V, F, T, [ph.face_edges(F, 0)[0]], 1.7, 1.5)
-        M["_unit_cap"] = "The finished unit (90 degrees), opened for the cube."
+        M["_unit_cap"] = "Bent for the cube: middle line back to 90 degrees, flaps outside, tabs flat."
     return dict(rowA=rowA, shapes=shapes)
+
+
+
+# ------------------------------------------------------------------ assembly
+def unit_folds(shape):
+    """How a pyramid unit is folded for a shape: the faces (or spikes), the
+    units that meet at a corner of the solid, and the middle line and tab
+    folds as (angle between the two parts, 'mountain' or 'valley' seen from
+    the flaps, that is from outside)."""
+    name, n, var, d = shape
+    V, F = ph.solid(d["solid"], 1.0)
+    T = ph.tips(V, F, apexangle=d["apex"])
+    c = V.mean(0)
+
+    def fold(P, Q, R1, R2):
+        n1 = np.cross(Q - P, R1 - P)
+        n1 /= np.linalg.norm(n1)
+        if n1 @ ((P + Q + R1) / 3 - c) < 0:
+            n1 = -n1
+        u = (Q - P) / np.linalg.norm(Q - P)
+        v1, v2 = R1 - P - u * ((R1 - P) @ u), R2 - P - u * ((R2 - P) @ u)
+        ang = np.degrees(np.arccos(np.clip(v1 @ v2 / np.linalg.norm(v1) / np.linalg.norm(v2), -1, 1)))
+        return float(ang), ("mountain" if (R2 - P) @ n1 < 0 else "valley")
+
+    f1 = F[0]
+    a, b = f1[0], f1[1]
+    k2 = next(k for k, f in enumerate(F) if any(f[i] == b and f[(i + 1) % len(f)] == a for i in range(len(f))))
+    middle = fold(V[a], V[b], T[0], T[k2])
+    tab = fold(V[a], T[0], V[b], V[f1[-1]])
+    star = tab[0] < 179.9
+    kinds = {3: "triangle", 4: "square", 5: "pentagon"}
+    groups = []
+    for size in sorted(set(len(f) for f in F)):
+        cnt = sum(1 for f in F if len(f) == size)
+        word = "spike" if star else kinds[size]
+        groups.append(f"{cnt} {word}s of {size}")
+    corner = sum(1 for f in F for v in f if v == 0)
+    return dict(groups=", ".join(groups), corner=corner, middle=middle, tab=None if not star else tab)
+
+
+def unit_pieces(a1, a2, e):
+    """The pyramid unit folded (flaps down on it), in its own plane, seen from the
+    flaps: the base triangles, the flaps as they lie, and the named points."""
+    from modular_info import pyramid_geometry
+    g = pyramid_geometry(a1, a2, e)
+    A, B, C, D, M1, M2 = (g[k] for k in ("A", "B", "C", "D", "M1", "M2"))
+
+    def refl(p, q, pts):
+        d = (q - p) / np.linalg.norm(q - p)
+        return [p + 2 * ((x - p) @ d) * d - (x - p) for x in pts]
+
+    fb = [A, g["M1b"], M2] if g["straightb"] else [A, g["M1b"], g["M2b"], B]
+    ft = [C, g["M2t"], M1] if g["straightt"] else [C, g["M2t"], g["M1t"], D]
+    return dict(g=g, tab1=[A, B, M1], tri1=[B, D, M1], tri2=[B, M2, D], tab2=[D, C, M2],
+                flap1=refl(A, B, fb), flap2=refl(C, D, ft))
+
+
+def _rot_about(c, ang):
+    t = np.radians(ang)
+    R = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]])
+    return lambda pts: [c + R @ (np.asarray(p) - c) for p in pts]
+
+
+GREY = "0.80"
+DARK = "0.62"
+NUM = dict(fontsize=9, weight="bold", ha="center", va="center", zorder=8,
+           bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none"))
+
+
+def _poly(ax, pts, fc="none", ec="black", lw=0.7, ls="-", z=1, alpha=1.0):
+    ax.add_patch(Polygon(np.array(pts), closed=True, fc=fc, ec=ec, lw=lw, ls=ls, zorder=z, alpha=alpha,
+                         joinstyle="round"))
+
+
+def _face_half(ax, U, z, seam=True, fc=GREY):
+    """One unit's triangle on the face, seen from outside: covered by its two flaps."""
+    B, D, M1 = U["tri1"]
+    O = (B + D) / 2
+    _poly(ax, U["tri1"], fc=fc, lw=0.7, z=z)
+    if seam:
+        ax.plot(*np.array([M1, O]).T, color="0.35", lw=0.5, zorder=z + 0.1)
+
+
+def _mouth(ax, p, q, inward, z=6, label=None, lab_off=0.0):
+    ax.plot(*np.array([p, q]).T, color="black", lw=2.6, solid_capstyle="butt", zorder=z)
+    m = (p + q) / 2
+    n = inward / np.linalg.norm(inward)
+    L = np.linalg.norm(q - p)
+    ax.annotate("", xy=m + n * 0.16 * L, xytext=m - n * 0.16 * L,
+                arrowprops=dict(arrowstyle="-|>", lw=0.9, color="black", mutation_scale=8), zorder=z)
+    if label:
+        ax.text(*(m - n * (0.26 + lab_off) * L), label, fontsize=6.6, ha="center", va="center", zorder=z)
+
+
+def draw_lock(ax, panel, a=90.0, e=40.0):
+    """The three lock diagrams of the pyramid unit (panel 0, 1 or 2)."""
+    P = unit_pieces(a, a, e)
+    g = P["g"]
+    A, B, C, D, M1, M2, O = (g[k] for k in ("A", "B", "C", "D", "M1", "M2", "O"))
+    rot = lambda ang: (lambda U: {k: (_rot_about(M1, ang)(v) if isinstance(v, list) else v)
+                                  for k, v in U.items()})
+    dotted = dict(ec="0.45", lw=0.6, ls=(0, (1, 1.5)), z=0.5)
+    lead = dict(arrowstyle="-", lw=0.5, color="0.2", shrinkA=1, shrinkB=1)
+    if panel == 0:
+        for k in ("tab1", "tri1", "tri2", "tab2"):
+            _poly(ax, P[k], fc="white", lw=0.7, z=1)
+        _poly(ax, P["flap1"], fc=GREY, lw=0.8, z=2)
+        _poly(ax, P["flap2"], fc=GREY, lw=0.8, z=3)
+        ax.plot(*np.array([B, D]).T, color="black", lw=0.6, ls=(0, (3, 2)), zorder=5)
+        for p, q in ((B, M1), (D, M2)):
+            ax.plot(*np.array([p, q]).T, color="black", lw=0.6, ls=(0, (4, 1.5, 1, 1.5, 1, 1.5)), zorder=5)
+        _mouth(ax, D, M1, (B + M2) / 2 - (D + M1) / 2, label="pocket")
+        _mouth(ax, B, M2, (D + M1) / 2 - (B + M2) / 2, label="pocket")
+        for k in ("tab1", "tab2"):
+            ax.text(*np.mean(P[k], 0), "tab", fontsize=6.8, ha="center", va="center", zorder=7)
+        ax.annotate("middle line", xy=B + (D - B) * 0.9, xytext=D + np.array([0.0, 0.3 * e]),
+                    fontsize=6.6, ha="center", va="center", zorder=7, arrowprops=lead)
+        ax.annotate("seam", xy=M1 + (O - M1) * 0.4, xytext=M1 + np.array([-0.42 * e, 0.0]),
+                    fontsize=6.6, ha="center", va="center", zorder=7, arrowprops=lead)
+        pts = np.vstack([P[k] for k in ("tab1", "tri1", "tri2", "tab2")] +
+                        [D + np.array([0.0, 0.4 * e]), M1 - np.array([0.62 * e, 0.0])])
+    elif panel == 1:
+        U2 = P                                          # the unit in place
+        U1 = rot(a)(P)                                  # the unit coming in: its tab goes into U2
+        n = (M1 + D) / 2 - (B + M1 + D) / 3             # out of U2's triangle, across its free side D-M1
+        n = n / np.linalg.norm(n)
+        shift = n * 0.25 * e
+        S = lambda pts: [p + shift for p in pts]
+        for k in ("tab1", "tri2"):
+            _poly(ax, U2[k], **dotted)
+        _poly(ax, S(U1["tri2"]), **dotted)
+        _poly(ax, S(U1["tab1"]), fc=DARK, lw=0.7, z=2)
+        _face_half(ax, {"tri1": S(U1["tri1"])}, z=2, fc=DARK)
+        _face_half(ax, U2, z=3)
+        _poly(ax, S(U1["tab1"]), lw=0.7, ls=(0, (3, 2)), z=4)
+        _mouth(ax, D, M1, -n, z=6)
+        c = np.mean(S(U1["tab1"]), 0)
+        ax.annotate("", xy=c - n * 0.45 * e, xytext=c + n * 0.05 * e,
+                    arrowprops=dict(arrowstyle="-|>", lw=1.2, color="black", mutation_scale=11), zorder=8)
+        ax.text(*np.mean(S(U1["tri1"]), 0), "1", **NUM)
+        ax.text(*(np.mean(U2["tri1"], 0) + (B - D) * 0.12 + (M1 - O) * 0.1), "2", **NUM)
+        far = B
+        ax.annotate("far corner", xy=far, xytext=far + np.array([0.42 * e, -0.12 * e]),
+                    fontsize=6.6, ha="center", va="center", zorder=8, arrowprops=lead)
+        ax.annotate("tab of 1", xy=c + (M1 - c) * 0.15 + n * 0.12 * e,
+                    xytext=S([D])[0] + np.array([0.45 * e, 0.12 * e]),
+                    fontsize=6.6, ha="center", va="center", zorder=8, arrowprops=lead)
+        pts = np.vstack([U2["tri1"], S(U1["tri1"]), S(U1["tab1"]), [far + np.array([0.7 * e, -0.2 * e])],
+                         [S([D])[0] + np.array([0.75 * e, 0.2 * e])]])
+    else:
+        n_units = int(round(360 / a))
+        Us = [rot(-a * k)(P) for k in range(n_units)]
+        for U in Us:
+            _poly(ax, U["tri2"], **dotted)
+        for U in Us:
+            _face_half(ax, U, z=2)
+        for k, U in enumerate(Us):
+            ax.text(*(M1 + (np.mean(U["tri1"], 0) - M1) * 1.15), str(k + 1), **NUM)
+        r = 0.16 * e
+        th = np.radians(np.linspace(140, -140, 60))
+        ax.plot(M1[0] + r * np.cos(th), M1[1] + r * np.sin(th), color="black", lw=1.0, zorder=8)
+        end = M1 + r * np.array([np.cos(th[-1]), np.sin(th[-1])])
+        prev = M1 + r * np.array([np.cos(th[-4]), np.sin(th[-4])])
+        ax.annotate("", xy=end, xytext=prev,
+                    arrowprops=dict(arrowstyle="-|>", lw=1.0, color="black", mutation_scale=9), zorder=8)
+        pts = np.vstack([U[k] for U in Us for k in ("tri1", "tri2")])
+    lo, hi = pts.min(0), pts.max(0)
+    pad = 0.04 * (hi - lo).max()
+    ax.set_xlim(lo[0] - pad, hi[0] + pad)
+    ax.set_ylim(lo[1] - pad, hi[1] + pad)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+
+def page_assembly(pdf, folder, M, scad, A, images, page, pages):
+    info = M["assembly_page"]
+    fig = plt.figure(figsize=(W_IN, H_IN))
+    fig.text(0.6 / W_IN, 10.55 / H_IN, f"{M['title']}: assembling", fontsize=15, weight="bold", va="top")
+    y = 10.0
+    fig.text(0.6 / W_IN, y / H_IN, "How the units lock", fontsize=11, weight="bold", va="top")
+    fig.text((W_IN - 0.6) / W_IN, y / H_IN,
+             "grey: the flaps (outside)   thick: pocket mouth   - - -: hidden under flaps   ···: folds back",
+             fontsize=7.2, color="0.3", va="top", ha="right")
+    y -= 0.3
+    gap = 0.2
+    w = (7.3 - 2 * gap) / 3
+    h = 2.15
+    for k in range(3):
+        x = 0.6 + k * (w + gap)
+        ax = axes_in(fig, x, y - h, w, h)
+        draw_lock(ax, k, a=90.0, e=A["90"]["params"]["edge"])
+        fig.text((x + 0.02) / W_IN, (y - 0.02) / H_IN, "abc"[k], fontsize=9, weight="bold", va="top")
+        text_block(fig, x + 0.02, y - h - 0.06, w - 0.04, [info["lock"][k]], size=7.4)
+    y -= h + 0.68
+    fig.text(0.6 / W_IN, y / H_IN, "Bent for the shape", fontsize=11, weight="bold", va="top")
+    y -= 0.22
+    rowA = images["rowA"]
+    n = len(rowA)
+    gap = 0.12
+    w = (7.3 - gap * (n - 1)) / n
+    hA = 1.75
+    for k, (img, cap) in enumerate(rowA):
+        show(fig, 0.6 + k * (w + gap), y - hA, w, hA, img, None)
+        text_block(fig, 0.6 + k * (w + gap) + 0.05, y - hA + 0.05, w - 0.1, [cap], size=7.4)
+    y -= hA + 0.42
+    fig.text(0.6 / W_IN, y / H_IN, "Step by step", fontsize=11, weight="bold", va="top")
+    text_block(fig, 0.6, y - 0.28, 4.45, info["steps"], size=8.0, numbered=True)
+    fig.text(5.3 / W_IN, y / H_IN, "If it does not hold", fontsize=11, weight="bold", va="top")
+    text_block(fig, 5.3, y - 0.28, 2.6, info["trouble"], size=7.6, bullet=True)
+    rel = os.path.relpath(scad, ROOT)
+    fig.text(0.5, 0.25 / H_IN, f"{rel}   •   page {page} of {pages}: assembling", fontsize=7.5,
+             color="0.35", ha="center")
+    pdf.savefig(fig)
+    plt.close(fig)
+
+
+def draw_fold_table(fig, M, y):
+    """The table of how to bend the units for each shape; returns the y below it."""
+    cols = [("Shape", 1.45), ("Units", 0.95), ("Faces", 2.05), ("At a corner", 0.75),
+            ("Middle line", 1.15), ("Tabs", 0.95)]
+    rows = []
+    for shape in M["shapes"]:
+        f = unit_folds(shape)
+        mid = f"{f['middle'][1]}, {f['middle'][0]:.0f}\u00b0"
+        tab = "flat" if f["tab"] is None else f"behind, {f['tab'][0]:.0f}\u00b0"
+        rows.append([shape[0], f"{shape[1]} \u00d7 {shape[2].replace('-', '/')}\u00b0", f["groups"],
+                     f"{f['corner']} units", mid, tab])
+    lh = 0.185
+    x0 = 0.6
+    xs = [x0]
+    for _, w in cols:
+        xs.append(xs[-1] + w)
+    for k, (name, _) in enumerate(cols):
+        fig.text((xs[k] + 0.04) / W_IN, y / H_IN, name, fontsize=7.6, weight="bold", va="top")
+    y -= lh + 0.02
+    fig.add_artist(Line2D([x0 / W_IN, xs[-1] / W_IN], [(y + 0.03) / H_IN] * 2, color="0.3", lw=0.6))
+    for i, row in enumerate(rows):
+        if i % 2 == 1:
+            fig.add_artist(matplotlib.patches.Rectangle((x0 / W_IN, (y - lh + 0.03) / H_IN), (xs[-1] - x0) / W_IN,
+                                                        lh / H_IN, color="0.93", zorder=0))
+        for k, cell in enumerate(row):
+            fig.text((xs[k] + 0.04) / W_IN, (y - 0.015) / H_IN, cell, fontsize=7.4, va="top",
+                     weight="bold" if k == 0 else "normal")
+        y -= lh
+    fig.add_artist(Line2D([x0 / W_IN, xs[-1] / W_IN], [(y + 0.03) / H_IN] * 2, color="0.3", lw=0.6))
+    text_block(fig, x0, y - 0.04, 7.3, [
+        "Mountain and valley seen from the flaps, that is from outside. The angle is the opening between the "
+        "unit's two triangles (middle line), or a triangle and its tab, on the side where it is under 180\u00b0. "
+        "At a corner: how many units' ends meet at each corner of the solid."], size=7.0, color="0.3")
+    return y - 0.5
 
 
 def make(folder, stl=True):
@@ -397,9 +660,12 @@ def make(folder, stl=True):
     scad, A = analyse(folder, M)
     images = pictures(folder, M, A)
     out = os.path.join(ROOT, "modular", folder, M["scad"][:-5] + "-guide.pdf")
+    pages = 3 if "assembly_page" in M else 2
     with PdfPages(out) as pdf:
-        page_front(pdf, folder, M, scad, A)
-        page_back(pdf, folder, M, scad, A, images)
+        page_front(pdf, folder, M, scad, A, pages)
+        if pages == 3:
+            page_assembly(pdf, folder, M, scad, A, images, 2, pages)
+        page_back(pdf, folder, M, scad, A, images, pages)
         meta = pdf.infodict()
         meta["Title"] = f"{M['title']}: folding guide"
         meta["Subject"] = "3D printed modular origami"

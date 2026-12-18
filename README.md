@@ -40,11 +40,15 @@ exact settings are in [`tools/check_all.py`](tools/check_all.py).
 Units printed separately and slotted together, without glue: every unit has
 tabs and pockets, and each tab slides into the pocket of another unit. Each
 unit has its own folder in [`modular/`](modular) with the `.scad` source, one
-STL per variant, a two-sided `-guide.pdf` and `preview.png`.
+STL per variant, a `-guide.pdf` and `preview.png`.
 * **Front of the guide:** the unit's crease pattern and step-by-step folding
   diagrams.
 * **Back of the guide:** the unit folded, part of an assembly, and every
   shape it builds with the number of units.
+* **The pyramid unit's guide** has a third page for assembly. It has diagrams
+  of the pocket and a tab going into it, the unit bent for flat faces and for
+  stars, and the steps. The shapes page adds a table of how to bend the units
+  for each shape.
 
 | | | |
 |:-:|:-:|:-:|
@@ -66,6 +70,16 @@ creases, and its triangles can have any apex angle. With 360°/n the triangles
 of n units make a flat n-sided face, so the same unit builds exact Platonic
 and Archimedean solids. With smaller angles it builds spiked stars. Both
 files have a `copies` parameter to print several units on one plate.
+
+To assemble a pyramid unit shape, keep the flaps outside on every shape. A
+tab slides across a free side of the next unit's diamond, under both of its
+flaps, until its tip reaches the far corner. Seen from outside, every tab
+points clockwise round its face.
+
+| Shapes | Middle line | Tabs |
+|---|---|---|
+| Flat faces (tetrahedron, octahedron, icosahedron, cube, dodecahedron, cuboctahedron, icosidodecahedron) | Mountain, bent to the solid's dihedral angle (70.5° to 142.6°). This is against its printed groove; the hinge bends either way. | Flat |
+| Stars (stellated octahedron, stella octangula, spiked icosahedron) | Valley (81° to 141°) | Folded behind (90° or 70.5°) |
 
 ### Plates for a small bed
 

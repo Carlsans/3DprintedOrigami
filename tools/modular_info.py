@@ -78,10 +78,12 @@ def pyramid_sequence(p):
     s = Sheet(pieces)
     fb = (G["M1b"] + G["M2b"]) / 2
     ft = (G["M1t"] + G["M2t"]) / 2
-    s.fold(A, B, fb, "valley", caption="Valley-fold the bottom flap onto the unit.")
-    s.fold(C, D, ft, "valley", caption="Valley-fold the top flap onto the unit.")
+    s.fold(A, B, fb, "valley", caption="Grooved face up. Valley-fold the bottom flap over its tab and "
+                                       "the lower half of the middle diamond.")
+    s.fold(C, D, ft, "valley", caption="Same with the top flap: the flaps meet across the diamond. Under "
+                                       "each flap is a pocket.")
     s.mark([(B, M1, "mountain"), (D, M2, "mountain"), (B, D, "valley")],
-           caption="Crease the tabs behind and the middle line, then open them.")
+           caption="Pre-crease: the tabs behind (mountain), the middle line (valley). Open them flat again.")
     s.fold(B, M1, A, "mountain", record=False)
     s.fold(D, M2, C, "mountain", record=False)
     s.fold(B, D, M2, "valley", record=False)
@@ -153,24 +155,54 @@ MODULES = {
             ("Icosidodecahedron", 60, "120-72", dict(solid="icosidodecahedron", apex={3: 120, 5: 72},
                                                     pose="face")),
         ],
-        assembly=[
-            "Each unit runs along one edge of the solid: fold its middle line (valley, flaps outside) "
-            "to the angle between the two faces.",
-            "Round each face, slide each unit's tab under the flaps of the next unit, until the tab "
-            "covers the next triangle: the tips meet at the middle of the face.",
-            "Flat faces (120, 90, 72): the tabs stay flat. Stars (60, or 90 on triangles): fold the "
-            "tabs behind so that 3 triangles make a pyramid.",
-            "Mixed units (120/90, 120/72): each unit joins a triangle to a square or a pentagon; "
-            "the 120 side always goes on a triangle.",
-            "Build one face, then the faces round one corner, then close the solid; the last units "
-            "go in more easily with the solid held open a little.",
-        ],
+        assembly_page=dict(
+            lock=[
+                "The folded unit, seen from the flaps (the outside of every shape). The two free sides "
+                "of the diamond (thick) are the mouths of the pockets.",
+                "Slide a tab across the free side of the next unit's diamond, under both of its flaps, "
+                "until the tab's tip sits in the far corner and its hinge lies along that side.",
+                "Round the face, every tab goes into the next unit (clockwise, seen from outside). "
+                "Each unit's other half (dotted) folds back onto the next face.",
+            ],
+            steps=[
+                "Fold every unit (overleaf). The flaps are always on the outside of the shape; every "
+                "unit is the same way round, so seen from outside each tab points clockwise round its face.",
+                "Bend each unit for the shape (table on the last page). Flat faces: the middle line is "
+                "a mountain (the two triangles go back, away from the flaps) and the tabs stay flat; it "
+                "bends against its printed groove, which the 0.2 mm hinge does as well. Stars: the "
+                "middle line is a valley and both tabs fold behind (mountain).",
+                "Mixed units (120/90, 120/72): the wider, flatter triangle (120) and its tab always go on "
+                "a triangle; the other half on the square or pentagon.",
+                "Start with one face (or one spike): slide the tab of one unit into the pocket of the "
+                "next as in the diagrams, and go on round until the last tab goes into the first unit. "
+                "The tips meet at the centre of the face, or at the point of the spike.",
+                "Each unit's other half now sticks out along an edge: it is one triangle of the next "
+                "face. Close the faces round one corner of the solid (the table gives how many units "
+                "meet there), then go on corner by corner.",
+                "The last units: squeeze the solid a little to open their pockets, slide the tabs in "
+                "and push them home with a fingernail. No glue: the ring of tabs round every face "
+                "holds the solid together.",
+            ],
+            trouble=[
+                "Every tab must vanish under two flaps. A tab lying over a flap, or under a unit, "
+                "does not lock.",
+                "A gap at a corner: a tab is not pushed into the far corner, or a middle line is bent "
+                "to the wrong angle.",
+                "A face that will not close: one unit has its flaps inside. Turn it over.",
+                "Mixed units: a 120 triangle on a square or pentagon leaves a gap. Turn the unit end "
+                "for end.",
+                "Fold the hinges slowly and not more often than needed: PLA hinges crack if worked "
+                "back and forth many times (PETG is more forgiving).",
+            ],
+        ),
         tips=[
-            "One STL per apex angle (two angles for the mixed units): pick the one named under the shape.",
+            "One STL per apex angle (two for the mixed units): pick the one named under the shape.",
             "edge sets the size: the solid's edge (40 mm: a 112 mm dodecahedron).",
             "Below 60 degrees (or apexangle + apexangle2 / 2 under 90) a flap would fold across "
             "its own unit: the file refuses it.",
-            "Print each face's units in one colour, or each unit in a different one.",
+            "Colours: with 3 colours, the tetrahedron's opposite edges alike, or the octahedron's "
+            "4-edge rings round its middle each in one colour, give every face all three; the "
+            "cube coloured by edge direction gives every corner all three.",
         ],
     ),
 }
