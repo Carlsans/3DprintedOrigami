@@ -157,35 +157,37 @@ MODULES = {
         ],
         assembly_page=dict(
             lock=[
-                "The folded unit, seen from the flaps (the outside of every shape). The two free sides "
-                "of the diamond (thick) are the mouths of the pockets.",
-                "Slide a tab across the free side of the next unit's diamond, under both of its flaps, "
-                "until the tab's tip sits in the far corner and its hinge lies along that side.",
-                "Round the face, every tab goes into the next unit (clockwise, seen from outside). "
-                "Each unit's other half (dotted) folds back onto the next face.",
+                "The folded unit, seen from the flaps (outside). Each half of the diamond has a pocket: "
+                "under its two flaps, open along its thick side (the mouth).",
+                "A pocket cut through: the tab of 1 (with the flap on it) slides in between unit 2 and both "
+                "its flaps, up to the middle line of 2.",
+                "Round a face, each tab goes into the next unit, clockwise seen from outside. Pages 3 to 5: "
+                "every unit, step by step.",
             ],
             steps=[
-                "Fold every unit (overleaf). The flaps are always on the outside of the shape; every "
-                "unit is the same way round, so seen from outside each tab points clockwise round its face.",
+                "Fold every unit (page 1) and press the flaps down firmly: a flap that springs up hides "
+                "the pocket under it. The flaps are always on the outside of the shape.",
                 "Bend each unit for the shape (table on the last page). Flat faces: the middle line is "
                 "a mountain (the two triangles go back, away from the flaps) and the tabs stay flat; it "
                 "bends against its printed groove, which the 0.2 mm hinge does as well. Stars: the "
                 "middle line is a valley and both tabs fold behind (mountain).",
-                "Mixed units (120/90, 120/72): the wider, flatter triangle (120) and its tab always go on "
-                "a triangle; the other half on the square or pentagon.",
-                "Start with one face (or one spike): slide the tab of one unit into the pocket of the "
-                "next as in the diagrams, and go on round until the last tab goes into the first unit. "
-                "The tips meet at the centre of the face, or at the point of the spike.",
+                "Mixed units (120/90, 120/72): the 120 degree half and its tab always go on a triangle, "
+                "the other half on the square or pentagon.",
+                "Start with one face (or one spike), as in the diagrams of your unit (pages 3 to 5): "
+                "slide the tab of 1 into the pocket of 2, the tab of 2 into 3, and so on. The last unit "
+                "slides in toward the centre of the face: its tab and the tab before go in together.",
                 "Each unit's other half now sticks out along an edge: it is one triangle of the next "
-                "face. Close the faces round one corner of the solid (the table gives how many units "
-                "meet there), then go on corner by corner.",
+                "face. Close the faces round one corner of the first face, then go on face by face.",
                 "The last units: squeeze the solid a little to open their pockets, slide the tabs in "
                 "and push them home with a fingernail. No glue: the ring of tabs round every face "
                 "holds the solid together.",
             ],
             trouble=[
-                "Every tab must vanish under two flaps. A tab lying over a flap, or under a unit, "
-                "does not lock.",
+                "Every tab must vanish under two flaps of the next unit. A tab lying over a flap, or "
+                "under the next unit, does not lock.",
+                "The gap between a tab and its own flap is not a pocket: keep that flap closed on the "
+                "tab; the two go in together.",
+                "The tip will not pass the seam: lift the edge of the second flap with a fingernail.",
                 "A gap at a corner: a tab is not pushed into the far corner, or a middle line is bent "
                 "to the wrong angle.",
                 "A face that will not close: one unit has its flaps inside. Turn it over.",
@@ -195,6 +197,19 @@ MODULES = {
                 "hinges slowly, no more often than needed.",
             ],
         ),
+        flavours=[
+            dict(variant="120", shape="Octahedron", head="120\u00b0 units: triangles",
+                 also="Tetrahedron (6): 3 units at a corner; icosahedron (30): 5."),
+            dict(variant="90", shape="Cube", head="90\u00b0 units: squares",
+                 also="Stellated octahedron (12): spikes of 3, as the 60\u00b0 unit."),
+            dict(variant="72", shape="Dodecahedron", head="72\u00b0 units: pentagons", also=""),
+            dict(variant="60", shape="Stella octangula", head="60\u00b0 units: spikes",
+                 also="Spiked icosahedron (30): 5 at a corner."),
+            dict(variant="120-90", shape="Cuboctahedron", head="120/90\u00b0 units: triangles and squares",
+                 also=""),
+            dict(variant="120-72", shape="Icosidodecahedron",
+                 head="120/72\u00b0 units: triangles and pentagons", also=""),
+        ],
         tips=[
             "One STL per apex angle (two for the mixed units): pick the one named under the shape.",
             "edge sets the size: the solid's edge (40 mm: a 112 mm dodecahedron).",

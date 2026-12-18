@@ -45,10 +45,13 @@ STL per variant, a `-guide.pdf` and `preview.png`.
   diagrams.
 * **Back of the guide:** the unit folded, part of an assembly, and every
   shape it builds with the number of units.
-* **The pyramid unit's guide** has a third page for assembly. It has diagrams
-  of the pocket and a tab going into it, the unit bent for flat faces and for
-  stars, and the steps. The shapes page adds a table of how to bend the units
-  for each shape.
+* **The pyramid unit's guide** has four more pages for assembly. Page 2 shows
+  where the pockets are (with a cross-section), the unit bent for flat faces
+  and for stars, the steps and what to check when it does not hold. Pages 3
+  to 5 have assembly diagrams for every unit angle. Each has the folded unit,
+  a tab going into a pocket and one face drawn to its true shape. Then one of
+  its shapes is built step by step in 3D. The shapes page adds a table of
+  how to bend the units for each shape.
 
 | | | |
 |:-:|:-:|:-:|
@@ -71,10 +74,12 @@ of n units make a flat n-sided face, so the same unit builds exact Platonic
 and Archimedean solids. With smaller angles it builds spiked stars. Both
 files have a `copies` parameter to print several units on one plate.
 
-To assemble a pyramid unit shape, keep the flaps outside on every shape. A
-tab slides across a free side of the next unit's diamond, under both of its
-flaps, until its tip reaches the far corner. Seen from outside, every tab
-points clockwise round its face.
+To assemble a pyramid unit shape, keep the flaps outside on every shape. Each
+half of a unit's diamond has a pocket: the space between the unit and its two
+flaps, which meet across the diamond. The pocket opens along that half's free
+side. A tab, with the flap folded on it, slides in across that side, under
+both flaps, until its tip reaches the far corner and its folded edge meets the
+middle line. Seen from outside, every tab points clockwise round its face.
 
 | Shapes | Middle line | Tabs |
 |---|---|---|

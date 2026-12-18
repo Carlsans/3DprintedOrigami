@@ -58,9 +58,11 @@ def project(X, az, el, size, ss, persp=3.5, margin=0.04, fit=None):
 
 def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
            crease_grey=0.3, crease_px=1.0, edge_px=1.6, front=1.0, back=0.62, edges=None,
-           line_tol=0.004):
+           line_tol=0.004, ghost=None):
     """X: vertex positions (n x 3) of mesh (tools/fold3d.Mesh). Returns a
-    grey image (uint8 array, white background)."""
+    grey image (uint8 array, white background). ghost: per triangle, True to
+    draw it faded (and lines between ghost-only vertices lighter): the parts
+    already in place, in a step-by-step assembly."""
     tris = mesh.tris
     edges = mesh.draw_edges if edges is None else edges
     S, w, eye = project(X, az, el, size, ss, persp, fit=fit)
@@ -82,6 +84,12 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
     fill /= np.linalg.norm(fill)
     lam = 0.28 + 0.62 * np.clip(n_vis @ key, 0, 1) + 0.18 * np.clip(n_vis @ fill, 0, 1)
     shade = np.clip(np.where(facing, front, back) * lam, 0, 1)
+    ghost_v = np.zeros(len(X), bool)
+    if ghost is not None:
+        ghost = np.asarray(ghost, bool)
+        shade = np.where(ghost, 1 - (1 - shade) * 0.3, shade)
+        ghost_v[np.unique(tris[ghost])] = True
+        ghost_v[np.unique(tris[~ghost])] = False
 
     # rasterise, nearest first so most pixels are written once
     order = np.argsort(-w[tris].mean(1))
@@ -169,11 +177,18 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
             vis |= wl >= wbuf[yy, xx] * (1 - line_tol)
         rad = (edge_px if kind_is_edge else crease_px * (0.8 if group == "faint" else 1.0)) * ss / 2
         value = 0.0 if kind_is_edge else (crease_grey if group == "crease" else min(1.0, crease_grey + 0.3))
-        stamp(xs[vis], ys[vis], value, rad)
+        faded = (ghost_v[U] & ghost_v[V])[idx][ok]
+        stamp(xs[vis & ~faded], ys[vis & ~faded], value, rad)
+        stamp(xs[vis & faded], ys[vis & faded], max(value, 0.62), rad * 0.8)
 
     # downsample
     img = img.reshape(size[1], ss, size[0], ss).mean((1, 3))
     return (np.clip(img, 0, 1) * 255).astype(np.uint8)
+
+
+def screen(P, X, az=35, el=30, size=(800, 600), persp=3.5):
+    """Pixel positions (x right, y down) of points P in the image render(X, ...) makes."""
+    return project(np.asarray(P, float), az, el, size, 1, persp, fit=X)[0]
 
 
 def save(img, path):
