@@ -151,9 +151,9 @@ def draw_cp(ax, r, x0=0.0):
             ax.add_patch(Circle((hx + x0, hy), d / 2, fill=False, color="0.35", lw=0.35))
 
 
-def legend(fig, x, y, holes):
-    lax = axes_in(fig, x, y - 0.12, 4.0, 0.22)
-    lax.set_xlim(0, 4.0)
+def legend(fig, x, y, holes, width=4.0):
+    lax = axes_in(fig, x, y - 0.12, width, 0.22)
+    lax.set_xlim(0, width)
     lax.set_ylim(0, 1)
     lax.axis("off")
     xx = 0
@@ -161,7 +161,7 @@ def legend(fig, x, y, holes):
                       ("valley", dict(color="black", lw=1.0, ls=(0, (3.2, 1.8))))):
         lax.add_line(Line2D([xx, xx + 0.45], [0.5, 0.5], **st))
         lax.text(xx + 0.55, 0.5, label, fontsize=8.5, va="center")
-        xx += 1.45
+        xx += 1.2
     if holes:
         lax.plot([xx + 0.1], [0.5], "o", mfc="none", mec="0.35", ms=5, mew=0.7)
         lax.text(xx + 0.25, 0.5, "hole", fontsize=8.5, va="center")
@@ -188,7 +188,7 @@ def page_front(pdf, folder, M, scad, A):
         ax.set_ylim(0, h)
         ax.set_aspect("equal")
         ax.axis("off")
-        legend(fig, 0.6, top - ch - 0.2, r["sheet"]["holediameter"] > 0 and r["holes"])
+        legend(fig, 0.6, top - ch - 0.2, r["sheet"]["holediameter"] > 0 and r["holes"], width=cw)
         scale_txt = (f"Actual size ({w:g} x {h:g} mm) at 100 % print scale." if scale > 0.999
                      else f"Scale 1:{1 / scale:.2f} (the sheet is {w:g} x {h:g} mm).")
         fig.text(0.6 / W_IN, (top - ch - 0.42) / H_IN, "Seen from the printed (grooved) face. " + scale_txt,
@@ -229,6 +229,8 @@ def page_front(pdf, folder, M, scad, A):
                  + (f"; holes of {r0['sheet']['holediameter']:g} mm where creases meet." if r0["holes"] else "."),
                  "Files: " + M["scad"] + " (OpenSCAD source; every size is a parameter, copies prints "
                  "several units at once), " + ", ".join(stl_name(M, n) for n in names) + ".",
+                 "For a small (110 mm) bed: the " + M["scad"][:-5] + "-plate*.stl files hold several smaller "
+                 "units, kept near the bed's centre (" + M["scad"][:-5] + "-plates.png).",
                  f"The folded unit is {r0['thick']} layers ({r0['thick'] * 0.4:.1f} mm) thick at most. "
                  "Print flat, grooved face up, 0.2 mm layers."]
     check_txt = ["The folding steps below were simulated layer by layer (tools/foldseq.py): the creases "

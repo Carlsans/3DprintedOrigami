@@ -26,6 +26,8 @@ holediameter = 1.5;    // holes where creases meet inside the sheet (apexangle 6
 mvsides = false;       // true = valley grooves printed on the bottom face
 verify = false;        // set by tools/verify_creases.py
 copies = 1;            // print several units side by side
+placements = [];       // [[x, y, degrees], ...]: units placed on a print bed, each turned
+                       // about its centre (set by the *-plate.scad files); [] = copies
 gap = 3;               // between copies (mm)
 margin = 1;            // around the outline
 
@@ -105,8 +107,15 @@ if (verify) {
   echo(str("CP_OUTLINE", cs_join([for (p = outline) str(";", cs_num(p[0]), ";", cs_num(p[1]))])));
 }
 
-for (k = [0:copies - 1])
-  translate([k * (W + gap), 0, 0])
-    crease_sheet([W, H], pyramid_creases(), pyramid_holes(),
+module unit_sheet(echo_it)
+  crease_sheet([W, H], pyramid_creases(), pyramid_holes(),
                  sheetthickness, creasethickness, creasewidth, holediameter, mvsides,
-                 verify && k == 0, cutouts = [upper, lower]);
+                 echo_it, cutouts = [upper, lower]);
+
+if (len(placements) == 0)
+  for (k = [0:copies - 1])
+    translate([k * (W + gap), 0, 0]) unit_sheet(verify && k == 0);
+else
+  for (k = [0:len(placements) - 1])
+    translate([placements[k][0], placements[k][1], 0]) rotate(placements[k][2])
+      translate([-W / 2, -H / 2, 0]) unit_sheet(verify && k == 0);

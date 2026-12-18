@@ -67,6 +67,45 @@ of n units make a flat n-sided face, so the same unit builds exact Platonic
 and Archimedean solids. With smaller angles it builds spiked stars. Both
 files have a `copies` parameter to print several units on one plate.
 
+### Plates for a small bed
+
+Each unit folder also has print plates for a 110 mm square bed:
+`<file>-plate[-angle].scad`, its STL and a top view of every plate,
+`<file>-plates.png`. The edge of a bed is where its size, levelling and
+adhesion are least certain, so every unit stays at least 5 mm inside the
+bed. The units are 3 mm apart and nested as close to the centre as they go.
+
+| | |
+|:-:|:-:|
+| ![](modular/sonobe/sonobe-plates.png) | ![](modular/pyramid-unit/pyramidunit-plates.png) |
+
+The units are smaller than the files' defaults. Each plate's unit count and
+size print the most paper on the bed; between two choices within 3 % of
+each other, the plate with fewer, bigger units wins.
+
+| Unit | Shape | Units | Plate | Plates | Size |
+|---|---|:-:|---|:-:|---|
+| Sonobe | Toshie's jewel | 3 | `sonobe-plate` (4 of side 48 mm) | 1 | 28 mm tip to tip |
+| Sonobe | Cube | 6 | `sonobe-plate` | 2 | edge 17 mm |
+| Sonobe | Stellated octahedron | 12 | `sonobe-plate` | 3 | 39 mm tip to tip |
+| Sonobe | Stellated icosahedron | 30 | `sonobe-plate` | 8 | 56 mm tip to tip |
+| Pyramid 120° | Tetrahedron | 6 | `pyramidunit-plate-120` (4 of edge 32 mm) | 2 | edge 32 mm |
+| Pyramid 120° | Octahedron | 12 | `pyramidunit-plate-120` | 3 | edge 32 mm |
+| Pyramid 120° | Icosahedron | 30 | `pyramidunit-plate-120` | 8 | edge 32 mm |
+| Pyramid 90° | Cube | 12 | `pyramidunit-plate-90` (6 of edge 22.5 mm) | 2 | edge 22.5 mm |
+| Pyramid 90° | Stellated octahedron | 12 | `pyramidunit-plate-90` | 2 | 37 mm tip to tip |
+| Pyramid 72° | Dodecahedron | 30 | `pyramidunit-plate-72` (2 of edge 30.5 mm) | 15 | edge 30.5 mm |
+| Pyramid 60° | Stella octangula | 12 | `pyramidunit-plate-60` (2 of edge 32 mm) | 6 | 78 mm tip to tip |
+| Pyramid 60° | Spiked icosahedron | 30 | `pyramidunit-plate-60` | 15 | 101 mm tip to tip |
+| Pyramid 120°/90° | Cuboctahedron | 24 | `pyramidunit-plate-120-90` (6 of edge 23 mm) | 4 | edge 23 mm |
+| Pyramid 120°/72° | Icosidodecahedron | 60 | `pyramidunit-plate-120-72` (2 of edge 38 mm) | 30 | edge 38 mm |
+
+`python3 tools/make_plates.py --bed 120 --margin 5 --gap 3 --most 6` remakes
+the plates for another bed. `--most` caps the units per plate. To fit more,
+smaller units per plate (for example for the 60-unit icosidodecahedron), edit
+`edge`/`side` in a plate file; a plate file lists the unit positions as
+`placements`.
+
 ## Other folders
 
 * [`lib/`](lib): the shared OpenSCAD library.
@@ -109,6 +148,7 @@ python3 tools/layers.py patterns/waterbomb/waterbomb.scad --png folded.png
 python3 tools/fold3d.py patterns/miura-ori/miuraori.scad --fold 0.5 --png 3d.png
 python3 tools/make_guides.py [folder]         # rebuild the PDF guides and previews
 python3 tools/make_modular_guides.py [folder] # the modular units' guides, previews and STLs
+python3 tools/make_plates.py [folder]         # print plates of units for a 110 mm bed
 ```
 
 OpenSCAD runs with `verify=true` and echoes the exact creases it cuts. The

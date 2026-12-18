@@ -18,6 +18,8 @@ holediameter = 1.5;    // holes at the four inner vertices, 0 = none
 mvsides = false;       // true = valley grooves printed on the bottom face
 verify = false;        // set by tools/verify_creases.py
 copies = 1;            // print several units side by side
+placements = [];       // [[x, y, degrees], ...]: units placed on a print bed, each turned
+                       // about its centre (set by the *-plate.scad files); [] = copies
 gap = 4;               // between copies (mm)
 
 u = side / 4;
@@ -52,8 +54,15 @@ if (verify) echo(str("CP_PARAM;side;", cs_num(side)));
 
 function sonobe_holes() = [P(2, 1), P(2, 3), P(1, 2), P(3, 2)];
 
-for (k = [0:copies - 1])
-  translate([k * (side + gap), 0, 0])
-    crease_sheet([side, side], sonobe_creases(), sonobe_holes(),
+module unit_sheet(echo_it)
+  crease_sheet([side, side], sonobe_creases(), sonobe_holes(),
                  sheetthickness, creasethickness, creasewidth, holediameter, mvsides,
-                 verify && k == 0);
+                 echo_it);
+
+if (len(placements) == 0)
+  for (k = [0:copies - 1])
+    translate([k * (side + gap), 0, 0]) unit_sheet(verify && k == 0);
+else
+  for (k = [0:len(placements) - 1])
+    translate([placements[k][0], placements[k][1], 0]) rotate(placements[k][2])
+      translate([-side / 2, -side / 2, 0]) unit_sheet(verify && k == 0);
