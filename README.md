@@ -118,22 +118,31 @@ each other, the plate with fewer, bigger units wins.
 the plates for another bed. `--most` caps the units per plate. To fit more,
 smaller units per plate (for example for the 60-unit icosidodecahedron), edit
 `edge`/`side` in a plate file; a plate file lists the unit positions as
-`placements`.
+`placements`. The 110 mm plates were laid out before the
+interlocking search below; rerunning the script remakes them with it.
 
 #### Plates for a 220 mm bed
 
 The `-plate220` files are for a 220 mm square bed. Only the middle
 200 × 200 mm is used: a 10 mm margin, units 3 mm apart, up to 16 per
-plate (`python3 tools/make_plates.py --bed 220 --margin 10 --most 16`).
-The top views are in `<file>-plates220.png`. The plates for the other
-pyramid angles (72, 60, 120/90, 120/72) are still being computed.
+plate (`python3 tools/make_plates.py --bed 220 --margin 10 --most 16 --prefer more`).
+The units are turned freely (never mirrored), so that they interlock: the
+search (`tools/packing.py`) lays repeating patterns of turned units over the
+square, then empties and refills patches of the plate to fit more. Between
+sizes that print about the same paper (within 3 %), these plates take the
+most units. The 120° plate was made at a fixed edge (`--only 120 --size 35`):
+16 units at 35 mm, rather than 13 at 39.5 mm, so 30 icosahedron units take
+2 plates. The top views are in `<file>-plates220.png`.
 
 | Plate | Units per plate | Unit size |
 |---|:-:|---|
 | `sonobe-plate220` | 9 | side 64.5 mm |
-| `pyramidunit-plate220-90` | 15 | edge 30 mm |
-| `pyramidunit-plate220-120` | 12 | edge 38.5 mm |
-<!-- plates220 -->
+| `pyramidunit-plate220-90` | 15 | edge 30.5 mm |
+| `pyramidunit-plate220-72` | 16 | edge 23.5 mm |
+| `pyramidunit-plate220-60` | 15 | edge 24.5 mm |
+| `pyramidunit-plate220-120` | 16 | edge 35 mm |
+| `pyramidunit-plate220-120-90` | 15 | edge 30.5 mm |
+| `pyramidunit-plate220-120-72` | 15 | edge 27.5 mm |
 
 ## Other folders
 
