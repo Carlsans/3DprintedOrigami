@@ -4,6 +4,7 @@
     python3 tools/make_plates.py                 # every unit, 110 mm bed
     python3 tools/make_plates.py sonobe          # only folders containing "sonobe"
     python3 tools/make_plates.py --bed 120 --margin 5 --gap 3
+    python3 tools/make_plates.py --bed 220 --margin 10 --most 16   # -plate220 files
 
 For each unit variant (tools/modular_info.py), as many units as fit are
 nested on the bed, and kept as close to its centre as possible: the edges of
@@ -25,6 +26,7 @@ with the variant's settings and the unit positions), its STL, and a top view
 import argparse
 import math
 import os
+import re
 import subprocess
 import sys
 
@@ -444,6 +446,35 @@ def stl_ok(path):
     return all(c == 2 for c in E.values())
 
 
+def export_units(path, stl, placed):
+    """Write the plate's STL as one body per unit. OpenSCAD 2021's STL export
+    can leave a few edges shared by four triangles (the solid itself is fine);
+    whether it does depends on a unit's exact position, so each unit is moved
+    by a hundredth of a millimetre or two until its own export is clean.
+    Returns the placements used."""
+    bodies, used = [], []
+    tmp = stl + ".part.stl"
+    shifts = [(0, 0)] + [(dx, dy) for r in (0.01, 0.02, 0.03) for dx in (-r, 0, r) for dy in (-r, 0, r)
+                         if (dx, dy) != (0, 0)]
+    for x, y, a in placed:
+        for dx, dy in shifts:
+            q = (round(x + dx, 2), round(y + dy, 2), a)
+            r = subprocess.run(["openscad", "-o", tmp, "-D", f"placements=[[{q[0]:.2f},{q[1]:.2f},{q[2]:.1f}]]",
+                                path], capture_output=True, text=True)
+            if r.returncode != 0:
+                raise SystemExit(r.stderr)
+            if stl_ok(tmp):
+                break
+        else:
+            raise SystemExit(f"{stl}: a unit at {x:.2f}, {y:.2f} exports with non-manifold edges")
+        used.append(q)
+        lines = open(tmp).read().splitlines()
+        bodies += [ln for ln in lines if not ln.strip().startswith(("solid", "endsolid"))]
+    os.remove(tmp)
+    open(stl, "w").write("solid plate\n" + "\n".join(bodies) + "\nendsolid plate\n")
+    return used
+
+
 def outline_of(scad, defines):
     sheet, _, _ = vc.run_openscad(scad, defines)
     W, H = sheet["w"], sheet["h"]
@@ -451,8 +482,8 @@ def outline_of(scad, defines):
     return np.array(out, float) - [W / 2, H / 2], sheet
 
 
-def plate_name(scad_base, variant):
-    return f"{scad_base}-plate-{variant}" if variant else f"{scad_base}-plate"
+def plate_name(scad_base, variant, tag=""):
+    return f"{scad_base}-plate{tag}-{variant}" if variant else f"{scad_base}-plate{tag}"
 
 
 def main():
@@ -462,7 +493,11 @@ def main():
     ap.add_argument("--margin", type=float, default=5.0)
     ap.add_argument("--gap", type=float, default=3.0)
     ap.add_argument("--most", type=int, default=6, help="most units per plate to try")
+    ap.add_argument("--only", default="", help="comma-separated variants to make (default: all)")
+    ap.add_argument("--views-only", action="store_true", help="only redraw the top views from the plate files")
     args = ap.parse_args()
+    # the 110 mm plates keep plain names; other beds carry the bed size: -plate220
+    tag = "" if args.bed == 110 else f"{args.bed:g}"
     # smallest unit worth folding (the size parameter of each file)
     args.smallest = {"side": 40.0, "edge": 20.0}
     import matplotlib
@@ -475,8 +510,9 @@ def main():
             continue
         scad = os.path.join(ROOT, "modular", folder, M["scad"])
         base = M["scad"][:-5]
-        results = []
         for variant, defines in M["variants"]:
+            if args.views_only or (args.only and variant not in args.only.split(",")):
+                continue
             local, sheet = outline_of(scad, defines)
             size_key = "side" if "side" in sheet["params"] else "edge"
             size0 = sheet["params"][size_key]
@@ -508,7 +544,7 @@ def main():
                 continue
             defines = list(defines) + [f"{size_key}={size:g}"]
             n, (rad, placed, _) = best
-            name = plate_name(base, variant)
+            name = plate_name(base, variant, tag)
             pl = ", ".join(f"[{x:.2f}, {y:.2f}, {a:.1f}]" for x, y, a in placed)
             text = (f"// Plate for a {args.bed:g} mm square bed: {n} unit{'s' if n > 1 else ''}"
                     f"{' (' + ', '.join(defines) + ')' if defines else ''}, kept {args.margin:g} mm\n"
@@ -532,11 +568,30 @@ def main():
                 pl = ", ".join(f"[{x:.2f}, {y:.2f}, {a:.1f}]" for x, y, a in placed)
                 text = text[:text.index("placements = [")] + f"placements = [{pl}];\n"
             else:
-                raise SystemExit(f"{stl}: the STL has non-manifold edges")
+                # still not clean: export every unit on its own and join the (disjoint) bodies
+                placed = export_units(path, stl, placed)
+                pl = ", ".join(f"[{x:.2f}, {y:.2f}, {a:.1f}]" for x, y, a in placed)
+                text = text[:text.index("placements = [")] + f"placements = [{pl}];\n"
+                open(path, "w").write(text)
+                if not stl_ok(stl):
+                    raise SystemExit(f"{stl}: the STL has non-manifold edges")
             print(f"{folder} {variant or 'default'}: {n} per plate, within {rad:.1f} mm of the centre "
                   f"-> {os.path.relpath(stl, ROOT)}", flush=True)
-            results.append((variant, n, rad, [place(local * (size / size0), x, y, a) for x, y, a in placed], size_key, size))
-        # top views
+        # top views, of every plate of this bed on disk
+        results = []
+        for variant, defines in M["variants"]:
+            path = os.path.join(ROOT, "modular", folder, plate_name(base, variant, tag) + ".scad")
+            if not os.path.exists(path):
+                continue
+            txt = open(path).read()
+            local, sheet = outline_of(scad, defines)
+            size_key = "side" if "side" in sheet["params"] else "edge"
+            size0 = sheet["params"][size_key]
+            size = float(re.search(rf"^{size_key} = ([\d.]+);", txt, re.M).group(1))
+            placed = eval(re.search(r"^placements = (\[.*\]);", txt, re.M).group(1))
+            polys = [place(local * (size / size0), x, y, a) for x, y, a in placed]
+            rad = max(np.linalg.norm(P - args.bed / 2, axis=1).max() for P in polys)
+            results.append((variant, len(placed), rad, polys, size_key, size))
         if results:
             k = len(results)
             fig, axs = plt.subplots(1, k, figsize=(2.6 * k, 2.9))
@@ -555,9 +610,9 @@ def main():
                 ax.set_ylim(-2, args.bed + 2)
                 ax.set_aspect("equal")
                 ax.axis("off")
-                ax.set_title(f"{plate_name(base, variant)}\n{n} units, {size_key} {size:g} mm", fontsize=8)
+                ax.set_title(f"{plate_name(base, variant, tag)}\n{n} units, {size_key} {size:g} mm", fontsize=8)
             fig.tight_layout()
-            fig.savefig(os.path.join(ROOT, "modular", folder, f"{base}-plates.png"), dpi=110)
+            fig.savefig(os.path.join(ROOT, "modular", folder, f"{base}-plates{tag}.png"), dpi=110)
             plt.close(fig)
 
 

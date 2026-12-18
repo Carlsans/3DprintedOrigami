@@ -210,7 +210,10 @@ def page_front(pdf, d, info):
             f"{len(d['creases'])} crease lines, {d['vertices']} vertices, {len(d['inner'])} panels; "
             f"narrowest panel {d['narrowest']:.1f} mm.",
             f"Files: {d['name']}.scad (OpenSCAD source, every size is a parameter), {stl} (ready to "
-            "print). Print flat, grooved face up, 0.2 mm layers; let the bed cool before peeling it off."]
+            "print).",
+            "Print flat, grooved face up, 0.2 mm layers, in PETG (ASA breaks instead of folding) on "
+            "hairsprayed glass. The first layer is half the sheet: fine Z offset, level bed; cancel if it "
+            "lifts (README). Let the bed cool before peeling."]
     res = d["layers"]
     if res.get("ok"):
         lay = (f"The folded layers can be stacked without crossing: a stacking order exists "
@@ -228,7 +231,7 @@ def page_front(pdf, d, info):
              + (f", {d['folded'][0]:.0f} x {d['folded'][1]:.0f} mm." if info["kind"] == "flat" else "."),
              lay]
     fig.text(0.6 / W_IN, 2.5 / H_IN, "The print", fontsize=10.5, weight="bold", va="top")
-    text_block(fig, 0.6, 2.26, 3.55, left, size=7.9, bullet=True)
+    text_block(fig, 0.6, 2.26, 3.55, left, size=7.6, bullet=True)
     fig.text(4.35 / W_IN, 2.5 / H_IN, "Checked (tools/check_all.py)", fontsize=10.5, weight="bold", va="top")
     text_block(fig, 4.35, 2.26, 3.55, right, size=7.9, bullet=True)
     rel = os.path.relpath(d["scad"], ROOT)

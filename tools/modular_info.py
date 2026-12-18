@@ -191,8 +191,8 @@ MODULES = {
                 "A face that will not close: one unit has its flaps inside. Turn it over.",
                 "Mixed units: a 120 triangle on a square or pentagon leaves a gap. Turn the unit end "
                 "for end.",
-                "Fold the hinges slowly and not more often than needed: PLA hinges crack if worked "
-                "back and forth many times (PETG is more forgiving).",
+                "A hinge that cracks: print in PETG (ASA breaks instead of folding), and fold the "
+                "hinges slowly, no more often than needed.",
             ],
         ),
         tips=[

@@ -120,6 +120,21 @@ smaller units per plate (for example for the 60-unit icosidodecahedron), edit
 `edge`/`side` in a plate file; a plate file lists the unit positions as
 `placements`.
 
+#### Plates for a 220 mm bed
+
+The `-plate220` files are for a 220 mm square bed. Only the middle
+200 × 200 mm is used: a 10 mm margin, units 3 mm apart, up to 16 per
+plate (`python3 tools/make_plates.py --bed 220 --margin 10 --most 16`).
+The top views are in `<file>-plates220.png`. The plates for the other
+pyramid angles (72, 60, 120/90, 120/72) are still being computed.
+
+| Plate | Units per plate | Unit size |
+|---|:-:|---|
+| `sonobe-plate220` | 9 | side 64.5 mm |
+| `pyramidunit-plate220-90` | 15 | edge 30 mm |
+| `pyramidunit-plate220-120` | 12 | edge 38.5 mm |
+<!-- plates220 -->
+
 ## Other folders
 
 * [`lib/`](lib): the shared OpenSCAD library.
@@ -152,6 +167,20 @@ Every pattern file starts with the same parameters:
 Print flat, grooved face up. To change a pattern, open its `.scad` file,
 change the parameters, render (F6) and export the STL. Most render in under a
 minute; the octagon and dodecagon flagstones take a few minutes.
+
+### Printing notes
+
+* **Material: PETG.** ASA was tested and does not work: it breaks at the
+  hinges instead of folding.
+* **Print on a smooth surface such as glass.** Coat the glass evenly with
+  hairspray (Spray Net), then dissolve the hairspray layer with a small
+  amount of isopropyl alcohol. This smooths the surface and makes it sticky.
+  Don't touch the glass with your fingers.
+* **The first layer is paramount.** The sheet is only two layers (0.2 mm
+  first layer and 0.2 mm second layer), which makes it harder to stick.
+  Calibrate the Z offset very finely and make sure the bed levelling is
+  adequate.
+* **If part of the first layer rises up or detaches, cancel the print.**
 
 ## How the patterns are checked
 

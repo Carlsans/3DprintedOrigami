@@ -193,10 +193,10 @@ def page_front(pdf, folder, M, scad, A, pages=2):
         legend(fig, 0.6, top - ch - 0.2, r["sheet"]["holediameter"] > 0 and r["holes"], width=cw)
         scale_txt = (f"Actual size ({w:g} x {h:g} mm) at 100 % print scale." if scale > 0.999
                      else f"Scale 1:{1 / scale:.2f} (the sheet is {w:g} x {h:g} mm).")
-        fig.text(0.6 / W_IN, (top - ch - 0.42) / H_IN, "Seen from the printed (grooved) face. " + scale_txt,
-                 fontsize=7.6, color="0.25", va="top")
+        yc = text_block(fig, 0.6, top - ch - 0.42, cw, ["Seen from the printed (grooved) face. " + scale_txt],
+                        size=7.6, color="0.25")
         tx, tw, ty = 0.6 + cw + 0.35, 7.3 - cw - 0.35, top
-        cp_bottom = top - ch - 0.62
+        cp_bottom = yc - 0.05
     else:
         # every variant side by side, same scale
         gap = 6.0
@@ -233,8 +233,10 @@ def page_front(pdf, folder, M, scad, A, pages=2):
                  "several units at once), " + ", ".join(stl_name(M, n) for n in names) + ".",
                  "For a small (110 mm) bed: the " + M["scad"][:-5] + "-plate*.stl files hold several smaller "
                  "units, kept near the bed's centre (" + M["scad"][:-5] + "-plates.png).",
-                 f"The folded unit is {r0['thick']} layers ({r0['thick'] * 0.4:.1f} mm) thick at most. "
-                 "Print flat, grooved face up, 0.2 mm layers."]
+                 f"The folded unit is {r0['thick']} layers ({r0['thick'] * 0.4:.1f} mm) thick at most.",
+                 "Print flat, grooved face up, 0.2 mm layers, in PETG (ASA breaks instead of folding) on "
+                 "hairsprayed glass. The first layer is half the sheet: fine Z offset, level bed; cancel if "
+                 "it lifts (README)."]
     check_txt = ["The folding steps below were simulated layer by layer (tools/foldseq.py): the creases "
                  "they make are exactly the printed ones, mountains and valleys included.",
                  f"Folded completely flat (assembly folds too), every vertex passes Kawasaki and Maekawa, "
