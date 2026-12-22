@@ -11,6 +11,12 @@
 // The sheet spans [0, size.x] x [0, size.y]. Creases may run past the edges:
 // they are clipped to the sheet.
 //
+// A crease may carry a fourth value, [[x1, y1], [x2, y2], mv, fold]: the part of
+// a full 180 degree fold it ends at, for patterns that are meant to stay 3D
+// instead of being pressed flat (0.5 = folded to 90 degrees; default 1).
+// tools/verify_creases.py then doesn't ask the sheet to fold flat, and
+// tools/foldsim.py folds it to that shape.
+//
 // The mountain/valley values are not needed to print the sheet (by default every
 // groove is cut from the top, like the other files). They are used by
 // tools/verify_creases.py to prove the pattern folds flat, and by mvsides=true.
@@ -29,10 +35,10 @@ function cs_clip(c, size) = let(
     t0 = max(concat([0], [for (i = [0:3]) if (P[i] < 0) Q[i] / P[i]])),
     t1 = min(concat([1], [for (i = [0:3]) if (P[i] > 0) Q[i] / P[i]])),
     outside = len([for (i = [0:3]) if (P[i] == 0 && Q[i] < 0) 1]) > 0
-  ) (outside || (t1 - t0) * norm(d) < 1e-6) ? [] : [p + t0 * d, p + t1 * d, c[2]];
+  ) (outside || (t1 - t0) * norm(d) < 1e-6) ? [] : concat([p + t0 * d, p + t1 * d], [for (i = [2:len(c) - 1]) c[i]]);
 
 function cs_clip_all(creases, size) =
-  [for (c = creases) let(k = cs_clip(c, size)) if (len(k) == 3) k];
+  [for (c = creases) let(k = cs_clip(c, size)) if (len(k) >= 3) k];
 
 function cs_inside(p, size, margin = 0) =
   p[0] >= -margin && p[0] <= size[0] + margin && p[1] >= -margin && p[1] <= size[1] + margin;
@@ -52,6 +58,9 @@ module cs_echo(size, creases, holes, creasewidth, holediameter, cutouts = [],
   for (c = creases)
     echo(str("CP_CREASE;", cs_num(c[0][0]), ";", cs_num(c[0][1]), ";",
              cs_num(c[1][0]), ";", cs_num(c[1][1]), ";", c[2]));
+  for (c = creases) if (len(c) > 3 && c[3] != 1)        // 3D patterns: where the crease stops
+    echo(str("CP_FOLD;", cs_num(c[0][0]), ";", cs_num(c[0][1]), ";",
+             cs_num(c[1][0]), ";", cs_num(c[1][1]), ";", cs_num(c[3])));
   for (h = holes)
     echo(str("CP_HOLE;", cs_num(h[0]), ";", cs_num(h[1])));
   for (c = cutouts)

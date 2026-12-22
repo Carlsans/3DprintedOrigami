@@ -12,6 +12,9 @@
 // The sign of twistangle sets the turning direction. Twists joined by a pleat
 // must turn in opposite directions, which is why the tessellations alternate them.
 //
+// mv is one value for every edge, or a list (mv[k] for edge k, from vertex k to
+// vertex k + 1): the pleat of an edge follows that edge's kind.
+//
 // neighbours[k] is the centre of the twist that the pleat of edge k runs into.
 // The pleat stops on the perpendicular bisector between the two centres, where
 // the neighbour's own pleat meets it. undef = the pleat runs off the sheet.
@@ -35,6 +38,7 @@ function twist_creases(center, n, R, phase, twistangle, mv, neighbours, far = 10
       tb = is_undef(nb) ? far : twist_ray_to_bisector(b, u, center, nb),
       // the pleat line on the narrow side of the corner is the odd one out
       // (Maekawa: 3 of one kind, 1 of the other at each corner)
-      ma = twistangle > 0 ? -mv : mv
-    ) each [[a, b, mv], [a, a + ta * u, ma], [b, b + tb * u, -ma]]
+      m = is_list(mv) ? mv[k] : mv,
+      ma = twistangle > 0 ? -m : m
+    ) each [[a, b, m], [a, a + ta * u, ma], [b, b + tb * u, -ma]]
 ];

@@ -26,6 +26,11 @@ The script then:
     miss a vertex or overlap each other;
   * optionally draws the crease pattern and the folded state to a PNG.
 
+3D patterns (creases with a fourth value, the part of a full fold they stop
+at: CP_FOLD lines) aren't meant to fold flat: for them only the structure is
+checked (no loose crease ends, no conflicting overlaps); tools/foldsim.py
+folds them into their shape.
+
 Exit status is 0 when the pattern passes, 1 otherwise. Local and fold-map checks
 do not prove the layers can be stacked without the paper passing through
 itself (that is NP-hard in general). Most patterns here are classic ones whose
@@ -79,6 +84,8 @@ def run_openscad(scad, defines):
                          creasethickness=num(f[6]) if len(f) > 6 else 0.2)
         elif f[0] == "CP_CREASE":
             creases.append(((num(f[1]), num(f[2])), (num(f[3]), num(f[4])), int(f[5])))
+        elif f[0] == "CP_FOLD":                      # 3D pattern: the part of a full fold a crease ends at
+            sheet.setdefault("fold", []).append(((num(f[1]), num(f[2])), (num(f[3]), num(f[4])), num(f[5])))
         elif f[0] == "CP_CUT":
             v = [num(x) for x in f[1:]]
             sheet.setdefault("cutouts", []).append(list(zip(v[0::2], v[1::2])))
@@ -544,6 +551,16 @@ def main():
     # chained reflections accumulate rounding error; a real mismatch is millimetres
     if worst > 1e-3:
         errors.append(f"fold map is inconsistent (mismatch {worst:.2e}): the sheet can't fold flat")
+    threed = bool(sheet.get("fold"))
+    if threed:
+        # a 3D pattern (creases that stop part-way): folding flat isn't asked for
+        flat = ("Kawasaki", "Maekawa", "mountain/valley assignment", "fold map")
+        skipped = [e for e in errors if e.startswith(flat) or "not reached by the fold" in e]
+        errors = [e for e in errors if e not in skipped]
+        fr = [f[2] for f in sheet["fold"]]
+        print(f"  3D pattern: {len(fr)} creases stop part-way ({min(fr):.2f} to {max(fr):.2f} of a full fold);"
+              " it isn't meant to fold flat, so Kawasaki, Maekawa and the flat-folded state are not asked for"
+              f" ({len(skipped)} vertices or faces that couldn't fold flat). tools/foldsim.py folds it into its shape.")
     degs = ", ".join(f"{n} of degree {d}" for d, n in sorted(info["degrees"].items()))
     print(f"  {info['vertices']} interior vertices ({degs}); smallest corner angle {info['min_sector']:.1f} deg")
     print(f"  {len(inner)} panels")
@@ -555,7 +572,7 @@ def main():
         if M is not None:
             poly = np.array([g.pts[v] for v in faces[k]])
             pts.append((M[:2, :2] @ poly.T).T + M[:2, 2])
-    if pts:
+    if pts and not threed:
         allp = np.vstack(pts)
         ext = allp.max(0) - allp.min(0)
         print(f"  folds flat to {ext[0]:.1f} x {ext[1]:.1f} mm")
@@ -564,7 +581,9 @@ def main():
         print("  " + n)
     for wmsg in warns:
         print("  WARNING: " + wmsg)
-    if args.solve:
+    if args.solve and threed:
+        print("  solver: not run (3D pattern)")
+    elif args.solve:
         own = {e: mv for e, mv in g.edges.items() if mv != BOUNDARY}
         sol = solve_mv(g, sheet, prefer=own)
         if sol is None:
@@ -586,6 +605,9 @@ def main():
         if len(errors) > 25:
             print(f"    ... and {len(errors) - 25} more")
         sys.exit(1)
+    if threed:
+        print("  PASS (3D pattern): every crease ends on the edge or on other creases, with no conflicting overlaps")
+        return
     print("  PASS: every vertex satisfies Kawasaki and its mountain/valley assignment folds flat;"
           " the whole sheet has a consistent flat-folded state")
 

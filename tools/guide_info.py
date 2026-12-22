@@ -182,6 +182,24 @@ GUIDES = {
         tips=["twistangle (45 or more), twists and pleatwidth change the pattern."] + FLAT_TWIST_TIPS[1:],
         kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
     ),
+    "rigid-square-twist": dict(
+        title="Rigid square twists",
+        tagline="Square twist tessellation that folds in one motion",
+        about="The creases of the square twist tessellation, with the mountains and valleys "
+              "rearranged so that the whole sheet folds with every panel staying flat: pull two "
+              "opposite edges and every twist turns at once, all the way to flat. Each square has "
+              "two mountain edges facing one side and two valley edges facing the other; the usual "
+              "all-mountain squares can only fold by bending their panels (tools/rigid.py, "
+              "tools/foldsim.py: 0.3 % peak strain here, 16 % there).",
+        steps=["Fold all pleats (pairs of parallel lines) across the whole sheet.",
+               "Fold the edges of every square: two mountains and two valleys each.",
+               "Hold two opposite edges and push them slowly together: every twist turns at the "
+               "same time. Keep going until the sheet lies flat, then press it."],
+        tips=["twistangle (45 or more), twists and pleatwidth change the pattern; every variation "
+              "stays rigid.",
+              "It also unfolds in one motion: pull two opposite corners apart."],
+        kind="flat", folds=[0.25, 0.5, "stack"], hero=[(0.5, -60, 35)],
+    ),
     "triangle-twist-tessellation": dict(
         title="Triangle twist tessellation",
         tagline="A triangle twist on every triangle of a tiling",
@@ -222,6 +240,41 @@ GUIDES = {
                "Collapse from the centre: turn each flagstone a little; its twists close around it."],
         tips=["rotation and shrink set the look; aspect = 1.5 gives rectangles."] + FLAT_TWIST_TIPS[1:],
         kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "rigid-flagstone-square": dict(
+        title="Rigid square flagstones",
+        tagline="Shrink-rotate flagstones that fold in one motion",
+        about="The square flagstone tessellation with the mountains and valleys rearranged so that "
+              "it folds rigidly: every flagstone, pleat and twist stays flat while the whole sheet "
+              "turns and shrinks in one motion. Every tile is the same: top and left creases "
+              "mountains, bottom and right creases valleys. The usual assignment, with all edges of a "
+              "twist alike, can only fold by bending the panels (tools/rigid.py, tools/foldsim.py: "
+              "0.4 % peak strain here, 16 % and a jam there).",
+        steps=["Fold all pleat lines.",
+               "Fold the edges of every flagstone and every twist: mountains on the top and left "
+               "of each tile, valleys on the bottom and right.",
+               "Push two opposite edges together: all flagstones turn at once and the sheet "
+               "shrinks evenly until it lies flat."],
+        tips=["rotation, shrink, tiles and aspect change the pattern; every variation stays rigid.",
+              "Held against a window, the folded layers show the pattern."],
+        kind="flat", folds=[0.25, 0.5, "stack"], hero=[(0.5, -60, 35)],
+    ),
+    "resch-triangle": dict(
+        title="Resch triangles",
+        tagline="Ron Resch's triangle relief: tiles rise, stars tuck under",
+        about="A grid of triangles whose lines are mountains; one downward triangle in three is a "
+              "star of three mountains and three valleys. Folding closes every star into a "
+              "three-bladed fin under the sheet, and the triangles around it rise into a relief of "
+              "tiles. It folds rigidly, in one motion, into its 3D shape: star valleys flat, star "
+              "mountains to 60 degrees, grid lines to 90 degrees. Not meant to be pressed flat.",
+        steps=["Fold the star valleys (dashed) all the way.",
+               "Fold the three short mountains of each star, and the grid lines, half way.",
+               "Starting at the centre, pinch each star closed: push its centre under the sheet "
+               "while its three neighbouring triangles tilt together. Work outwards, star by star, "
+               "until the tiles meet."],
+        tips=["side sets the tile size; columns and rows the sheet size (its edges stay on crease lines).",
+              "The stars lock each other when all are closed: the relief keeps its shape."],
+        kind="3d", folds=[0.3, 0.6, 1.0], hero=[(1.0, -60, 35), (1.0, -30, 70)],
     ),
     "flagstone-hexagon": dict(
         title="Hexagon flagstones",

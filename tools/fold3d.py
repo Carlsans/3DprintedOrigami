@@ -85,6 +85,25 @@ def triangulate(P):
 
 
 # ---------------------------------------------------------------------- mesh
+def fold_fractions(mid, fold, tol=1e-3):
+    """Part of a full fold each crease ends at (3D patterns, CP_FOLD lines):
+    mid = midpoints of the crease edges (flat), fold = [(p, q, fraction)]."""
+    frac = np.ones(len(mid))
+    if not fold or not len(mid):
+        return frac
+    A = np.array([f[0] for f in fold], float)
+    B = np.array([f[1] for f in fold], float)
+    F = np.array([f[2] for f in fold], float)
+    d = B - A
+    for h, m in enumerate(np.asarray(mid, float)):
+        t = np.clip(((m - A) * d).sum(1) / (d * d).sum(1), 0, 1)
+        dist = np.linalg.norm(A + t[:, None] * d - m, axis=1)
+        k = int(dist.argmin())
+        if dist[k] < tol:
+            frac[h] = F[k]
+    return frac
+
+
 class Mesh:
     """Triangle mesh of the sheet with bars and hinges.
 
@@ -92,11 +111,12 @@ class Mesh:
     tris    triangles (CCW seen from the printed face)
     bars    (a, b) pairs with rest lengths L0
     hinges  j, k (edge), i, l (flaps; i left of j->k), mv (+1 mountain,
-            -1 valley, 0 facet), length
+            -1 valley, 0 facet), length, hfold (part of a full fold the
+            crease ends at: 1 except in 3D patterns)
     edges   crease and boundary edges to draw, with their kind
     """
 
-    def __init__(self, g, faces, inner, seam=None):
+    def __init__(self, g, faces, inner, seam=None, fold=None):
         used = sorted({v for f in inner for v in faces[f]})
         ren = {v: k for k, v in enumerate(used)}
         pts2 = np.array([g.pts[v] for v in used])
@@ -140,7 +160,7 @@ class Mesh:
             for u, v, w in ((a, b, c), (b, c, a), (c, a, b)):
                 half[frozenset((u, v))].append((t, u, v, w))
         bars, L0 = [], []
-        hj, hk, hi, hl, hmv, hlen = [], [], [], [], [], []
+        hj, hk, hi, hl, hmv, hlen, hmid = [], [], [], [], [], [], []
         draw = []
         for e, lst in half.items():
             t, u, v, w = lst[0]
@@ -159,12 +179,14 @@ class Mesh:
                 hj.append(u1); hk.append(v1); hi.append(w1); hl.append(w2)
                 hmv.append(0 if mv == BOUNDARY else mv)
                 hlen.append(length)
+                hmid.append((corner[u] + corner[v]) / 2)
         # bars across each triangle are its edges; rest lengths from the flat pattern
         self.bars = np.array(bars)
         self.L0 = np.array(L0)
         self.hj, self.hk, self.hi, self.hl = map(np.array, (hj, hk, hi, hl))
         self.hmv = np.array(hmv)
         self.hlen = np.array(hlen)
+        self.hfold = np.where(self.hmv != 0, fold_fractions(hmid, fold), 1.0)
         self.draw_edges = draw
         self.scale = float(np.median(self.L0))
 
@@ -214,7 +236,7 @@ class Model:
         self.crease = crease
 
     def targets(self, fold):
-        return -self.m.hmv * fold * math.pi
+        return -self.m.hmv * self.m.hfold * fold * math.pi
 
     def energy(self, x, target):
         m = self.m
@@ -440,7 +462,7 @@ def load(scad, defines=(), seam=False):
     sheet, creases, holes = vc.run_openscad(scad, list(defines))
     g = vc.build_graph(sheet, creases)
     faces, inner, T, worst, unreached = vc.fold(g, sheet.get("cutouts", []))
-    mesh = Mesh(g, faces, inner, seam=sheet["w"] if seam else None)
+    mesh = Mesh(g, faces, inner, seam=sheet["w"] if seam else None, fold=sheet.get("fold"))
     return dict(sheet=sheet, creases=creases, holes=holes, g=g, faces=faces, inner=inner, T=T, mesh=mesh)
 
 

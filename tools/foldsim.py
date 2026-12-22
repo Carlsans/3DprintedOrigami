@@ -28,6 +28,9 @@ can't fold without bending its panels (twists) shows where and by how much.
 If the progress can't be reached (the sheet runs into itself, or the creases
 lock), the fold stops there: it jams. A second fold without contact tells
 the two cases apart: the creases may allow the fold, but not in one motion.
+In a 3D pattern (the Resch triangles) the creases carry the part of a full
+fold they stop at (CP_FOLD lines): the progress then counts towards those
+angles instead of flat.
 
 What it reports, per step and as a verdict:
   * stretch (membrane strain) and panel bending (surface strain = curvature x
@@ -168,6 +171,9 @@ class Sheet:
         self.crease = self.hmv != 0
         # fully folded angle of each crease (fold3d's sign: + valley seen from the printed face)
         self.full = np.where(self.crease, -self.hmv * math.pi, 0.0)
+        if sheet.get("fold"):                        # 3D pattern: creases that stop part-way
+            mid = 0.5 * (V2[self.hj] + V2[self.hk])
+            self.full *= np.where(self.crease, fold3d.fold_fractions(mid, sheet["fold"]), 1.0)
         self.rest = rest * self.full                 # pre-creased hinges (for the crease energy)
         self.guide = guide                           # crease springs while folding, x the flexure
         self.Lc = self.hlen[self.crease].sum()
@@ -570,6 +576,7 @@ def film(sh, states, an, path, title, fps=30, seconds=9.0, size=(1280, 720), az=
         u = f / (n - 1) * last
         k = min(int(u), last - 1)
         a = u - k
+        partial = bool(np.any(np.abs(np.abs(sh.full[sh.crease]) - math.pi) > 1e-9))
         X = (1 - a) * states[k]["X"] + a * states[k + 1]["X"]
         sh.phi_ref = states[k]["phi"]
         fl = sh.fields(X)
@@ -579,7 +586,9 @@ def film(sh, states, an, path, title, fps=30, seconds=9.0, size=(1280, 720), az=
         pc.set_facecolors(stress_colors(fl["surface"], lim))
         p = (1 - a) * states[k]["p"] + a * states[k + 1]["p"]
         cur.set_xdata([100 * p, 100 * p])
-        label.set_text(f"fold {100 * p:4.0f} %   (creases at {180 * p:3.0f}\N{DEGREE SIGN} of 180)\n"
+        where = (f"(creases at {180 * p:3.0f}\N{DEGREE SIGN} of 180)" if not partial
+                 else "(of each crease's final angle)")
+        label.set_text(f"fold {100 * p:4.0f} %   {where}\n"
                        f"panel bending {100 * fl['bend'].max():5.1f} %   stretch "
                        f"{100 * max(fl['e1'].max(), -fl['e2'].min()):4.1f} %"
                        + ("\n\nJAMS HERE: it can't fold further" if f == n - 1 and an["jammed"] else ""))

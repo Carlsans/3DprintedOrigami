@@ -29,10 +29,13 @@ The print doesn't show which way each groove folds, so fold from the guide.
 | [![](patterns/kresling/preview.png)](patterns/kresling)<br>**[Kresling tube](patterns/kresling)**<br>twisting collapsible cylinder (3D) | [![](patterns/waterbomb/preview.png)](patterns/waterbomb)<br>**[Waterbomb](patterns/waterbomb)**<br>the magic ball pattern | [![](patterns/hypar/preview.png)](patterns/hypar)<br>**[Hypar](patterns/hypar)**<br>pleated saddle (3D) |
 | [![](patterns/triangle-twist/preview.png)](patterns/triangle-twist)<br>**[Triangle twist](patterns/triangle-twist)**<br>a single twist, to start with | [![](patterns/square-twist-tessellation/preview.png)](patterns/square-twist-tessellation)<br>**[Square twists](patterns/square-twist-tessellation)**<br>twists joined by pleats | [![](patterns/triangle-twist-tessellation/preview.png)](patterns/triangle-twist-tessellation)<br>**[Triangle twists](patterns/triangle-twist-tessellation)**<br>on a triangle tiling |
 | [![](patterns/hex-twist-tessellation/preview.png)](patterns/hex-twist-tessellation)<br>**[Hexagon twists](patterns/hex-twist-tessellation)**<br>hexagons and triangles | [![](patterns/flagstone-square/preview.png)](patterns/flagstone-square)<br>**[Square flagstones](patterns/flagstone-square)**<br>shrink-rotate | [![](patterns/flagstone-hexagon/preview.png)](patterns/flagstone-hexagon)<br>**[Hexagon flagstones](patterns/flagstone-hexagon)**<br>shrink-rotate |
-| [![](patterns/flagstone-octagon/preview.png)](patterns/flagstone-octagon)<br>**[Octagon flagstones](patterns/flagstone-octagon)**<br>4.8.8 tiling | [![](patterns/flagstone-dodecagon/preview.png)](patterns/flagstone-dodecagon)<br>**[Dodecagon flagstones](patterns/flagstone-dodecagon)**<br>4.6.12 tiling | |
+| [![](patterns/flagstone-octagon/preview.png)](patterns/flagstone-octagon)<br>**[Octagon flagstones](patterns/flagstone-octagon)**<br>4.8.8 tiling | [![](patterns/flagstone-dodecagon/preview.png)](patterns/flagstone-dodecagon)<br>**[Dodecagon flagstones](patterns/flagstone-dodecagon)**<br>4.6.12 tiling | [![](patterns/resch-triangle/preview.png)](patterns/resch-triangle)<br>**[Resch triangles](patterns/resch-triangle)**<br>tiles rise, stars tuck under (3D) |
+| [![](patterns/rigid-square-twist/preview.png)](patterns/rigid-square-twist)<br>**[Rigid square twists](patterns/rigid-square-twist)**<br>square twists that fold in one motion | [![](patterns/rigid-flagstone-square/preview.png)](patterns/rigid-flagstone-square)<br>**[Rigid square flagstones](patterns/rigid-flagstone-square)**<br>flagstones that fold in one motion | |
 
 (3D) marks patterns that make a 3D shape: their layers can't all be pressed
-flat. Each `.scad` file's header lists the variations that were checked; the
+flat. The Resch triangles go further: their creases stop part-way (a crease
+can carry a fourth value, the part of a full fold it ends at), so they fold
+into a relief and are never pressed flat. Each `.scad` file's header lists the variations that were checked; the
 exact settings are in [`tools/check_all.py`](tools/check_all.py).
 
 ## Modular origami
@@ -207,6 +210,8 @@ python3 tools/make_guides.py [folder]         # rebuild the PDF guides and previ
 python3 tools/make_modular_guides.py [folder] # the modular units' guides, previews and STLs
 python3 tools/make_plates.py [folder]         # print plates of units for a 110 mm bed
 python3 tools/foldsim.py --all                # fold every pattern: video and stress map
+python3 tools/rigid.py patterns/rigid-square-twist/rigidsquaretwist.scad   # folds rigidly?
+python3 tools/rigid.py patterns/flagstone-square/flagstonesquare.scad --search --period 60 60
 ```
 
 OpenSCAD runs with `verify=true` and echoes the exact creases it cuts. The
@@ -217,7 +222,9 @@ tools rebuild the crease graph from that and check the following.
    big-little-big lemma for the file's mountain/valley assignment.
    `--solve` searches for *any* assignment that works.
 2. **The whole sheet folds** (`verify_creases.py`): folding it panel by panel
-   gives one consistent flat state.
+   gives one consistent flat state. Patterns whose creases stop part-way (the
+   Resch triangles) aren't meant to fold flat: for them only the structure is
+   checked (no loose crease ends), and steps 1 to 3 are skipped.
 3. **The layers stack** (`layers.py`): the paper doesn't have to pass through
    itself. This is the hard part of flat folding, and the reason a pattern can
    pass 1 and 2 and still be impossible to fold. The tool overlays the folded
@@ -249,7 +256,17 @@ tools rebuild the crease graph from that and check the following.
    all. The solver is compiled (`foldcore.cpp`, built on first use; it needs
    g++ and SuiteSparse, plus ffmpeg for the videos).
 
-6. **Modular units: the folding sequence** (`foldseq.py`): each unit's
+6. **Rigid folding** (`rigid.py`): whether the sheet can fold with every
+   panel flat, in one motion from flat to flat. At a flat-foldable vertex of
+   four creases the tangents of the half fold angles keep fixed ratios for
+   the whole fold, set by the angles between the creases. The sheet folds
+   rigidly exactly when those ratios agree around every loop of creases,
+   which the tool checks in a moment. (A sheet with a hole, like the hypar
+   or the radial Miura, has one more loop to close, round the hole, and is
+   left to `foldsim.py`.) `--search` lists every mountain/valley assignment
+   that folds flat at each vertex *and* rigidly; that is how the rigid twist
+   and flagstone patterns were found.
+7. **Modular units: the folding sequence** (`foldseq.py`): each unit's
    folding steps are simulated layer by layer, flap folds and tucks
    included. The tool checks that no paper tears and that wherever layers
    overlap they are ordered without a cycle (a cycle between layers that
@@ -315,6 +332,9 @@ other: it says whether the creases allow the motion at all.
 | Herringbone | folds in one motion, panels flat | 0.1 % |  | [video](patterns/herringbone/herringbone-fold.mp4) · [stress map](patterns/herringbone/herringbone-stress.png) |
 | Arc Miura-ori | folds in one motion, panels flat | 0.5 % |  | [video](patterns/arc-miura/arcmiura-fold.mp4) · [stress map](patterns/arc-miura/arcmiura-stress.png) |
 | Zigzag Miura-ori | folds in one motion, panels flat | 0.4 % |  | [video](patterns/zigzag-miura/zigzagmiura-fold.mp4) · [stress map](patterns/zigzag-miura/zigzagmiura-stress.png) |
+| Rigid square twists | folds in one motion, panels flat | 0.4 % |  | [video](patterns/rigid-square-twist/rigidsquaretwist-fold.mp4) · [stress map](patterns/rigid-square-twist/rigidsquaretwist-stress.png) |
+| Rigid square flagstones | folds in one motion, panels flat | 0.4 % |  | [video](patterns/rigid-flagstone-square/rigidflagstonesquare-fold.mp4) · [stress map](patterns/rigid-flagstone-square/rigidflagstonesquare-stress.png) |
+| Resch triangles (3D) | folds in one motion, panels flat | 0.6 % |  | [video](patterns/resch-triangle/reschtriangle-fold.mp4) · [stress map](patterns/resch-triangle/reschtriangle-stress.png) |
 | Waterbomb | jams at 17 %: rolls into a tube that closes on itself | 0.1 % | the creases allow a fold with flat panels | [video](patterns/waterbomb/waterbomb-fold.mp4) · [stress map](patterns/waterbomb/waterbomb-stress.png) |
 | Yoshimura | jams at 22 %: rolls up and closes on itself | 1.5 % | the creases allow a fold with flat panels | [video](patterns/yoshimura/yoshimura-fold.mp4) · [stress map](patterns/yoshimura/yoshimura-stress.png) |
 | Radial Miura-ori | jams at 90 % | 7.7 % | 15 % | [video](patterns/radial-miura/radialmiura-fold.mp4) · [stress map](patterns/radial-miura/radialmiura-stress.png) |
@@ -329,8 +349,9 @@ other: it says whether the creases allow the motion at all.
 | Octagon flagstones | jams at 65 % | 17 % | 16 % | [video](patterns/flagstone-octagon/flagstoneoctagon-fold.mp4) · [stress map](patterns/flagstone-octagon/flagstoneoctagon-stress.png) |
 | Dodecagon flagstones | jams at 90 % | 12 % | 12 % | [video](patterns/flagstone-dodecagon/flagstonedodecagon-fold.mp4) · [stress map](patterns/flagstone-dodecagon/flagstonedodecagon-stress.png) |
 
-* **The Miura family folds cleanly.** The panels stay flat (the four at the
-  top of the table). These are the patterns that fold well in print.
+* **The Miura family, the two rigid tessellations and the Resch triangles
+  fold cleanly.** The panels stay flat (the seven at the top of the table).
+  These are the patterns that fold well in print.
 * **Every twist and flagstone pattern needs its panels to bend** well past
   PETG's elastic limit, 10 to 17 % at the hot spots (the corners round each
   twist, dark on the maps), before the sheet jams against itself. Folded all
@@ -339,6 +360,25 @@ other: it says whether the creases allow the motion at all.
   where the maps are dark. Expect permanent marks there and stiff, snapping
   folds. This doesn't contradict the flat-folding checks above: the folded
   state exists, but getting there isn't a rigid motion.
+* **Mountains and valleys decide it.** In the square twists and square
+  flagstones every edge of a twist is the same kind, so its four corners are
+  the same kind of vertex, and the fold-angle ratios multiplied round the
+  twist never come back to 1 (`rigid.py`: off by a factor 34 and 15). The
+  same crease lines with a different assignment fold rigidly. Each square
+  of the rigid square twists has two mountain edges facing one side and two
+  valleys facing the other. Every tile of the rigid flagstones has its top
+  and left creases mountains and its bottom and right creases valleys.
+  Feng, Peng, Ma and Chen (2020) found that two of the four kinds of single
+  square twist fold rigidly; `rigid.py --search` found the assignments that
+  keep a whole tessellation of them rigid.
+* **Some can't be fixed that way.** For the triangle twist, the triangle and
+  hexagon twist tessellations and the hexagon, octagon and dodecagon
+  flagstones, `rigid.py --search` runs through every assignment that folds
+  flat and finds none that folds rigidly: their geometry has to change, not
+  just their mountains and valleys. All of them contain twists with three
+  corners (three tiles meet at every vertex of the hexagon, octagon and
+  dodecagon tilings), and round a twist each corner multiplies the ratio by
+  the same factor or its inverse: three of them can't cancel out.
 * **The waterbomb and Yoshimura creases are fine.** Folded all at once, the
   sheet rolls into a tube and closes on itself. Fold them a row at a time,
   pressing each one flat.

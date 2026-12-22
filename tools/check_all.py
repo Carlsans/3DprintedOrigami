@@ -16,7 +16,10 @@ file's defaults) it runs
 For the modular units, the folding sequence of tools/modular_info.py is
 also simulated (tools/foldseq.py) and the creases it makes must be the file's.
 Patterns marked "3d" are not meant to be pressed flat (the hypar, tubes, the
-vault): their layer result is reported but doesn't fail the run.
+vault): their layer result is reported but doesn't fail the run. Patterns
+whose creases stop part-way (the Resch triangles) aren't flat-folded at all:
+verify_creases.py checks only their structure and the layers are skipped;
+tools/foldsim.py folds them into their shape.
 
 Use plain values in the overrides, not expressions naming the pattern's
 variables: OpenSCAD applies -D inside the used library files too, where those
@@ -67,6 +70,11 @@ VARIATIONS = {
         ("strong-twist", ["shift=2.5"]),
         ("yoshimura", ["shift=12.5"]),
     ]),
+    "patterns/resch-triangle/reschtriangle.scad": ("3d", [
+        ("default", []),
+        ("big-tiles", ["side=18.75", "columns=5", "rows=9"]),
+        ("small-tiles", ["side=10", "columns=13", "rows=21"]),
+    ]),
     "patterns/waterbomb/waterbomb.scad": ("flat", [
         ("default", []),
         ("6-cells", ["cells=6"]),
@@ -89,6 +97,13 @@ VARIATIONS = {
         ("narrow-pleats", ["pleatwidth=7.5", "twistangle=60"]),
         ("5x5-200mm", ["twists=5", "sheetwidth=200"]),
     ]),
+    "patterns/rigid-square-twist/rigidsquaretwist.scad": ("flat", [
+        ("default", []),
+        ("50deg", ["twistangle=50"]),
+        ("3x3", ["twists=3"]),
+        ("narrow-pleats", ["pleatwidth=7.5", "twistangle=60"]),
+        ("6x6-200mm", ["twists=6", "sheetwidth=200"]),
+    ]),
     "patterns/triangle-twist-tessellation/triangletwisttessellation.scad": ("flat", [
         ("default", []),
         ("70deg", ["twistangle=70", "twistside=10"]),
@@ -104,6 +119,13 @@ VARIATIONS = {
         ("big-flagstones", ["rotation=20", "shrink=0.7"]),
         ("22.5deg", ["rotation=22.5", "shrink=0.6"]),
         ("big-twists", ["rotation=45", "shrink=0.4"]),
+        ("rectangles", ["aspect=1.5"]),
+    ]),
+    "patterns/rigid-flagstone-square/rigidflagstonesquare.scad": ("flat", [
+        ("default", []),
+        ("big-flagstones", ["rotation=20", "shrink=0.7"]),
+        ("big-twists", ["rotation=45", "shrink=0.4"]),
+        ("7x7", ["tiles=7"]),
         ("rectangles", ["aspect=1.5"]),
     ]),
     "patterns/flagstone-hexagon/flagstonehexagon.scad": ("flat", [
@@ -168,7 +190,10 @@ def run(scad, kind, name, defines, png, layers):
     warn = [l.strip() for l in lines if "WARNING" in l or l.strip().startswith("solver: NO")]
     summary = next((l.strip() for l in lines if l.strip().startswith("folds flat")), "")
     layer = ""
-    if ok and layers:
+    if any(l.strip().startswith("PASS (3D pattern)") for l in lines):
+        summary = "3D shape"
+        layer = "not meant to press flat: layers not checked"
+    elif ok and layers:
         budget = ["--budget", "20000"] if kind == "3d" else []
         lr = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "layers.py"), scad] + D + budget,
                             capture_output=True, text=True, cwd=ROOT)

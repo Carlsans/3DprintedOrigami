@@ -34,6 +34,7 @@ from matplotlib.patches import Circle, Polygon, Rectangle  # noqa: E402
 import fold3d  # noqa: E402
 import layers  # noqa: E402
 import render3d  # noqa: E402
+import rigid  # noqa: E402
 import verify_creases as vc  # noqa: E402
 from guide_info import COMMON_TIPS, GUIDES, PRECREASE  # noqa: E402
 
@@ -62,8 +63,15 @@ def analyse(folder, info):
              folded=folded, notes=notes, warns=warns)
     narrow = [n for n in notes if n.startswith("narrowest panel")]
     d["narrowest"] = float(narrow[0].split()[2]) if narrow else None
-    res = layers.solve_layers(g, faces, inner, T, budget=20000)
+    if sheet.get("fold"):
+        res = dict(ok=None, message="3D pattern: not folded flat")
+    else:
+        res = layers.solve_layers(g, faces, inner, T, budget=20000)
     d["layers"] = res
+    d["rigid"] = None
+    if not sheet.get("cutouts") and not sheet.get("fold"):
+        worst, undecided = rigid.check(g)
+        d["rigid"] = None if undecided else worst < 1e-6
     print(f"  {d['name']}: {len(creases)} creases, {len(inner)} panels; layers: {res['message']}", flush=True)
     return d
 
@@ -72,7 +80,7 @@ def simulate(d, info):
     seam = info.get("tube") == "kresling"
     m = fold3d.load(d["scad"], [], seam)["mesh"] if seam else None
     if m is None:
-        m = fold3d.Mesh(d["g"], d["faces"], d["inner"])
+        m = fold3d.Mesh(d["g"], d["faces"], d["inner"], fold=d["sheet"].get("fold"))
     model = fold3d.Model(m, table=info.get("table", 0.0))
     views = list(info.get("folds", [])) + [v[0] for v in info["hero"]] + [v[0] for v in info.get("row", [])]
     folds = sorted({f for f in views if not isinstance(f, str)})
@@ -225,11 +233,22 @@ def page_front(pdf, d, info):
     else:
         lay = ("Whether it presses completely flat was not decided (the layer search gave up); "
                "it is meant as a 3D shape." if info["kind"] == "3d" else "Layer order not decided.")
-    right = ["Every vertex satisfies Kawasaki's and Maekawa's theorems and the big-little-big lemma "
-             "with the mountain/valley assignment shown.",
-             "Folding the whole sheet panel by panel gives one consistent folded state"
-             + (f", {d['folded'][0]:.0f} x {d['folded'][1]:.0f} mm." if info["kind"] == "flat" else "."),
-             lay]
+    if sheet.get("fold"):
+        fr = sorted({round(f[2], 2) for f in sheet["fold"]})
+        right = ["A 3D pattern: the creases stop part-way ("
+                 + ", ".join(f"{f:g}" for f in fr) + " of a full fold, the rest all the way), so it "
+                 "isn't meant to fold flat; every crease ends on the sheet's edge or on other creases.",
+                 "Folded into that shape in a simulation of the PETG sheet (tools/foldsim.py): it gets "
+                 "there in one smooth motion with every panel flat, far below PETG's elastic limit."]
+    else:
+        right = ["Every vertex satisfies Kawasaki's and Maekawa's theorems and the big-little-big lemma "
+                 "with the mountain/valley assignment shown.",
+                 "Folding the whole sheet panel by panel gives one consistent folded state"
+                 + (f", {d['folded'][0]:.0f} x {d['folded'][1]:.0f} mm." if info["kind"] == "flat" else "."),
+                 lay]
+        if d.get("rigid"):
+            right.append("It folds rigidly: every panel stays flat from the flat sheet to the folded one, in "
+                         "one motion (the fold-angle ratios agree around every loop, tools/rigid.py).")
     fig.text(0.6 / W_IN, 2.5 / H_IN, "The print", fontsize=10.5, weight="bold", va="top")
     text_block(fig, 0.6, 2.26, 3.55, left, size=7.6, bullet=True)
     fig.text(4.35 / W_IN, 2.5 / H_IN, "Checked (tools/check_all.py)", fontsize=10.5, weight="bold", va="top")
