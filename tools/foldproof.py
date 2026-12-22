@@ -1102,8 +1102,36 @@ def _check_one(k):
     return k, ok, hit, np.max(out, 0)
 
 
-def verify(sh, K, jobs=8):
-    """Check a path (flat sheet first) from scratch; uses only the shapes."""
+def turns(sh, C, X=None):
+    """How far each twisted polygon has turned (degrees, seen from its face)
+    against the paper around it, from the flat sheet to the shape X (None: to
+    the flat-folded state). Only for twists that lie wholly on the sheet."""
+    size, out = sh.V.max(0), {}
+    for i, (x, y, r, _) in enumerate(C):
+        if min(x, y) < r or x > size[0] - r or y > size[1] - r:
+            continue
+        d = np.hypot(*(sh.V - [x, y]).T)
+        inn, ring = np.flatnonzero(d < 1.01 * r), np.flatnonzero((d > 1.01 * r) & (d < 2.6 * r))
+        if X is None:
+            P = sh.flat
+        else:                                             # seen along the polygon's own axis
+            A = np.column_stack([sh.V[inn] - sh.V[inn].mean(0), np.ones(len(inn))])
+            G = np.linalg.lstsq(A, X[inn], rcond=None)[0]
+            e1 = G[0] / np.linalg.norm(G[0])
+            e2 = G[1] - (G[1] @ e1) * e1
+            P = X @ np.column_stack([e1, e2 / np.linalg.norm(e2)])
+        def spin(q):
+            a, b = sh.V[q] - sh.V[inn].mean(0), P[q] - P[inn].mean(0)
+            # the mean turning of the points about the centre
+            return math.atan2((a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum(), (a * b).sum())
+        t = spin(inn) - spin(ring)
+        out[i] = math.degrees((t + math.pi) % (2 * math.pi) - math.pi)
+    return out
+
+
+def verify(sh, K, jobs=8, C=None):
+    """Check a path (flat sheet first) from scratch; uses only the shapes (and
+    the places of the twists, C, for the way they turn)."""
     import multiprocessing as mp
     el = Elastic(sh)
     P = Path(sh, el)
@@ -1123,7 +1151,13 @@ def verify(sh, K, jobs=8):
     flat = foldsim.kabsch(np.column_stack([sh.V, np.zeros(sh.n)]), K[0])
     st = np.array([x[3] for x in r])
     sgn = np.sign(sh.s.full[cr])
-    return dict(shapes=len(K), steps=len(K) - 1, blocked=[x[0] for x in r if not x[1]],
+    spun = {}
+    if C is not None:
+        want, got = turns(sh, C), turns(sh, C, K[-1])
+        share = {i: got[i] / want[i] for i in want}         # part of its whole turn, + : the right way
+        spun = dict(twists=len(want), twists_wrong=[int(i) for i in want if share[i] < TURNED],
+                    twist_least=float(min(share.values(), default=1)))
+    return dict(**spun, end_mean=float(np.average(end, weights=L)), closed=bool(end.min() >= CLOSED), shapes=len(K), steps=len(K) - 1, blocked=[x[0] for x in r if not x[1]],
                 crossing=[x[0] for x in r if x[2]], stretch_max=float(st[:, 0].max()), stretch_99=float(st[:, 1].max()),
                 stretch_mean=float(st[:, 2].max()), start_error=float(np.linalg.norm(flat - K[0], axis=1).max()),
                 end_median=pct(0.5), end_5=pct(0.05), end_min=float(end.min()), wrong=int((end < 0).sum()),
@@ -1131,7 +1165,9 @@ def verify(sh, K, jobs=8):
                 end_height=float(np.ptp(K[-1][:, 2])), stretch=st, folded=(phi * sgn / math.pi))
 
 
-LIMITS = dict(start_error=1e-3, stretch_99=0.01, stretch_max=0.03, end_min=170.0)
+LIMITS = dict(start_error=1e-3, stretch_99=0.01, stretch_max=0.03, end_min=20.0)
+TURNED = 0.25                               # every twist: at least this part of its turn, the right way
+CLOSED = 170.0                              # every crease at least this far: folded flat
 
 
 def failures(v):
@@ -1147,7 +1183,9 @@ def failures(v):
         if v[k] > LIMITS[k]:
             out.append(f"stretch, {t}: {100 * v[k]:.2f} % (limit {100 * LIMITS[k]:g} %)")
     if v["end_min"] < LIMITS["end_min"]:
-        out.append(f"a crease ends at {v['end_min']:.0f} degrees, not folded over")
+        out.append(f"a crease ends at {v['end_min']:.0f} degrees: not clearly folded the way it is drawn (at least {LIMITS['end_min']:g})")
+    if v.get("twists_wrong"):
+        out.append(f"{len(v['twists_wrong'])} twists not clearly turned the right way (a quarter of their turn)")
     return out
 
 
@@ -1159,7 +1197,7 @@ def passed(v):
 PAPER, NOW, DONE = np.array([0.97, 0.95, 0.90]), np.array([1.0, 0.62, 0.20]), np.array([0.62, 0.80, 0.93])
 
 
-def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720)):
+def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720), forward=False):
     import subprocess
     import matplotlib
     matplotlib.use("Agg")
@@ -1190,7 +1228,7 @@ def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720)):
     u = np.interp(np.linspace(0, 1, n), clock, np.arange(len(K)))
     W, H = size
     fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
-    fig.text(0.015, 0.97, title + ": the whole fold, from the flat print", fontsize=14, weight="bold", va="top")
+    fig.text(0.015, 0.97, title + (": the whole fold, from the flat print" if v["closed"] else ": the fold, from the flat print"), fontsize=14, weight="bold", va="top")
     ax3 = fig.add_axes([0, 0.03, 0.64, 0.87])
     ax3.axis("off")
     rw, rh = int(0.64 * W), int(0.87 * H)
@@ -1208,14 +1246,20 @@ def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720)):
     axf.set_xlim(-1, sh.V[:, 0].max() + 1)
     axf.set_ylim(-1, sh.V[:, 1].max() + 1)
     axf.set_title("which twist is being folded", fontsize=10, loc="left")
-    for x, c, t in ((0.66, PAPER, "flat"), (0.745, NOW, "folding"), (0.845, DONE, "folded")):
+    for x, c, t in ((0.66, PAPER, "flat"), (0.745, NOW, "folding"), (0.845, DONE, "folded" if v["closed"] else "at its end angle")):
         fig.patches.append(plt.Rectangle((x, 0.338), 0.013, 0.02, transform=fig.transFigure, fc=c, ec="k", lw=0.6))
         fig.text(x + 0.018, 0.348, t, fontsize=9, va="center")
     live = fig.text(0.66, 0.315, "", fontsize=10.5, va="top", family="DejaVu Sans Mono", animated=True, linespacing=1.5)
-    fig.text(0.66, 0.155, f"checked: all {v['steps']} steps of this motion free of collisions\n"
+    turned = f"every twist turned the right way" if "twists" in v and not v["twists_wrong"] else ""
+    ends = (f"Ends folded flat: every crease at {v['end_min']:.0f}\N{DEGREE SIGN} or more." if v["closed"] else
+            f"Ends partly closed: creases at {v['end_mean']:.0f}\N{DEGREE SIGN} on average, {v['end_min']:.0f}\N{DEGREE SIGN} at least.")
+    fig.text(0.66, 0.175, f"checked: all {v['steps']} steps of this motion free of collisions\n"
              f"(continuous detection), the sheet never passes through itself.\n"
+             f"Every crease folds the way it is drawn{', ' + turned if turned else ''}.\n"
+             f"{ends}\n"
              f"Stretch: 99 % of the sheet under {100 * v['stretch_99']:.1f} %, worst triangle {100 * v['stretch_max']:.1f} %.\n"
-             f"Found by opening the folded stack; played back in reverse.\nPanels bend as paper does (tools/foldproof.py).", fontsize=8.6, va="top", linespacing=1.45)
+             + ("Folded forwards from the flat sheet.\n" if forward else "Found by opening the folded stack; played back in reverse.\n") +
+             "Panels bend as paper does (tools/foldproof.py).", fontsize=8.2, va="top", linespacing=1.45)
     fits = np.array([0.5 * (X.min(0) + X.max(0)) for X in K])
     rad = np.array([np.linalg.norm(X - c, axis=1).max() for X, c in zip(K, fits)])
     ker = np.exp(-0.5 * (np.arange(-30, 31) / 12.0) ** 2)
@@ -1244,7 +1288,7 @@ def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720)):
                                     crease_px=0.8, edge_px=1.3))
         pc.set_facecolors(tc)
         ph = (1 - a) * v["folded"][k] + a * v["folded"][k + 1]
-        live.set_text(f"twists folded  {int((q >= done_at).sum()):3d} of {len(used)}\n"
+        live.set_text(f"{'twists folded ' if v['closed'] else 'twists in place'} {int((q >= done_at).sum()):3d} of {len(used)}\n"
                       f"creases at     {180 * np.average(ph, weights=L):3.0f}\N{DEGREE SIGN} on average\n"
                       f"step           {k + 1:3d} of {v['steps']}")
         fig.canvas.restore_region(background)
@@ -1372,6 +1416,39 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
         if n >= first + steps and a.min() > 165 or time.time() - t0 > limit:
             break
     return np.array(P.trail), a
+
+
+def oriented(sh, K, C, most=0.04):
+    """How far along the fold K (flat sheet first) to go: the most folded shape
+    with every crease and every twist clearly on its way, before the sheet is
+    stretched more than most. None if there is none."""
+    el, cr, sg = Elastic(sh), sh.s.crease, np.sign(sh.s.full)
+    L, want = sh.s.hlen[cr], turns(sh, C)
+    el.ref, best = np.zeros(len(cr)), None
+    for k, X in enumerate(K):
+        el.ref = el.phi(X)
+        if el.stretch(X).max() > most:
+            break
+        a = np.degrees(el.ref * sg)[cr]
+        m = np.average(a, weights=L)
+        if a.min() > LIMITS["end_min"] + 2 and (best is None or m > best[1] + 0.5):
+            got = turns(sh, C, X)
+            if all(got[i] / want[i] > TURNED + 0.02 for i in want):
+                best = k, m
+    return best
+
+
+def forward(sh, K, k, C, jobs=1, log=print):
+    """The proof path from a forward fold K cut at shape k: closed further if it
+    can be, and the motion cleaned (the flat sheet first)."""
+    K = K[:k + 1]
+    end = angles(sh, K, np.zeros(len(sh.s.full)))
+    if np.degrees(end * np.sign(sh.s.full))[sh.s.crease].min() > 140:
+        K = np.concatenate([K, np.array(press(sh, K[-1], log=log)[::-1][1:]).reshape(-1, sh.n, 3)])
+    P = Path(sh, Elastic(sh))
+    P.ip.set_num_threads(1)
+    K, _ = thin(P, K, np.zeros(len(K)), 1.5)
+    return polish(sh, K[::-1], limit=0.02, jobs=jobs, log=log)[::-1]
 
 
 def meet(sh, stack, F, C, width=3.0, how="sides", seed=0, membrane=100.0, crease=3.0, panel=0.05, pull=1e-5,
