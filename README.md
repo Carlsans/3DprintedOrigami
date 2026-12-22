@@ -431,6 +431,35 @@ other: it says whether the creases allow the motion at all.
   concentrates in one spot reads higher on a finer mesh. The motion found is
   one way to fold, not every way.
 
+### The whole fold, proved
+
+Can the grid twist patterns (`grid-*`) be folded at all, from the flat sheet to
+the flat stack? `tools/foldproof.py` looks for a complete folding motion and
+checks it from scratch. A pattern is listed here only if its motion passes:
+
+- it starts from the exact flat sheet and ends with every crease folded over
+  (at least 170°);
+- no shape on the way crosses itself, and every step between two shapes is
+  certified free of collisions by continuous detection;
+- the sheet hardly stretches: 99 % of it under 1 %, no triangle over 3 %.
+
+The folding order is the one used by hand: every fold is shaped part of the way,
+all together, then the twists are closed from the sides, because each fold
+depends on the others.
+
+Proved so far: 1 of 20. A pattern that is missing isn't
+impossible, only not proved yet.
+
+| Pattern | Steps checked | Stretch, 99 % of the sheet | Worst triangle | Least closed crease | |
+|---|---|---|---|---|---|
+| Grid hexagon bands | 485 | 0.9 % | 2.1 % | 178° | [video](patterns/grid-hexagon-bands/gridhexagonbands-proof.mp4) · [report](patterns/grid-hexagon-bands/gridhexagonbands-proof.json) |
+
+The motion was found by opening the folded stack, and is played in reverse: a
+motion that doesn't cross or stretch the sheet doesn't in reverse either. The
+sheet is a thin one whose panels bend between the creases, as paper does. It
+doesn't show that 0.4 mm PETG panels take that bending; the table above does,
+where all these patterns jam if every crease is driven at once.
+
 ## Tessellations that fold
 
 The five rigid tessellations fold from flat to flat in one motion with every
