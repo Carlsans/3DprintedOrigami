@@ -1026,8 +1026,10 @@ def order_of(sh, C, how="middle", seed=0):
     """When each twist folds, 0 (first) to 1 (last)."""
     mid = sh.V.max(0) / 2
     d = C[:, :2] - mid
-    key = {"middle": np.linalg.norm(d, axis=1), "sides": -np.abs(d).max(1), "side": d[:, 0], "corner": d[:, 0] + d[:, 1], "along": d[:, 1]}[how]
+    key = {"middle": np.linalg.norm(d, axis=1), "sides": -np.abs(d).max(1), "hexagons": -np.abs(d).max(1), "side": d[:, 0], "corner": d[:, 0] + d[:, 1], "along": d[:, 1]}[how]
     key = key + np.random.default_rng(seed).normal(0, 1e-3 + 2.0 * (seed > 0), len(key))
+    if how == "hexagons":                                # the big twists turn most: while the others are loose
+        key = key - 1e4 * (C[:, 3] == 6)
     r = np.empty(len(C))
     r[np.argsort(key)] = np.linspace(0, 1, len(C))
     return r
@@ -1087,7 +1089,9 @@ def _check_one(k):
     j = _job
     a, b = j["K"][k], j["K"][min(k + 1, len(j["K"]) - 1)]
     el = j["el"]
-    hit = len(fold3d.tri_intersections(a, el.sh.tris))
+    hit = fold3d.tri_intersections(a, el.sh.tris)
+    # too many layers over one another for that test (None): the one of ipctk
+    hit = len(hit) if hit is not None else int(j["P"].ip.has_intersections(j["P"].mesh, j["P"].F(a)))
     ok = k == len(j["K"]) - 1 or clear(j["P"], a, b)
     w = el.s.area
     out = []
@@ -1260,9 +1264,12 @@ def own_near(p, C):
 
 
 # ------------------------------------------------------------ command line
-# the way it is done by hand: all folds shaped first (gather), then closed from
-# the sides; a stiff sheet first, softer ones if it gets stuck
-STRATEGIES = tuple(dict(width=w, membrane=m, how=h, gather=g, lift=l) for w, m, h, g, l in (
+# every fold depends on the others: first all of them nearly together, the sides
+# a little ahead, with light hands; then all folds shaped first (gather) and
+# closed from the sides; a stiff sheet first, softer ones if it gets stuck
+STRATEGIES = (dict(width=3, membrane=100, how="sides", gather=0, pull=1e-5), dict(width=6, membrane=100, how="sides", gather=0, pull=3e-6),
+              dict(width=3, membrane=30, how="sides", gather=0, pull=1e-5)) + tuple(
+    dict(width=w, membrane=m, how=h, gather=g, lift=l) for w, m, h, g, l in (
     (.3, 100, "sides", .4, 1), (.3, 30, "sides", .4, 1), (.3, 30, "middle", .4, 1), (1, 30, "sides", .4, .1),
     (.5, 30, "side", .4, 1), (.3, 10, "sides", .4, 1), (.5, 10, "corner", .5, .1), (1, 10, "sides", .6, .1)))
 
@@ -1300,21 +1307,37 @@ def shaped(sh, upto=0.4, steps=20, membrane=100.0, crease=3.0, panel=0.05, log=p
     return np.array(P.trail)
 
 
-def fold(sh, stack, C, gather=0.5, width=0.5, how="sides", seed=0, guide=1e-3, boost=4.0, membrane=100.0,
-         crease=3.0, panel=0.05, first=12, steps=30, extra=20, limit=600, log=print):
+def twist_edges(sh, C):
+    """Which creases are the edges of the twisted polygons (the others: pleats)."""
+    s = sh.s
+    a, b = sh.V[s.hj], sh.V[s.hk]
+    out = np.zeros(len(s.crease), bool)
+    for x, y, r, _ in C:
+        out |= (np.hypot(*(a - [x, y]).T) < 1.01 * r) & (np.hypot(*(b - [x, y]).T) < 1.01 * r)
+    return out & s.crease
+
+
+def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, boost=4.0, membrane=100.0,
+         crease=3.0, panel=0.05, first=12, steps=30, extra=20, spread=20.0, early=0.3, lead=0.0, soft=1.2,
+         limit=600, log=print):
     """Fold the flat sheet, the way it is done by hand: shape every fold part of
     the way, all together (up to gather), then close them twist after twist
     (from the sides), the hands leading each point to its place in the folded
-    stack and pushing the creases that lag. Contact on all along.
+    stack and pushing the creases that lag. On the way the layers of the stack are held
+    apart (spread times their height), so that each flap comes to lie on the
+    right side of the others. lead: how far the pleats are ahead of the edges of
+    the twists themselves (pinch the pleats, the middle standing up; then turn
+    and flatten it). Contact on all along.
     Returns (every shape passed through, the angles at the end)."""
     el = Elastic(sh, membrane)
-    el.soft, el.stiff = 1.2, 1.0
+    el.soft, el.stiff = soft, 1.0
     P = Path(sh, el, drag=1e-6)
     P.ip.set_num_threads(1)
     cr, sg = sh.s.crease, np.sign(sh.s.full)
     base = np.where(cr, crease * sh.s.kh, panel * sh.s.kh)
     vown, own = owners(sh, C)
     rank = order_of(sh, C, how, seed)
+    ring = twist_edges(sh, C)
     flat = np.column_stack([sh.V, np.zeros(sh.n)])
     X = flat + np.column_stack([np.zeros((sh.n, 2)), np.random.default_rng(seed).normal(0, 1e-3, sh.n)])
     P.trail = [flat, X]
@@ -1322,18 +1345,23 @@ def fold(sh, stack, C, gather=0.5, width=0.5, how="sides", seed=0, guide=1e-3, b
     t0 = time.time()
     for n in range(1, first + steps + extra + 1):
         if n <= first:
-            prog, w = np.full(len(C), gather * n / first), 0.0
+            prog = np.full(len(C), gather * n / first)
         else:
             tau = (1 + width) * min((n - first) / steps, 1)
             prog = gather + (1 - gather) * np.clip((tau - rank) / width, 0, 1)
-            w = np.clip((prog - gather) / (1 - gather), 0, 1)
-        el.target = sh.s.full * cr * prog[own]
+        w = np.clip((prog - early) / (1 - early), 0, 1)   # how firmly the hands lead
+        ph = prog[own] * (1 + abs(lead))                 # pleats and twist edges, one ahead of the other
+        late = ring if lead > 0 else ~ring
+        ph = np.clip(np.where(late, ph - abs(lead), ph), 0, 1)
+        el.target = sh.s.full * cr * ph
+        lift = 1 + (spread - 1) * (1 - min(1.0, max(0, n - first) / steps))
+        layers3 = stack * [1, 1, lift]
         for _ in range(2):
-            lag = np.where(cr, np.maximum(prog[own] - el.ref * sh.s.inv_full, 0), 0)
+            lag = np.where(cr, np.maximum(ph - el.ref * sh.s.inv_full, 0), 0)
             push = np.where(cr, np.clip(push * np.where(lag > 0.15, 1.5, 0.8), 1, 1 + boost * 5), 1)
             el.k = base * push
-            if np.ndim(w):
-                P.goal = foldsim.kabsch(stack, X)
+            if guide:
+                P.goal = foldsim.kabsch(layers3, X)
                 P.pull = np.repeat((guide * w[vown])[:, None], 3, 1)
             X = P.step(X, iters=10, tol=3e-3)
             el.ref = el.phi(X)
@@ -1346,7 +1374,7 @@ def fold(sh, stack, C, gather=0.5, width=0.5, how="sides", seed=0, guide=1e-3, b
     return np.array(P.trail), a
 
 
-def meet(sh, stack, F, C, width=0.5, how="sides", seed=0, membrane=100.0, crease=3.0, panel=0.05, pull=1e-4,
+def meet(sh, stack, F, C, width=3.0, how="sides", seed=0, membrane=100.0, crease=3.0, panel=0.05, pull=1e-5,
          steps=50, extra=60, limit=600, log=print):
     """From the folded stack to the half-shaped sheet F[-1] (see shaped), twist
     after twist, the hands leading every point to its place there; then on to
@@ -1369,7 +1397,7 @@ def meet(sh, stack, F, C, width=0.5, how="sides", seed=0, membrane=100.0, crease
     for n in range(1, steps + extra + 1):
         w = np.clip(((1 + width) * min(n / steps, 1) - rank) / width, 0, 1)
         if n > steps:
-            k = min(k * 1.3, 3e3)                         # the hands press harder until it is there
+            k = min(k * 1.2, 3e4)                         # the hands press harder until it is there
         el.target = (1 - w[own]) * 0.98 * sh.s.full * cr + w[own] * half
         P.goal = foldsim.kabsch(F[-1], X)
         P.pull = np.repeat((pull * k * w[vown])[:, None], 3, 1)
@@ -1417,10 +1445,11 @@ def main():
         for refine, inset, hold in ((1, .08, .1), (1, .08, 1.0), (1, .05, .1), (2, .05, 1.0)):
             sh = Sheet(a.scad, a.defines, refine=refine)
             X = woven(sh, Elastic(sh), Order(sh, gap=inset / 20, inset=inset, slope=.1), hold=hold, log=None)
-            if not len(fold3d.tri_intersections(X, sh.tris)):
+            if fold3d.tri_intersections(X, sh.tris) == []:
                 break
         else:
             raise SystemExit("could not build the folded stack without crossings")
+        X = press(sh, X, log=say)[0]
         got = search(sh, X, twist_centres(sh, a.scad), log=say)
         if got is None:
             raise SystemExit("no way to open this sheet found: nothing proved either way")
