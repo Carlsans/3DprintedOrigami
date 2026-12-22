@@ -1401,8 +1401,32 @@ def twist_edges(sh, C):
     return out & s.crease
 
 
+def twirl(sh, C, want, prog, X, P, grip, most=15.0):
+    """Hands on the twists that lag: P.goal and P.pull turn each of those
+    polygons about its own axis, and the paper around it the other way."""
+    have = turns(sh, C, X)
+    P.goal, P.pull = X.copy(), np.zeros((sh.n, 3))
+    for i, full in want.items():
+        short = 0.75 * prog[i] ** 1.7 - have[i] / full    # a share of the whole turn
+        if short <= 0.02:
+            continue
+        x, y, r, _ = C[i]
+        d = np.hypot(*(sh.V - [x, y]).T)
+        inn, ring = np.flatnonzero(d < 1.01 * r), np.flatnonzero((d > 1.01 * r) & (d < 2.6 * r))
+        A = np.column_stack([sh.V[inn] - sh.V[inn].mean(0), np.ones(len(inn))])
+        G = np.linalg.lstsq(A, X[inn], rcond=None)[0]
+        axis = np.cross(G[0], G[1])
+        axis /= np.linalg.norm(axis)
+        by = math.radians(min(short * abs(full), most)) * np.sign(full)
+        for q, t in ((inn, 0.7 * by), (ring, -0.3 * by)):
+            Y = X[q] - X[inn].mean(0)
+            R = Y * math.cos(t) + np.cross(axis, Y) * math.sin(t) + np.outer(Y @ axis, axis) * (1 - math.cos(t))
+            P.goal[q] += R - Y                            # a point between two twists is led by both
+            P.pull[q] = grip * (1.0 if q is inn else 0.3)
+
+
 def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, boost=4.0, membrane=100.0,
-         crease=3.0, panel=0.05, first=12, steps=30, extra=20, spread=20.0, early=0.3, lead=0.0, soft=1.2, right=30.0, hold=60, redo=12,
+         crease=3.0, panel=0.05, first=12, steps=30, extra=20, spread=20.0, early=0.3, lead=0.0, soft=1.2, right=30.0, hold=60, redo=12, grip=1e-2, table=1e-3,
          limit=600, log=print):
     """Fold the flat sheet, the way it is done by hand: shape every fold part of
     the way, all together (up to gather), then close them twist after twist
@@ -1415,7 +1439,11 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
     closed, the folding waits (at most hold rounds) while the creases that lag
     are pushed until each one goes the right way; where
     pushing doesn't help, the folds around are opened a little, the crease is
-    turned, and they are folded again (redo rounds). Contact on all along.
+    turned, and they are folded again (redo rounds). A twist that turns less than its
+    creases call for is gripped and turned the right way (grip: how firmly),
+    the paper around it the other way. The sheet is held
+    near the table (table: how firmly), or it curls up and the twists pop up
+    into domes instead of turning. Contact on all along.
     Returns (every shape passed through, the angles at the end)."""
     el = Elastic(sh, membrane)
     el.soft, el.stiff, el.right = soft, 1.0, right
@@ -1434,6 +1462,7 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
     n, wait = 0, 0
     group, Lc = lines(sh), sh.s.hlen[cr]
     mid = (sh.V[sh.s.hj] + sh.V[sh.s.hk]) / 2
+    want = turns(sh, C)
     ease, turn = np.zeros(len(cr)), np.zeros(len(cr), bool)
     while n < first + steps + extra:
         if n == first and wait < hold and by_line(group, Lc, (el.ref * sh.s.inv_full)[cr]).min() < 0.5 * gather:
@@ -1470,6 +1499,12 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
             if guide:
                 P.goal = foldsim.kabsch(layers3, X)
                 P.pull = np.repeat((guide * w[vown])[:, None], 3, 1)
+            P.goal, P.pull = (P.goal, P.pull) if guide else (X.copy(), np.zeros((sh.n, 3)))
+            if grip:
+                twirl(sh, C, want, prog, X, P, grip)
+            if table:                                     # the height only, about the mean
+                P.goal[:, 2] = (P.pull[:, 2] * P.goal[:, 2] + table * X[:, 2].mean()) / (P.pull[:, 2] + table)
+                P.pull[:, 2] += table
             X = P.step(X, iters=10, tol=3e-3)
             el.ref = el.phi(X)
         a = np.degrees(el.ref * sg)[cr]
