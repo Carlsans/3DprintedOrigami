@@ -121,7 +121,7 @@ class Elastic:
         self.ref = np.zeros(len(s.hlen))
         self.k = s.kh.copy()
         self.target = np.zeros(len(s.hlen))
-        self.soft, self.stiff = 0.0, 0.0
+        self.soft, self.stiff, self.right = 0.0, 0.0, 1.0   # right: how firmly creases are kept from going the wrong way
         self.ti = self._idx(t)
         self.hi_ = self._idx(self.hv)
 
@@ -147,9 +147,10 @@ class Elastic:
             b = np.maximum(np.abs(phi) - self.soft, 0) * ~s.crease
             w = np.minimum(phi * np.sign(s.full), 0) * s.crease * np.sign(s.full)
             K = self.stiff * s.kh
-            e = e + 0.5 * K * (b * b + w * w)
-            m = m + K * (b * np.sign(phi) + w)
-            k = k + K * ((b > 0) | (w != 0))
+            Kw = K * self.right
+            e = e + 0.5 * (K * b * b + Kw * w * w)
+            m = m + K * b * np.sign(phi) + Kw * w
+            k = k + K * (b > 0) + Kw * (w != 0)
         return e, m, k
 
     def __call__(self, X, order=0):
@@ -707,7 +708,7 @@ def _tight_one(k):
     return k, X, el.phi(X)
 
 
-def tighten(sh, K, membranes=(30.0, 100.0, 300.0), crease=0.3, panel=0.05, link=1e-3, iters=6, jobs=8, log=print):
+def tighten(sh, K, membranes=(30.0, 100.0, 300.0), crease=0.3, panel=0.05, link=1e-3, iters=6, jobs=8, closed=True, log=print):
     """The same path with a sheet that hardly stretches: every shape relaxed
     without crossing itself, tied to its neighbours in time; even and odd
     shapes in turn."""
@@ -721,7 +722,8 @@ def tighten(sh, K, membranes=(30.0, 100.0, 300.0), crease=0.3, panel=0.05, link=
         r = el.phi(X)
         refs.append(r)
     goal = [r * cr for r in refs]
-    goal[0], goal[-1] = sh.s.full.copy(), 0 * sh.s.full
+    if closed:
+        goal[0], goal[-1] = sh.s.full.copy(), 0 * sh.s.full
     t0 = time.time()
     for n, m in enumerate(membranes):
         el = Elastic(sh, m)
@@ -886,7 +888,7 @@ def _window(job):
             break
         out = [K[0]]
         for k in range(len(K) - 1):                       # half way along a clear step is always allowed
-            if mid[k] > limit and np.linalg.norm(K[k + 1] - K[k], axis=1).max() > split:
+            if max(mid[k], end[k], end[k + 1]) > limit and np.linalg.norm(K[k + 1] - K[k], axis=1).max() > split:
                 M = 0.5 * (K[k] + K[k + 1])
                 if clear(P, K[k], M) and clear(P, M, K[k + 1]):
                     out.append(M)
@@ -904,6 +906,23 @@ def _window(job):
                     if Z is not None:
                         K[k] = Z
     return lo, hi, best[1], best[0]
+
+
+def even(P, el, K, most=0.0085, limit=0.012, link=1e-3):
+    """Shapes where a wide area is stretched a little (99 % of the sheet not
+    under most) relaxed between their neighbours. How many changed."""
+    r, done = P.sh.s.full.copy(), 0
+    for k in range(1, len(K) - 1):
+        el.ref = r
+        r = el.phi(K[k])
+        for _ in range(3):
+            if np.percentile(el.stretch(K[k]), 99) <= most:
+                break
+            Y = _relax(P, el, K[k - 1], K[k], K[k + 1], r, limit, 1, link)
+            if Y is None:
+                break
+            K[k], done = Y, done + 1
+    return done
 
 
 def polish(sh, K, limit=0.025, rounds=4, membrane=1000.0, link=1e-3, split=0.05, jobs=4, log=print):
@@ -944,6 +963,9 @@ def polish(sh, K, limit=0.025, rounds=4, membrane=1000.0, link=1e-3, split=0.05,
             out += K[at:lo] + new
             at = hi + 1
         K = out + K[at:]
+    done = even(P, el, K, link=link)
+    if log and done:
+        log(f"  evened: {done} times, {time.time() - t0:.0f} s")
     return np.array(K)
 
 
@@ -1129,6 +1151,23 @@ def turns(sh, C, X=None):
     return out
 
 
+def lines(sh):
+    """Which drawn crease each crease hinge of the mesh is a piece of: the
+    pieces between the same two panels."""
+    side = defaultdict(list)
+    for t, tri in enumerate(sh.tris.tolist()):
+        for i in range(3):
+            side[tuple(sorted((tri[i], tri[(i + 1) % 3])))].append(int(sh.owner[t]))
+    s, key = sh.s, {}
+    return np.array([key.setdefault(tuple(sorted(side[tuple(sorted((int(a), int(b))))])), len(key))
+                     for a, b in zip(s.hj[s.crease], s.hk[s.crease])])
+
+
+def by_line(group, L, a):
+    """The mean of a along each drawn crease."""
+    return np.bincount(group, L * a) / np.bincount(group, L)
+
+
 def verify(sh, K, jobs=8, C=None):
     """Check a path (flat sheet first) from scratch; uses only the shapes (and
     the places of the twists, C, for the way they turn)."""
@@ -1160,7 +1199,8 @@ def verify(sh, K, jobs=8, C=None):
     return dict(**spun, end_mean=float(np.average(end, weights=L)), closed=bool(end.min() >= CLOSED), shapes=len(K), steps=len(K) - 1, blocked=[x[0] for x in r if not x[1]],
                 crossing=[x[0] for x in r if x[2]], stretch_max=float(st[:, 0].max()), stretch_99=float(st[:, 1].max()),
                 stretch_mean=float(st[:, 2].max()), start_error=float(np.linalg.norm(flat - K[0], axis=1).max()),
-                end_median=pct(0.5), end_5=pct(0.05), end_min=float(end.min()), wrong=int((end < 0).sum()),
+                end_median=pct(0.5), end_5=pct(0.05), end_min=float(by_line(lines(sh), L, end).min()), creases=int(lines(sh).max() + 1),
+                end_piece=float(end.min()), wrong=int((end < 0).sum()),
                 longest_step=float(max(np.linalg.norm(b - a, axis=1).max() for a, b in zip(K[:-1], K[1:]))),
                 end_height=float(np.ptp(K[-1][:, 2])), stretch=st, folded=(phi * sgn / math.pi))
 
@@ -1362,7 +1402,7 @@ def twist_edges(sh, C):
 
 
 def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, boost=4.0, membrane=100.0,
-         crease=3.0, panel=0.05, first=12, steps=30, extra=20, spread=20.0, early=0.3, lead=0.0, soft=1.2,
+         crease=3.0, panel=0.05, first=12, steps=30, extra=20, spread=20.0, early=0.3, lead=0.0, soft=1.2, right=30.0, hold=60, redo=12,
          limit=600, log=print):
     """Fold the flat sheet, the way it is done by hand: shape every fold part of
     the way, all together (up to gather), then close them twist after twist
@@ -1371,10 +1411,14 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
     apart (spread times their height), so that each flap comes to lie on the
     right side of the others. lead: how far the pleats are ahead of the edges of
     the twists themselves (pinch the pleats, the middle standing up; then turn
-    and flatten it). Contact on all along.
+    and flatten it). Before anything is
+    closed, the folding waits (at most hold rounds) while the creases that lag
+    are pushed until each one goes the right way; where
+    pushing doesn't help, the folds around are opened a little, the crease is
+    turned, and they are folded again (redo rounds). Contact on all along.
     Returns (every shape passed through, the angles at the end)."""
     el = Elastic(sh, membrane)
-    el.soft, el.stiff = soft, 1.0
+    el.soft, el.stiff, el.right = soft, 1.0, right
     P = Path(sh, el, drag=1e-6)
     P.ip.set_num_threads(1)
     cr, sg = sh.s.crease, np.sign(sh.s.full)
@@ -1387,7 +1431,21 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
     P.trail = [flat, X]
     push = np.ones(len(base))
     t0 = time.time()
-    for n in range(1, first + steps + extra + 1):
+    n, wait = 0, 0
+    group, Lc = lines(sh), sh.s.hlen[cr]
+    mid = (sh.V[sh.s.hj] + sh.V[sh.s.hk]) / 2
+    ease, turn = np.zeros(len(cr)), np.zeros(len(cr), bool)
+    while n < first + steps + extra:
+        if n == first and wait < hold and by_line(group, Lc, (el.ref * sh.s.inv_full)[cr]).min() < 0.5 * gather:
+            if wait % redo == redo // 2:                  # which ones don't come: open the paper around them
+                bad = by_line(group, Lc, (el.ref * sh.s.inv_full)[cr]) < 0.5 * gather
+                turn = np.zeros(len(cr), bool)
+                turn[np.flatnonzero(cr)[bad[group]]] = True
+                far = np.min(np.linalg.norm(mid[:, None] - mid[turn][None], axis=2), axis=1)
+                ease = np.exp(-(far / 14.0) ** 2) * cr
+            wait += 1
+        else:
+            n += 1
         if n <= first:
             prog = np.full(len(C), gather * n / first)
         else:
@@ -1397,13 +1455,18 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
         ph = prog[own] * (1 + abs(lead))                 # pleats and twist edges, one ahead of the other
         late = ring if lead > 0 else ~ring
         ph = np.clip(np.where(late, ph - abs(lead), ph), 0, 1)
+        if turn.any():                                    # opened for the first half of the round, then back
+            q = ((wait - redo // 2 - 1) % redo) / redo if n == first else 1.0
+            back = min(1.0, max(0.0, 2 * q - 0.6)) if n == first else 1.0
+            ph = np.where(turn & (n == first), np.maximum(ph, 0.6), ph * (1 - 0.8 * ease * (1 - back)))
         el.target = sh.s.full * cr * ph
         lift = 1 + (spread - 1) * (1 - min(1.0, max(0, n - first) / steps))
         layers3 = stack * [1, 1, lift]
         for _ in range(2):
             lag = np.where(cr, np.maximum(ph - el.ref * sh.s.inv_full, 0), 0)
-            push = np.where(cr, np.clip(push * np.where(lag > 0.15, 1.5, 0.8), 1, 1 + boost * 5), 1)
-            el.k = base * push
+            behind = lag > (0.15 if wait in (0, hold) or n > first else 0.3 * gather)
+            push = np.where(cr, np.clip(push * np.where(behind, 1.5, 0.9), 1, 1 + boost * (5 if n < first or n > first else 100)), 1)
+            el.k = base * np.where(turn & (n == first), 100.0, push)
             if guide:
                 P.goal = foldsim.kabsch(layers3, X)
                 P.pull = np.repeat((guide * w[vown])[:, None], 3, 1)
@@ -1418,12 +1481,12 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
     return np.array(P.trail), a
 
 
-def oriented(sh, K, C, most=0.04):
+def oriented(sh, K, C, most=0.10):
     """How far along the fold K (flat sheet first) to go: the most folded shape
     with every crease and every twist clearly on its way, before the sheet is
     stretched more than most. None if there is none."""
     el, cr, sg = Elastic(sh), sh.s.crease, np.sign(sh.s.full)
-    L, want = sh.s.hlen[cr], turns(sh, C)
+    L, want, group = sh.s.hlen[cr], turns(sh, C), lines(sh)
     el.ref, best = np.zeros(len(cr)), None
     for k, X in enumerate(K):
         el.ref = el.phi(X)
@@ -1431,7 +1494,7 @@ def oriented(sh, K, C, most=0.04):
             break
         a = np.degrees(el.ref * sg)[cr]
         m = np.average(a, weights=L)
-        if a.min() > LIMITS["end_min"] + 2 and (best is None or m > best[1] + 0.5):
+        if by_line(group, L, a).min() > LIMITS["end_min"] + 2 and (best is None or m > best[1] + 0.5):
             got = turns(sh, C, X)
             if all(got[i] / want[i] > TURNED + 0.02 for i in want):
                 best = k, m
@@ -1448,7 +1511,12 @@ def forward(sh, K, k, C, jobs=1, log=print):
     P = Path(sh, Elastic(sh))
     P.ip.set_num_threads(1)
     K, _ = thin(P, K, np.zeros(len(K)), 1.5)
-    return polish(sh, K[::-1], limit=0.02, jobs=jobs, log=log)[::-1]
+    K, flat, el = K[::-1], K[0], Elastic(sh)
+    if max(el.stretch(X).max() for X in K) > 0.018:
+        K = tighten(sh, K, membranes=(100.0, 300.0, 1000.0), jobs=jobs, closed=False, log=log)
+        K[-1] = flat
+        K, _, _ = bridge(sh, K, membrane=1000.0, jobs=jobs, log=log)
+    return polish(sh, K, limit=0.02, jobs=jobs, log=log)[::-1]
 
 
 def meet(sh, stack, F, C, width=3.0, how="sides", seed=0, membrane=100.0, crease=3.0, panel=0.05, pull=1e-5,
