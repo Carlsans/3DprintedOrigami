@@ -32,6 +32,25 @@ FLAT_TWIST_TIPS = [
     "Held against a window, the layers show the pattern (the backlit view below).",
 ]
 
+GRID_STEPS = [
+    "Fold every pleat: two neighbouring parallel lines, one mountain and one valley, folded "
+    "together so the strip between them lies flat against the sheet.",
+    "Collapse the twists one at a time, from the middle outwards. Where three pleats cross, "
+    "push them round until the small hexagon turns and lies flat (the hexagon twist). Where "
+    "three pleats meet, let them swirl round the meeting point and squash it into the small "
+    "triangle (the triangle twist).",
+    "Work outwards twist by twist, re-folding the pleats as you go, until the whole sheet "
+    "lies flat; then press it.",
+]
+
+GRID_TIPS = [
+    "Practise the two twists first on paper: Sara Adams' videos \"Origami Tessellation Basics: "
+    "Hexagon Twist\" and \"Triangle Twist\" (happyfolding.com) fold exactly these.",
+    "These twists don't fold all at once: each one needs the panels round it to give a little "
+    "while it turns, so collapse them one by one (tools/foldsim.py).",
+    "grid scales the pattern; shift moves the sheet's edges over it (tools/gridtwist.py --shift).",
+]
+
 GUIDES = {
     "miura-ori": dict(
         title="Miura-ori",
@@ -226,6 +245,250 @@ GUIDES = {
                "outwards."],
         tips=["Keep pleatlength around twice the side or more, or neighbouring pleats collide."]
         + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-triangle-twists": dict(
+        title="Grid triangle twists",
+        tagline="Triangle twists only, the Happy Folding way",
+        about="Triangle twists only, the Happy Folding way. A Happy Folding style twist "
+              "tessellation on a triangle grid: 2 triangle twists per repeat, joined by "
+              "pleats one grid spacing wide and 1 grid unit long. The tiling behind it has "
+              "vertices 3.3.3.3.3.3. tools/gridtwist.py computed it; it folds flat and its "
+              "layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-twists": dict(
+        title="Grid hexagon twists",
+        tagline="Hexagon twists side by side",
+        about="Hexagon twists side by side. A Happy Folding style twist tessellation on a "
+              "triangle grid: 1 hexagon twist per repeat, joined by pleats one grid spacing "
+              "wide and 1 grid unit long. The tiling behind it has vertices 6.6.6. "
+              "tools/gridtwist.py computed it; it folds flat and its layers stack "
+              "(tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-trihexagonal-twists": dict(
+        title="Grid triangle and hexagon twists",
+        tagline="Every hexagon twist ringed by triangle twists",
+        about="Every hexagon twist ringed by triangle twists. A Happy Folding style twist "
+              "tessellation on a triangle grid: 1 hexagon twist and 2 triangle twists per "
+              "repeat, joined by pleats one grid spacing wide and 1 grid unit long. The "
+              "tiling behind it has vertices 3.6.3.6. tools/gridtwist.py computed it; it "
+              "folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-columns": dict(
+        title="Grid hexagon columns",
+        tagline="Columns of hexagon twists, touching at the corners",
+        about="Columns of hexagon twists, touching at the corners. A Happy Folding style "
+              "twist tessellation on a triangle grid: 1 hexagon twist and 2 triangle twists "
+              "per repeat, joined by pleats one grid spacing wide and 1, 2, 3 grid units "
+              "long. The tiling behind it has vertices 3.3.6.6, 3.6.3.6. tools/gridtwist.py "
+              "computed it; it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-stairs": dict(
+        title="Grid hexagon stairs",
+        tagline="Hexagon twists climbing in steps",
+        about="Hexagon twists climbing in steps. A Happy Folding style twist tessellation on "
+              "a triangle grid: 1 hexagon twist and 4 triangle twists per repeat, joined by "
+              "pleats one grid spacing wide and 1, 2, 3, 4 grid units long. The tiling behind "
+              "it has vertices 3.3.6.6, 3.3.3.3.6. tools/gridtwist.py computed it; it folds "
+              "flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-rows": dict(
+        title="Grid hexagon rows",
+        tagline="Rows of hexagon twists between rows of triangle twists",
+        about="Rows of hexagon twists between rows of triangle twists. A Happy Folding style "
+              "twist tessellation on a triangle grid: 1 hexagon twist and 6 triangle twists "
+              "per repeat, joined by pleats one grid spacing wide and 1, 2, 3 grid units "
+              "long. The tiling behind it has vertices 3.3.3.3.6, 3.6.3.6. tools/gridtwist.py "
+              "computed it; it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-columns-spaced": dict(
+        title="Grid spaced hexagon columns",
+        tagline="Hexagon columns with triangle twists between",
+        about="Hexagon columns with triangle twists between. A Happy Folding style twist "
+              "tessellation on a triangle grid: 1 hexagon twist and 6 triangle twists per "
+              "repeat, joined by pleats one grid spacing wide and 1, 2, 3, 4 grid units long. "
+              "The tiling behind it has vertices 3.3.3.3.6, 3.3.6.6, 3.3.3.3.3.3. "
+              "tools/gridtwist.py computed it; it folds flat and its layers stack "
+              "(tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-diagonals": dict(
+        title="Grid hexagon diagonals",
+        tagline="Slanted chains of hexagon twists",
+        about="Slanted chains of hexagon twists. A Happy Folding style twist tessellation on "
+              "a triangle grid: 1 hexagon twist and 8 triangle twists per repeat, joined by "
+              "pleats one grid spacing wide and 1, 2, 3, 4 grid units long. The tiling behind "
+              "it has vertices 3.3.6.6, 3.3.3.3.6, 3.3.3.3.3.3. tools/gridtwist.py computed "
+              "it; it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-snub-hexagonal": dict(
+        title="Grid snub hexagonal twists",
+        tagline="One hexagon twist among eight triangle twists",
+        about="One hexagon twist among eight triangle twists. A Happy Folding style twist "
+              "tessellation on a triangle grid: 1 hexagon twist and 8 triangle twists per "
+              "repeat, joined by pleats one grid spacing wide and 1, 2 grid units long. The "
+              "tiling behind it has vertices 3.3.3.3.6. tools/gridtwist.py computed it; it "
+              "folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-zigzag": dict(
+        title="Grid hexagon zigzag",
+        tagline="Zigzag bands of hexagon twists",
+        about="Zigzag bands of hexagon twists. A Happy Folding style twist tessellation on a "
+              "triangle grid: 2 hexagon twists and 2 triangle twists per repeat, joined by "
+              "pleats one grid spacing wide and 1, 2, 3 grid units long. The tiling behind it "
+              "has vertices 6.6.6, 3.3.6.6, 3.6.3.6. tools/gridtwist.py computed it; it folds "
+              "flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-rows-spaced": dict(
+        title="Grid spaced hexagon rows",
+        tagline="Hexagon rows with two rows of triangle twists between",
+        about="Hexagon rows with two rows of triangle twists between. A Happy Folding style "
+              "twist tessellation on a triangle grid: 1 hexagon twist and 10 triangle twists "
+              "per repeat, joined by pleats one grid spacing wide and 1, 2, 3, 4 grid units "
+              "long. The tiling behind it has vertices 3.3.3.3.6, 3.3.3.3.3.3, 3.6.3.6. "
+              "tools/gridtwist.py computed it; it folds flat and its layers stack "
+              "(tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-rows-offset": dict(
+        title="Grid offset hexagon rows",
+        tagline="Spaced hexagon rows, every other one shifted",
+        about="Spaced hexagon rows, every other one shifted. A Happy Folding style twist "
+              "tessellation on a triangle grid: 1 hexagon twist and 10 triangle twists per "
+              "repeat, joined by pleats one grid spacing wide and 1, 2, 3, 4 grid units long. "
+              "The tiling behind it has vertices 3.3.3.3.6, 3.3.3.3.3.3, 3.6.3.6. "
+              "tools/gridtwist.py computed it; it folds flat and its layers stack "
+              "(tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-scatter": dict(
+        title="Grid scattered hexagons",
+        tagline="Lone hexagon twists in a field of triangle twists",
+        about="Lone hexagon twists in a field of triangle twists. A Happy Folding style twist "
+              "tessellation on a triangle grid: 1 hexagon twist and 10 triangle twists per "
+              "repeat, joined by pleats one grid spacing wide and 1, 2, 3, 4 grid units long. "
+              "The tiling behind it has vertices 3.3.3.3.6, 3.3.3.3.3.3. tools/gridtwist.py "
+              "computed it; it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-columns-wide": dict(
+        title="Grid wide hexagon columns",
+        tagline="Hexagon columns far apart",
+        about="Hexagon columns far apart. A Happy Folding style twist tessellation on a "
+              "triangle grid: 1 hexagon twist and 10 triangle twists per repeat, joined by "
+              "pleats one grid spacing wide and 1, 2, 3, 4 grid units long. The tiling behind "
+              "it has vertices 3.3.3.3.3.3, 3.3.3.3.6, 3.3.6.6. tools/gridtwist.py computed "
+              "it; it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-chains": dict(
+        title="Grid hexagon chains",
+        tagline="Chains of hexagon twists joined edge to edge",
+        about="Chains of hexagon twists joined edge to edge. A Happy Folding style twist "
+              "tessellation on a triangle grid: 2 hexagon twists and 4 triangle twists per "
+              "repeat, joined by pleats one grid spacing wide and 1, 2, 3 grid units long. "
+              "The tiling behind it has vertices 3.6.3.6, 3.3.6.6. tools/gridtwist.py "
+              "computed it; it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-bands": dict(
+        title="Grid hexagon bands",
+        tagline="Broad bands of hexagon twists",
+        about="Broad bands of hexagon twists. A Happy Folding style twist tessellation on a "
+              "triangle grid: 2 hexagon twists and 4 triangle twists per repeat, joined by "
+              "pleats one grid spacing wide and 1, 2, 3, 4 grid units long. The tiling behind "
+              "it has vertices 6.6.6, 3.3.6.6, 3.3.3.3.6. tools/gridtwist.py computed it; it "
+              "folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-sparse": dict(
+        title="Grid sparse hexagons",
+        tagline="Hexagon twists set far apart, turned a quarter",
+        about="Hexagon twists set far apart, turned a quarter. A Happy Folding style twist "
+              "tessellation on a triangle grid: 1 hexagon twist and 12 triangle twists per "
+              "repeat, joined by pleats one grid spacing wide and 1, 2, 3 grid units long. "
+              "The tiling behind it has vertices 3.3.3.3.6, 3.3.3.3.3.3. tools/gridtwist.py "
+              "computed it; it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-weave": dict(
+        title="Grid hexagon weave",
+        tagline="Hexagon twists woven with pairs of triangle twists",
+        about="Hexagon twists woven with pairs of triangle twists. A Happy Folding style "
+              "twist tessellation on a triangle grid: 2 hexagon twists and 6 triangle twists "
+              "per repeat, joined by pleats one grid spacing wide and 1, 2, 3, 4, 5 grid "
+              "units long. The tiling behind it has vertices 3.3.6.6, 3.3.3.3.6, 3.6.3.6. "
+              "tools/gridtwist.py computed it; it folds flat and its layers stack "
+              "(tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-clusters": dict(
+        title="Grid hexagon clusters",
+        tagline="Clusters of three hexagon twists",
+        about="Clusters of three hexagon twists. A Happy Folding style twist tessellation on "
+              "a triangle grid: 2 hexagon twists and 6 triangle twists per repeat, joined by "
+              "pleats one grid spacing wide and 1, 2, 3, 4 grid units long. The tiling behind "
+              "it has vertices 6.6.6, 3.3.6.6, 3.3.3.3.6, 3.3.3.3.3.3. tools/gridtwist.py "
+              "computed it; it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
+        kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
+    ),
+    "grid-hexagon-braid": dict(
+        title="Grid hexagon braid",
+        tagline="Braided chains of hexagon twists",
+        about="Braided chains of hexagon twists. A Happy Folding style twist tessellation on "
+              "a triangle grid: 2 hexagon twists and 6 triangle twists per repeat, joined by "
+              "pleats one grid spacing wide and 1, 2, 3, 4 grid units long. The tiling behind "
+              "it has vertices 3.3.6.6, 3.3.3.3.6, 3.6.3.6. tools/gridtwist.py computed it; "
+              "it folds flat and its layers stack (tools/check_all.py).",
+        steps=GRID_STEPS,
+        tips=GRID_TIPS + FLAT_TWIST_TIPS[1:],
         kind="flat", table=20, folds=[0.15, 0.3, "stack"], hero=[("stack", -60, 40)],
     ),
     "flagstone-square": dict(

@@ -114,6 +114,106 @@ VARIATIONS = {
         ("70deg", ["twistangle=70", "pleatlength=36"]),
         ("150mm", ["sheetwidth=150", "side=12", "pleatlength=26"]),
     ]),
+    "patterns/grid-triangle-twists/gridtriangletwists.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.8121,0.1864]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.8121,0.1864]"]),
+    ]),
+    "patterns/grid-hexagon-twists/gridhexagontwists.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.1693,0.615]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.1693,0.615]"]),
+    ]),
+    "patterns/grid-trihexagonal-twists/gridtrihexagonaltwists.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.0264,0.4721]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.0264,0.4721]"]),
+    ]),
+    "patterns/grid-hexagon-columns/gridhexagoncolumns.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.455,0.3293]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.455,0.3293]"]),
+    ]),
+    "patterns/grid-hexagon-stairs/gridhexagonstairs.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.8121,0.0436]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.5264,0.7579]"]),
+    ]),
+    "patterns/grid-hexagon-rows/gridhexagonrows.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.0979,0.4721]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.3836,0.3293]"]),
+    ]),
+    "patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.455,0.2579]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.0264,0.1864]"]),
+    ]),
+    "patterns/grid-hexagon-diagonals/gridhexagondiagonals.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.8836,0.9721]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.8836,0.9721]"]),
+    ]),
+    "patterns/grid-snub-hexagonal/gridsnubhexagonal.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.8121,0.6864]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.8121,0.615]"]),
+    ]),
+    "patterns/grid-hexagon-zigzag/gridhexagonzigzag.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.8121,0.2579]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.5264,0.3293]"]),
+    ]),
+    "patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.3121,0.615]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.8836,0.4721]"]),
+    ]),
+    "patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.0979,0.7579]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.455,0.2579]"]),
+    ]),
+    "patterns/grid-hexagon-scatter/gridhexagonscatter.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.455,0.5436]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.3836,0.5436]"]),
+    ]),
+    "patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.8836,0.4007]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.8121,0.7579]"]),
+    ]),
+    "patterns/grid-hexagon-chains/gridhexagonchains.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.7407,0.3293]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.0979,0.4007]"]),
+    ]),
+    "patterns/grid-hexagon-bands/gridhexagonbands.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.5979,0.9007]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.3121,0.115]"]),
+    ]),
+    "patterns/grid-hexagon-sparse/gridhexagonsparse.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.3121,0.3293]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.3121,0.2579]"]),
+    ]),
+    "patterns/grid-hexagon-weave/gridhexagonweave.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.955,0.1864]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.1693,0.9007]"]),
+    ]),
+    "patterns/grid-hexagon-clusters/gridhexagonclusters.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.6693,0.4007]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.3121,0.4007]"]),
+    ]),
+    "patterns/grid-hexagon-braid/gridhexagonbraid.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.0979,0.615]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.1693,0.8293]"]),
+    ]),
     "patterns/flagstone-square/flagstonesquare.scad": ("flat", [
         ("default", []),
         ("big-flagstones", ["rotation=20", "shrink=0.7"]),

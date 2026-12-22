@@ -4,3 +4,5 @@
 __pycache__/
 # compiled fold core (tools/foldsim.py builds it)
 tools/build/
+# downloaded reference videos (not ours to publish)
+videos/
