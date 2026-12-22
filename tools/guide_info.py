@@ -259,6 +259,66 @@ GUIDES = {
               "Held against a window, the folded layers show the pattern."],
         kind="flat", folds=[0.25, 0.5, "stack"], hero=[(0.5, -60, 35)],
     ),
+    "rigid-triangle-hexagon": dict(
+        title="Rigid triangle-hexagon twists",
+        tagline="Hexagon and triangle twists reshaped to fold in one motion",
+        about="The twist tessellation of the trihexagonal tiling: a hexagon twist on every hexagon, "
+              "a triangle twist on every triangle, pleats between them. In the regular pattern no "
+              "choice of mountains and valleys folds rigidly: round a triangle three alike corners "
+              "can't balance the fold rates. Here every crease vertex has been moved a few degrees "
+              "(tools/rigidify.py) until the rates balance round every panel, so the whole sheet "
+              "folds with every panel flat, in one motion, from flat to flat (tools/rigid.py, "
+              "tools/foldsim.py).",
+        steps=["Fold all pleat lines (the long lines joining the twists).",
+               "Fold the sides of every hexagon and every triangle, as drawn: their kinds alternate "
+               "irregularly, follow the pattern.",
+               "Hold two opposite edges and push them slowly together: every twist turns at once. "
+               "Keep going until the sheet lies flat, then press it."],
+        tips=["cellsize scales the pattern; shift moves the sheet's edges over it "
+              "(tools/rigidify.py --shift gives a shift that keeps them clear of the vertices).",
+              "The vertex positions are what makes it fold rigidly: change them only with "
+              "tools/rigidify.py."],
+        kind="flat", folds=[0.25, 0.5, "stack"], hero=[(0.5, -60, 35)],
+    ),
+    "rigid-square-triangle-hexagon": dict(
+        title="Rigid square, triangle and hexagon twists",
+        tagline="Square and triangle twists in one sheet, folding in one motion",
+        about="Square twists, triangle twists and hexagon twists together: the trihexagonal tiling "
+              "with a row of squares along every horizontal line of edges, every tile a twist. The "
+              "usual square-and-triangle tilings (snub square, elongated triangular, 3.4.6.4) can't "
+              "be made to fold rigidly whatever the mountains and valleys; this one can, once every "
+              "crease vertex has been moved a few degrees (tools/rigidify.py). The whole sheet then "
+              "folds with every panel flat, in one motion, from flat to flat (tools/rigid.py, "
+              "tools/foldsim.py).",
+        steps=["Fold all pleat lines (the lines joining neighbouring twists).",
+               "Fold the sides of every square, triangle and hexagon, as drawn: their kinds don't "
+               "follow a simple rule, follow the pattern.",
+               "Hold the top and bottom edges and push them slowly together: every twist turns at "
+               "once. Keep going until the sheet lies flat, then press it."],
+        tips=["cellsize scales the pattern; shift moves the sheet's edges over it "
+              "(tools/rigidify.py --shift gives a shift that keeps them clear of the vertices).",
+              "The vertex positions are what makes it fold rigidly: change them only with "
+              "tools/rigidify.py."],
+        kind="flat", folds=[0.25, 0.5, "stack"], hero=[(0.5, -60, 35)],
+    ),
+    "rigid-square-rows": dict(
+        title="Rigid square rows",
+        tagline="Double rows of square twists between triangle-hexagon strips",
+        about="The next step from the rigid square, triangle and hexagon twists: two rows of square "
+              "twists between strips of triangle and hexagon twists, every tile a twist. A bigger "
+              "repeating cell, with its crease vertices moved by tools/rigidify.py until the fold "
+              "rates balance round every panel: the whole sheet folds with every panel flat, in one "
+              "motion, from flat to flat (tools/rigid.py, tools/foldsim.py). 200 mm sheet.",
+        steps=["Fold all pleat lines (the lines joining neighbouring twists).",
+               "Fold the sides of every square, triangle and hexagon, as drawn.",
+               "Hold the top and bottom edges and push them slowly together: every twist turns at "
+               "once. Keep going until the sheet lies flat, then press it."],
+        tips=["cellsize scales the pattern; shift moves the sheet's edges over it "
+              "(tools/rigidify.py --shift gives a shift that keeps them clear of the vertices).",
+              "The vertex positions are what makes it fold rigidly: change them only with "
+              "tools/rigidify.py."],
+        kind="flat", folds=[0.25, 0.5, "stack"], hero=[(0.5, -60, 35)],
+    ),
     "resch-triangle": dict(
         title="Resch triangles",
         tagline="Ron Resch's triangle relief: tiles rise, stars tuck under",

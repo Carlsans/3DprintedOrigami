@@ -128,6 +128,23 @@ VARIATIONS = {
         ("7x7", ["tiles=7"]),
         ("rectangles", ["aspect=1.5"]),
     ]),
+    "patterns/rigid-triangle-hexagon/rigidtrianglehexagon.scad": ("flat", [
+        ("default", []),
+        ("small", ["cellsize=40", "shift=[0.4583,0.25]"]),
+        ("big", ["cellsize=56", "shift=[0.9028,0.3472]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.875,0.625]"]),
+    ]),
+    "patterns/rigid-square-triangle-hexagon/rigidsquaretrianglehexagon.scad": ("flat", [
+        ("default", []),
+        ("small", ["cellsize=36", "shift=[0.2083,0.9167]"]),
+        ("big", ["cellsize=56", "shift=[0.3889,0.5278]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.25,0.7917]"]),
+    ]),
+    "patterns/rigid-square-rows/rigidsquarerows.scad": ("flat", [
+        ("default", []),
+        ("big", ["cellsize=48", "shift=[0.4583,0.2917]"]),
+        ("150mm", ["sheetwidth=150", "sheetheight=150", "shift=[0.3333,0.5278]"]),
+    ]),
     "patterns/flagstone-hexagon/flagstonehexagon.scad": ("flat", [
         ("default", []),
         ("big-flagstones", ["rotation=20", "shrink=0.8"]),

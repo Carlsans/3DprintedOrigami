@@ -30,7 +30,8 @@ The print doesn't show which way each groove folds, so fold from the guide.
 | [![](patterns/triangle-twist/preview.png)](patterns/triangle-twist)<br>**[Triangle twist](patterns/triangle-twist)**<br>a single twist, to start with | [![](patterns/square-twist-tessellation/preview.png)](patterns/square-twist-tessellation)<br>**[Square twists](patterns/square-twist-tessellation)**<br>twists joined by pleats | [![](patterns/triangle-twist-tessellation/preview.png)](patterns/triangle-twist-tessellation)<br>**[Triangle twists](patterns/triangle-twist-tessellation)**<br>on a triangle tiling |
 | [![](patterns/hex-twist-tessellation/preview.png)](patterns/hex-twist-tessellation)<br>**[Hexagon twists](patterns/hex-twist-tessellation)**<br>hexagons and triangles | [![](patterns/flagstone-square/preview.png)](patterns/flagstone-square)<br>**[Square flagstones](patterns/flagstone-square)**<br>shrink-rotate | [![](patterns/flagstone-hexagon/preview.png)](patterns/flagstone-hexagon)<br>**[Hexagon flagstones](patterns/flagstone-hexagon)**<br>shrink-rotate |
 | [![](patterns/flagstone-octagon/preview.png)](patterns/flagstone-octagon)<br>**[Octagon flagstones](patterns/flagstone-octagon)**<br>4.8.8 tiling | [![](patterns/flagstone-dodecagon/preview.png)](patterns/flagstone-dodecagon)<br>**[Dodecagon flagstones](patterns/flagstone-dodecagon)**<br>4.6.12 tiling | [![](patterns/resch-triangle/preview.png)](patterns/resch-triangle)<br>**[Resch triangles](patterns/resch-triangle)**<br>tiles rise, stars tuck under (3D) |
-| [![](patterns/rigid-square-twist/preview.png)](patterns/rigid-square-twist)<br>**[Rigid square twists](patterns/rigid-square-twist)**<br>square twists that fold in one motion | [![](patterns/rigid-flagstone-square/preview.png)](patterns/rigid-flagstone-square)<br>**[Rigid square flagstones](patterns/rigid-flagstone-square)**<br>flagstones that fold in one motion | |
+| [![](patterns/rigid-square-twist/preview.png)](patterns/rigid-square-twist)<br>**[Rigid square twists](patterns/rigid-square-twist)**<br>square twists that fold in one motion | [![](patterns/rigid-flagstone-square/preview.png)](patterns/rigid-flagstone-square)<br>**[Rigid square flagstones](patterns/rigid-flagstone-square)**<br>flagstones that fold in one motion | [![](patterns/rigid-triangle-hexagon/preview.png)](patterns/rigid-triangle-hexagon)<br>**[Rigid triangle-hexagon twists](patterns/rigid-triangle-hexagon)**<br>triangle and hexagon twists that fold in one motion |
+| [![](patterns/rigid-square-triangle-hexagon/preview.png)](patterns/rigid-square-triangle-hexagon)<br>**[Rigid square, triangle and hexagon twists](patterns/rigid-square-triangle-hexagon)**<br>square and triangle twists together | [![](patterns/rigid-square-rows/preview.png)](patterns/rigid-square-rows)<br>**[Rigid square rows](patterns/rigid-square-rows)**<br>double rows of squares, 200 mm | |
 
 (3D) marks patterns that make a 3D shape: their layers can't all be pressed
 flat. The Resch triangles go further: their creases stop part-way (a crease
@@ -212,6 +213,9 @@ python3 tools/make_plates.py [folder]         # print plates of units for a 110 
 python3 tools/foldsim.py --all                # fold every pattern: video and stress map
 python3 tools/rigid.py patterns/rigid-square-twist/rigidsquaretwist.scad   # folds rigidly?
 python3 tools/rigid.py patterns/flagstone-square/flagstonesquare.scad --search --period 60 60
+python3 tools/rigidify.py 3.6.3.6 --want 40      # twist tessellations of a tiling that fold rigidly
+python3 tools/rigidify.py 3.6.3.6 --want 40 --pick 0 --scad patterns/rigid-triangle-hexagon/rigidtrianglehexagon.scad
+python3 tools/rigidify.py --shift patterns/rigid-triangle-hexagon/rigidtrianglehexagon.scad --cellsize 42
 ```
 
 OpenSCAD runs with `verify=true` and echoes the exact creases it cuts. The
@@ -264,8 +268,10 @@ tools rebuild the crease graph from that and check the following.
    which the tool checks in a moment. (A sheet with a hole, like the hypar
    or the radial Miura, has one more loop to close, round the hole, and is
    left to `foldsim.py`.) `--search` lists every mountain/valley assignment
-   that folds flat at each vertex *and* rigidly; that is how the rigid twist
-   and flagstone patterns were found.
+   that folds flat at each vertex *and* rigidly; that is how the rigid square
+   twist and flagstone patterns were found. Changing the mountains and
+   valleys isn't always enough: `rigidify.py` moves the crease vertices as
+   well (see [Tessellations that fold](#tessellations-that-fold)).
 7. **Modular units: the folding sequence** (`foldseq.py`): each unit's
    folding steps are simulated layer by layer, flap folds and tucks
    included. The tool checks that no paper tears and that wherever layers
@@ -334,6 +340,9 @@ other: it says whether the creases allow the motion at all.
 | Zigzag Miura-ori | folds in one motion, panels flat | 0.4 % |  | [video](patterns/zigzag-miura/zigzagmiura-fold.mp4) · [stress map](patterns/zigzag-miura/zigzagmiura-stress.png) |
 | Rigid square twists | folds in one motion, panels flat | 0.4 % |  | [video](patterns/rigid-square-twist/rigidsquaretwist-fold.mp4) · [stress map](patterns/rigid-square-twist/rigidsquaretwist-stress.png) |
 | Rigid square flagstones | folds in one motion, panels flat | 0.4 % |  | [video](patterns/rigid-flagstone-square/rigidflagstonesquare-fold.mp4) · [stress map](patterns/rigid-flagstone-square/rigidflagstonesquare-stress.png) |
+| Rigid triangle-hexagon twists | folds in one motion, panels flat | 0.9 % |  | [video](patterns/rigid-triangle-hexagon/rigidtrianglehexagon-fold.mp4) · [stress map](patterns/rigid-triangle-hexagon/rigidtrianglehexagon-stress.png) |
+| Rigid square, triangle and hexagon twists | folds in one motion, panels flat | 0.8 % |  | [video](patterns/rigid-square-triangle-hexagon/rigidsquaretrianglehexagon-fold.mp4) · [stress map](patterns/rigid-square-triangle-hexagon/rigidsquaretrianglehexagon-stress.png) |
+| Rigid square rows | folds in one motion, panels flat | 0.7 % |  | [video](patterns/rigid-square-rows/rigidsquarerows-fold.mp4) · [stress map](patterns/rigid-square-rows/rigidsquarerows-stress.png) |
 | Resch triangles (3D) | folds in one motion, panels flat | 0.6 % |  | [video](patterns/resch-triangle/reschtriangle-fold.mp4) · [stress map](patterns/resch-triangle/reschtriangle-stress.png) |
 | Waterbomb | jams at 17 %: rolls into a tube that closes on itself | 0.1 % | the creases allow a fold with flat panels | [video](patterns/waterbomb/waterbomb-fold.mp4) · [stress map](patterns/waterbomb/waterbomb-stress.png) |
 | Yoshimura | jams at 22 %: rolls up and closes on itself | 1.5 % | the creases allow a fold with flat panels | [video](patterns/yoshimura/yoshimura-fold.mp4) · [stress map](patterns/yoshimura/yoshimura-stress.png) |
@@ -349,8 +358,8 @@ other: it says whether the creases allow the motion at all.
 | Octagon flagstones | jams at 65 % | 17 % | 16 % | [video](patterns/flagstone-octagon/flagstoneoctagon-fold.mp4) · [stress map](patterns/flagstone-octagon/flagstoneoctagon-stress.png) |
 | Dodecagon flagstones | jams at 90 % | 12 % | 12 % | [video](patterns/flagstone-dodecagon/flagstonedodecagon-fold.mp4) · [stress map](patterns/flagstone-dodecagon/flagstonedodecagon-stress.png) |
 
-* **The Miura family, the two rigid tessellations and the Resch triangles
-  fold cleanly.** The panels stay flat (the seven at the top of the table).
+* **The Miura family, the five rigid tessellations and the Resch triangles
+  fold cleanly.** The panels stay flat (the ten at the top of the table).
   These are the patterns that fold well in print.
 * **Every twist and flagstone pattern needs its panels to bend** well past
   PETG's elastic limit, 10 to 17 % at the hot spots (the corners round each
@@ -377,8 +386,11 @@ other: it says whether the creases allow the motion at all.
   flat and finds none that folds rigidly: their geometry has to change, not
   just their mountains and valleys. All of them contain twists with three
   corners (three tiles meet at every vertex of the hexagon, octagon and
-  dodecagon tilings), and round a twist each corner multiplies the ratio by
-  the same factor or its inverse: three of them can't cancel out.
+  dodecagon tilings), and round a regular twist each corner multiplies the
+  ratio by the same factor or its inverse: three of them can't cancel out.
+  Moving the vertices so that the corners differ fixes the triangle and
+  hexagon twists, but not the hexagon, octagon and dodecagon flagstones: see
+  [Tessellations that fold](#tessellations-that-fold).
 * **The waterbomb and Yoshimura creases are fine.** Folded all at once, the
   sheet rolls into a tube and closes on itself. Fold them a row at a time,
   pressing each one flat.
@@ -389,3 +401,92 @@ other: it says whether the creases allow the motion at all.
   strip gives a little, so the real strains are somewhat lower. A bend that
   concentrates in one spot reads higher on a finer mesh. The motion found is
   one way to fold, not every way.
+
+## Tessellations that fold
+
+The five rigid tessellations fold from flat to flat in one motion with every
+panel flat; `rigid.py` and `foldsim.py` confirm it on the sheets as printed.
+The rigid triangle-hexagon, square-triangle-hexagon and square-row patterns
+weren't drawn: [`tools/rigidify.py`](tools/rigidify.py) computed them. It
+starts from a tiling and makes every tile a twist: the tile shrinks and
+turns in place, with a pleat along each side and a small panel at every
+vertex of the tiling. Every crease vertex then has four creases. The tool
+moves those vertices until three rules hold.
+
+1. **Every vertex folds flat**: opposite angles add up to 180° (Kawasaki).
+2. **Mountains and valleys match.** At each vertex three creases are of one
+   kind and the fourth is the other kind. That odd crease sits next to the
+   vertex's smallest angle (big-little-big). A crease is the same kind at
+   both of its ends. Chained round a panel, these force every panel to have
+   an even number of corners where one of its sides is that vertex's odd
+   crease.
+3. **The fold rates balance.** While a four-crease vertex folds, the two
+   creases that line up fold faster than the other two, by a fixed factor
+   μ = |cos((a+b)/2) / cos((a−b)/2)|, where a and b are the angles on either
+   side of a slow crease. (Exactly: tan(slow/2) = μ·tan(fast/2), for the
+   whole fold.) Going round a panel, each corner multiplies the fold rate by
+   μ or by 1/μ. The sheet folds rigidly when the product comes back to 1
+   round every panel. This is what `rigid.py` checks.
+
+**Which tilings can work is decided before any geometry.** Whether a corner
+multiplies by μ or by 1/μ depends only on which pair of creases folds fast
+at that vertex. In logarithms the panels give one linear system, W·y = 0,
+with y = ±log μ at each vertex and the sign saying which pair is fast. The
+possible choices are the sign patterns of its solutions (the null space of
+W). For each one, rule 2 says where the odd crease of every vertex must go,
+and that has to agree with the vertex's angles. Only then are the vertices
+moved, by a damped Gauss-Newton solver, until rules 1 and 3 hold exactly.
+These are the results, with cells of 1×1, 2×1, 1×2 and 2×2 repeats:
+
+| Tiling | Twists | Result |
+|:--|:--|:--|
+| 4.4.4.4 | squares | folds rigidly (as in the rigid square twists) |
+| 3.6.3.6 | triangles and hexagons | folds rigidly: [rigid triangle-hexagon twists](patterns/rigid-triangle-hexagon) |
+| 3.4.4.6 + 3.6.3.6 (a row of squares between strips of triangles and hexagons) | squares, triangles, hexagons | folds rigidly: [rigid square, triangle and hexagon twists](patterns/rigid-square-triangle-hexagon) |
+| the same with two rows of squares (+ 4.4.4.4) | squares, triangles, hexagons | folds rigidly: [rigid square rows](patterns/rigid-square-rows) |
+| the same with two strips of triangles and hexagons | squares, triangles, hexagons | folds rigidly (40 versions found, not made into a pattern) |
+| 3.3.3.3.3.3, 6.6.6 | triangles; hexagons | no choice passes rules 2 and 3 together |
+| 3.3.3.4.4, 3.3.4.3.4 (elongated triangular, snub square) | squares and triangles | no choice passes |
+| 3.4.6.4 | triangles, squares, hexagons | no choice passes |
+| 4.6.12, 3.12.12 | dodecagons with squares and hexagons, or with triangles | no choice passes |
+| 4.8.8 | octagons and squares | passes the counting, with octagons and squares turned opposite ways, but the solver found no geometry |
+
+"No choice passes" holds for the starting shapes the search tries: all tiles
+turned the same way, or each kind of tile turned its own way, at a few turns
+and shrinks. It isn't a proof that no such tessellation exists.
+
+* **Squares and triangles mix through hexagons.** Every tiling that works
+  has four tiles at every vertex, so the panels at the vertices have four
+  sides. That isn't enough on its own, as 3.4.6.4 shows. The usual
+  square-and-triangle tilings have five tiles at a vertex, and none of them
+  works. The working tilings mix squares and triangles in rows, with
+  hexagons between them.
+* **Triangle twists need non-parallel pleats.** No triangle twist whose
+  pleats run parallel folds rigidly ([Evans, Lang, Magleby and Howell,
+  2015](https://doi.org/10.1098/rsos.150067)). Numerically, the mismatch
+  round the triangle shrinks as it gets more obtuse but never reaches 0. In
+  the patterns above the pleats aren't parallel, as in the generalized
+  triangle twists of [Feng et al. (2018)](https://nrl.northumbria.ac.uk/id/eprint/43913/).
+* **Rigid on paper isn't enough: even out the fold rates.** Each tiling has
+  a family of rigid versions; the square-row cell has 9 free ratios. In some
+  versions a crease must fold 16 times faster than another. Printed and
+  folded all together, such a sheet bends its panels instead (3.3 % peak
+  strain in `foldsim.py`). `rigidify.py` slides along the family to bring
+  the fastest and slowest creases within a factor of about 2 to 3. It keeps
+  every angle at 30° or more (25° for the square rows) and lists the most
+  even versions first. At their default sizes all three patterns then fold
+  in `foldsim.py` with under 1 % strain. Some other sizes read 1 to 1.8 %
+  (still under PETG's 2.5 % limit), mostly where the sheet's edge leaves a
+  thin sliver.
+* **Keep the sheet's edges clear of the vertices.** Where the edge cuts a
+  crease less than about 1 mm from another one, the sliver jams the
+  simulation and prints badly. `rigidify.py --shift` picks where the sheet
+  sits over the pattern. Each file's header gives the shift for every size
+  that was checked.
+
+The rules come from [Feng, Peng, Ma and Chen
+(2020)](https://arxiv.org/pdf/2003.12921) (fold-angle multipliers round the
+square twist), [Evans et al. (2015)](https://doi.org/10.1098/rsos.150067)
+(the product round every panel) and [Tachi
+(2013)](https://www.tsg.ne.jp/TT/cg/FreeformOrigamiTessellationsTachi2013ASME.pdf)
+(moving the vertices of a tessellation while keeping it flat-foldable).
