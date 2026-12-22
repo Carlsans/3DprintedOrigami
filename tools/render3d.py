@@ -18,6 +18,15 @@ import numpy as np
 BOUNDARY = 9
 
 
+def _compiled():
+    """The compiled rasteriser (tools/foldcore.cpp), or None (pure numpy then)."""
+    try:
+        import compiled
+    except ImportError:
+        return None
+    return compiled.lib(required=False)
+
+
 def camera(az, el):
     az, el = math.radians(az), math.radians(el)
     back = np.array([math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)])
@@ -58,17 +67,20 @@ def project(X, az, el, size, ss, persp=3.5, margin=0.04, fit=None):
 
 def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
            crease_grey=0.3, crease_px=1.0, edge_px=1.6, front=1.0, back=0.62, edges=None,
-           line_tol=0.004, ghost=None):
+           line_tol=0.004, ghost=None, colors=None):
     """X: vertex positions (n x 3) of mesh (tools/fold3d.Mesh). Returns a
     grey image (uint8 array, white background). ghost: per triangle, True to
     draw it faded (and lines between ghost-only vertices lighter): the parts
-    already in place, in a step-by-step assembly."""
+    already in place, in a step-by-step assembly. colors: per triangle RGB
+    (0..1), lit the same way; the image is then RGB (h x w x 3)."""
     tris = mesh.tris
     edges = mesh.draw_edges if edges is None else edges
     S, w, eye = project(X, az, el, size, ss, persp, fit=fit)
     W, H = size[0] * ss, size[1] * ss
     wbuf = np.zeros((H, W))                  # 1/depth, 0 = background
     img = np.ones((H, W))
+    ink = np.ones((H, W))                    # lines and outlines, drawn over the shading
+    tid = np.full((H, W), -1)                # the triangle seen at each pixel
 
     # shading per triangle
     T = X[tris]
@@ -93,6 +105,14 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
 
     # rasterise, nearest first so most pixels are written once
     order = np.argsort(-w[tris].mean(1))
+    fast = _compiled()
+    if fast is not None:
+        tid32 = np.full((H, W), -1, np.int32)
+        fast.fc_raster(W, H, np.ascontiguousarray(S, float), np.ascontiguousarray(w, float), len(tris),
+                       np.ascontiguousarray(tris, np.int32), np.ascontiguousarray(order, np.int32),
+                       np.ascontiguousarray(shade, float), wbuf, img, tid32)
+        tid = tid32
+        order = ()
     for t in order:
         a, b, c = tris[t]
         p0, p1, p2 = S[a], S[b], S[c]
@@ -119,6 +139,8 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
         upd = inside & (wz > sub_w)
         sub_w[upd] = wz[upd]
         img[y0:y1 + 1, x0:x1 + 1][upd] = shade[t]
+        tid[y0:y1 + 1, x0:x1 + 1][upd] = t
+
 
     # outlines where the depth jumps: 1/depth is linear across a flat panel,
     # so its second difference is ~0 inside panels (and small at a crease)
@@ -137,7 +159,7 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
         d2 = np.abs(a[2:] - 2 * a[1:-1] + a[:-2])
         jump = o[2:] & o[1:-1] & o[:-2] & (d2 > 0.01 * wr)
         mark[1:-1] |= jump
-    img[out] = np.minimum(img[out], 0.05)
+    ink[out] = np.minimum(ink[out], 0.05)
 
     # crease lines and paper edges, depth-tested
     def stamp(xs, ys, value, rad):
@@ -147,7 +169,7 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
                 if dx * dx + dy * dy <= rad * rad + 0.25:
                     xx, yy = xs + dx, ys + dy
                     ok = (xx >= 0) & (xx < W) & (yy >= 0) & (yy < H)
-                    img[yy[ok], xx[ok]] = np.minimum(img[yy[ok], xx[ok]], value)
+                    ink[yy[ok], xx[ok]] = np.minimum(ink[yy[ok], xx[ok]], value)
 
     # faint lines (kind 2: seams where flaps meet), creases, then paper edges
     for group in ("faint", "crease", "edge"):
@@ -182,6 +204,14 @@ def render(X, mesh, az=35, el=30, size=(800, 600), ss=3, persp=3.5, fit=None,
         stamp(xs[vis & faded], ys[vis & faded], max(value, 0.62), rad * 0.8)
 
     # downsample
+    if colors is not None:
+        lit = np.clip(np.where(facing, 1.0, 0.82) * (0.25 + 0.85 * lam), 0, 1.15)
+        table = np.vstack([np.clip(np.asarray(colors, float) * lit[:, None], 0, 1), [1, 1, 1]]).astype(np.float32)
+        rgb = table[tid]                      # tid -1 (background): the last row, white
+        rgb = np.minimum(rgb, ink.astype(np.float32)[:, :, None])
+        rgb = rgb.reshape(size[1], ss, size[0], ss, 3).mean((1, 3))
+        return (np.clip(rgb, 0, 1) * 255).astype(np.uint8)
+    img = np.minimum(img, ink)
     img = img.reshape(size[1], ss, size[0], ss).mean((1, 3))
     return (np.clip(img, 0, 1) * 255).astype(np.uint8)
 
@@ -193,4 +223,4 @@ def screen(P, X, az=35, el=30, size=(800, 600), persp=3.5):
 
 def save(img, path):
     from PIL import Image
-    Image.fromarray(img, mode="L").save(path)
+    Image.fromarray(img, mode="L" if img.ndim == 2 else "RGB").save(path)

@@ -44,9 +44,11 @@ function cs_num(x) = let(f = floor(x), a = floor((x - f) * 1e6), b = round(((x -
 
 function cs_join(list, i = 0) = i >= len(list) ? "" : str(list[i], cs_join(list, i + 1));
 
-module cs_echo(size, creases, holes, creasewidth, holediameter, cutouts = []) {
+module cs_echo(size, creases, holes, creasewidth, holediameter, cutouts = [],
+               sheetthickness = 0.4, creasethickness = 0.2) {
   echo(str("CP_SHEET;", cs_num(size[0]), ";", cs_num(size[1]), ";",
-           cs_num(creasewidth), ";", cs_num(holediameter)));
+           cs_num(creasewidth), ";", cs_num(holediameter), ";",
+           cs_num(sheetthickness), ";", cs_num(creasethickness)));
   for (c = creases)
     echo(str("CP_CREASE;", cs_num(c[0][0]), ";", cs_num(c[0][1]), ";",
              cs_num(c[1][0]), ";", cs_num(c[1][1]), ";", c[2]));
@@ -88,7 +90,7 @@ module crease_sheet(size, creases, holes = [], sheetthickness = 0.4, creasethick
                     cutouts = []) {
   cc = cs_clip_all(creases, size);
   hh = [for (h = holes) if (cs_inside(h, size)) h];
-  if (verify) cs_echo(size, cc, hh, creasewidth, holediameter, cutouts);
+  if (verify) cs_echo(size, cc, hh, creasewidth, holediameter, cutouts, sheetthickness, creasethickness);
 
   top = [for (c = cc) if (!mvsides || c[2] >= 0) c];
   bottom = [for (c = cc) if (mvsides && c[2] < 0) c];

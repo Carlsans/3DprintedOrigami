@@ -2,3 +2,5 @@
 *.scadbak
 # Python cache
 __pycache__/
+# compiled fold core (tools/foldsim.py builds it)
+tools/build/

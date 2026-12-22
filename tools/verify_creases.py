@@ -74,7 +74,9 @@ def run_openscad(scad, defines):
             continue
         f = line[len('ECHO: "'):-1].split(";")
         if f[0] == "CP_SHEET":
-            sheet = dict(w=num(f[1]), h=num(f[2]), creasewidth=num(f[3]), holediameter=num(f[4]))
+            sheet = dict(w=num(f[1]), h=num(f[2]), creasewidth=num(f[3]), holediameter=num(f[4]),
+                         sheetthickness=num(f[5]) if len(f) > 6 else 0.4,
+                         creasethickness=num(f[6]) if len(f) > 6 else 0.2)
         elif f[0] == "CP_CREASE":
             creases.append(((num(f[1]), num(f[2])), (num(f[3]), num(f[4])), int(f[5])))
         elif f[0] == "CP_CUT":

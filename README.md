@@ -206,6 +206,7 @@ python3 tools/fold3d.py patterns/miura-ori/miuraori.scad --fold 0.5 --png 3d.png
 python3 tools/make_guides.py [folder]         # rebuild the PDF guides and previews
 python3 tools/make_modular_guides.py [folder] # the modular units' guides, previews and STLs
 python3 tools/make_plates.py [folder]         # print plates of units for a 110 mm bed
+python3 tools/foldsim.py --all                # fold every pattern: video and stress map
 ```
 
 OpenSCAD runs with `verify=true` and echoes the exact creases it cuts. The
@@ -231,7 +232,24 @@ tools rebuild the crease graph from that and check the following.
    self-intersections. A small software renderer draws the views in the
    guides.
 
-5. **Modular units: the folding sequence** (`foldseq.py`): each unit's
+5. **Folding it in PETG** (`foldsim.py`): the printed sheet as an elastic
+   body, with the file's own thicknesses. The panels are 0.4 mm plates that
+   resist stretching and bending at PETG's stiffness, the creases are hinges,
+   and layers touch but can't pass through each other. The fold progress is
+   raised step by step from flat, and at each step the sheet takes its shape
+   of least elastic energy, like a slow fold by hand. The tool measures the
+   strain at the surface of every panel (bending and stretch) and compares it
+   with PETG's elastic limit of about 2.5 %. Above that limit a panel keeps
+   a kink. The tool writes a video of the fold (`<name>-fold.mp4`, coloured
+   by strain, with the hot spots mapped on the flat sheet) and a summary
+   picture (`<name>-stress.png`: the hardest moment, the most bending and
+   stretch each spot gets, and the curves). If the sheet runs into itself or
+   its creases lock, the fold stops there (it jams). A second fold, with
+   contact switched off, tells whether the creases would allow the motion at
+   all. The solver is compiled (`foldcore.cpp`, built on first use; it needs
+   g++ and SuiteSparse, plus ffmpeg for the videos).
+
+6. **Modular units: the folding sequence** (`foldseq.py`): each unit's
    folding steps are simulated layer by layer, flap folds and tucks
    included. The tool checks that no paper tears and that wherever layers
    overlap they are ordered without a cycle (a cycle between layers that
@@ -281,3 +299,53 @@ tools rebuild the crease graph from that and check the following.
     only while `apexangle + apexangle2 / 2` is at least 90° (60° when both
     angles are equal). The file refuses smaller angles. This rules out the
     small stellated dodecahedron (36°).
+
+### Folding them in PETG
+
+`python3 tools/foldsim.py --all` folds every pattern in PETG, at the
+default sizes (0.4 mm panels, 0.2 mm creases), as one smooth motion from
+flat. A peak strain above about 2.5 % means a panel takes a kink. Strains
+under 1 % are noise from the model, not from the pattern. The "without
+contact" column is the panel strain if the layers could pass through each
+other: it says whether the creases allow the motion at all.
+
+| Pattern | Smooth fold from flat | Peak panel strain | Without contact | |
+|:--|:--|--:|:--|:--|
+| Miura-ori | folds in one motion, panels flat | 0.3 % |  | [video](patterns/miura-ori/miuraori-fold.mp4) · [stress map](patterns/miura-ori/miuraori-stress.png) |
+| Herringbone | folds in one motion, panels flat | 0.1 % |  | [video](patterns/herringbone/herringbone-fold.mp4) · [stress map](patterns/herringbone/herringbone-stress.png) |
+| Arc Miura-ori | folds in one motion, panels flat | 0.5 % |  | [video](patterns/arc-miura/arcmiura-fold.mp4) · [stress map](patterns/arc-miura/arcmiura-stress.png) |
+| Zigzag Miura-ori | folds in one motion, panels flat | 0.4 % |  | [video](patterns/zigzag-miura/zigzagmiura-fold.mp4) · [stress map](patterns/zigzag-miura/zigzagmiura-stress.png) |
+| Waterbomb | jams at 17 %: rolls into a tube that closes on itself | 0.1 % | the creases allow a fold with flat panels | [video](patterns/waterbomb/waterbomb-fold.mp4) · [stress map](patterns/waterbomb/waterbomb-stress.png) |
+| Yoshimura | jams at 22 %: rolls up and closes on itself | 1.5 % | the creases allow a fold with flat panels | [video](patterns/yoshimura/yoshimura-fold.mp4) · [stress map](patterns/yoshimura/yoshimura-stress.png) |
+| Radial Miura-ori | jams at 90 % | 7.7 % | 15 % | [video](patterns/radial-miura/radialmiura-fold.mp4) · [stress map](patterns/radial-miura/radialmiura-stress.png) |
+| Hypar | jams at 61 % | 15 % | over 50 % | [video](patterns/hypar/hypar-fold.mp4) · [stress map](patterns/hypar/hypar-stress.png) |
+| Kresling tube | jams at 21 % | 10 % | over 50 % | [video](patterns/kresling/kresling-fold.mp4) · [stress map](patterns/kresling/kresling-stress.png) |
+| Triangle twist | jams at 61 % | 6 % | 3.3 % | [video](patterns/triangle-twist/triangletwist-fold.mp4) · [stress map](patterns/triangle-twist/triangletwist-stress.png) |
+| Square twists | jams at 29 % | 16 % | 48 % | [video](patterns/square-twist-tessellation/squaretwisttessellation-fold.mp4) · [stress map](patterns/square-twist-tessellation/squaretwisttessellation-stress.png) |
+| Triangle twists | jams at 12 % | 11 % | over 50 % | [video](patterns/triangle-twist-tessellation/triangletwisttessellation-fold.mp4) · [stress map](patterns/triangle-twist-tessellation/triangletwisttessellation-stress.png) |
+| Hexagon twists | jams at 34 % | 11 % | 15 % | [video](patterns/hex-twist-tessellation/hextwisttessellation-fold.mp4) · [stress map](patterns/hex-twist-tessellation/hextwisttessellation-stress.png) |
+| Square flagstones | jams at 29 % | 16 % | over 50 % | [video](patterns/flagstone-square/flagstonesquare-fold.mp4) · [stress map](patterns/flagstone-square/flagstonesquare-stress.png) |
+| Hexagon flagstones | jams at 19 % | 16 % | jams too | [video](patterns/flagstone-hexagon/flagstonehexagon-fold.mp4) · [stress map](patterns/flagstone-hexagon/flagstonehexagon-stress.png) |
+| Octagon flagstones | jams at 65 % | 17 % | 16 % | [video](patterns/flagstone-octagon/flagstoneoctagon-fold.mp4) · [stress map](patterns/flagstone-octagon/flagstoneoctagon-stress.png) |
+| Dodecagon flagstones | jams at 90 % | 12 % | 12 % | [video](patterns/flagstone-dodecagon/flagstonedodecagon-fold.mp4) · [stress map](patterns/flagstone-dodecagon/flagstonedodecagon-stress.png) |
+
+* **The Miura family folds cleanly.** The panels stay flat (the four at the
+  top of the table). These are the patterns that fold well in print.
+* **Every twist and flagstone pattern needs its panels to bend** well past
+  PETG's elastic limit, 10 to 17 % at the hot spots (the corners round each
+  twist, dark on the maps), before the sheet jams against itself. Folded all
+  at once, the sheet domes up. Collapsed by hand one twist at a time, the
+  layers slide where the model jams them, but the panels still have to kink
+  where the maps are dark. Expect permanent marks there and stiff, snapping
+  folds. This doesn't contradict the flat-folding checks above: the folded
+  state exists, but getting there isn't a rigid motion.
+* **The waterbomb and Yoshimura creases are fine.** Folded all at once, the
+  sheet rolls into a tube and closes on itself. Fold them a row at a time,
+  pressing each one flat.
+* **The hypar, the Kresling tube and the radial Miura** need panel
+  bending, as expected for these 3D forms. The Kresling's collapse is a snap
+  through bent panels.
+* **Limits of the model.** The hinges are ideal lines; a real 0.5 mm crease
+  strip gives a little, so the real strains are somewhat lower. A bend that
+  concentrates in one spot reads higher on a finer mesh. The motion found is
+  one way to fold, not every way.
