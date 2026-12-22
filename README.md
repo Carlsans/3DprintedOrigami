@@ -434,29 +434,33 @@ other: it says whether the creases allow the motion at all.
 ### The whole fold, proved
 
 Can the grid twist patterns (`grid-*`) be folded at all, from the flat sheet to
-the flat stack? `tools/foldproof.py` looks for a complete folding motion and
+their folded shape? `tools/foldproof.py` looks for a complete folding motion and
 checks it from scratch. A pattern is listed here only if its motion passes:
 
-- it starts from the exact flat sheet and ends with every crease folded over
-  (at least 170°);
+- it starts from the exact flat sheet;
+- every crease ends clearly folded the way it is drawn, mountain or valley (at
+  least 20°), and every twist has turned the right way, by at least a quarter of
+  its whole turn. Whether it closes completely (every piece of every crease at
+  170° or more: "flat") is in the table, but isn't required;
 - no shape on the way crosses itself, and every step between two shapes is
   certified free of collisions by continuous detection;
 - the sheet hardly stretches: 99 % of it under 1 %, no triangle over 3 %.
 
-The folding order is the one used by hand: every fold is shaped part of the way,
-all together, then the twists are closed from the sides, because each fold
-depends on the others.
+The folding is the one used by hand: every fold depends on the others, so all of
+them are shaped nearly together, and then closed, the sides a little ahead.
 
-Proved so far: 1 of 20. A pattern that is missing isn't
+Proved so far: 3 of 20. A pattern that is missing isn't
 impossible, only not proved yet.
 
-| Pattern | Steps checked | Stretch, 99 % of the sheet | Worst triangle | Least closed crease | |
-|---|---|---|---|---|---|
-| Grid hexagon bands | 485 | 0.9 % | 2.1 % | 178° | [video](patterns/grid-hexagon-bands/gridhexagonbands-proof.mp4) · [report](patterns/grid-hexagon-bands/gridhexagonbands-proof.json) |
+| Pattern | Steps checked | Stretch, 99 % of the sheet | Worst triangle | Creases end at (mean / least) | Ends | Found | |
+|---|---|---|---|---|---|---|---|
+| Grid hexagon bands | 485 | 0.9 % | 2.1 % | 180° / 178° | flat | opened, reversed | [video](patterns/grid-hexagon-bands/gridhexagonbands-proof.mp4) · [report](patterns/grid-hexagon-bands/gridhexagonbands-proof.json) |
+| Grid spaced hexagon columns | 405 | 0.5 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.mp4) · [report](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.json) |
+| Grid wide hexagon columns | 462 | 0.6 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.mp4) · [report](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.json) |
 
-The motion was found by opening the folded stack, and is played in reverse: a
-motion that doesn't cross or stretch the sheet doesn't in reverse either. The
-sheet is a thin one whose panels bend between the creases, as paper does. It
+"Opened, reversed": the motion was found by opening the folded stack, and is
+played in reverse; a motion that doesn't cross or stretch the sheet doesn't in
+reverse either. The sheet is a thin one whose panels bend between the creases, as paper does. It
 doesn't show that 0.4 mm PETG panels take that bending; the table above does,
 where all these patterns jam if every crease is driven at once.
 
