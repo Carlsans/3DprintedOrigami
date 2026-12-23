@@ -214,6 +214,46 @@ VARIATIONS = {
         ("small", ["grid=6", "shift=[0.0979,0.615]"]),
         ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.1693,0.8293]"]),
     ]),
+    "patterns/grid-hexagon-dots/gridhexagondots.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.7185,0.3805]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.5185,0.1305]"]),
+    ]),
+    "patterns/grid-hexagon-rosettes/gridhexagonrosettes.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.1185,0.8305]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.9685,0.1305]"]),
+    ]),
+    "patterns/grid-hexagon-islands/gridhexagonislands.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.0685,0.8305]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.6685,0.2305]"]),
+    ]),
+    "patterns/grid-hexagon-ripples/gridhexagonripples.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.2185,0.0805]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.1185,0.6305]"]),
+    ]),
+    "patterns/grid-hexagon-slats/gridhexagonslats.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.2685,0.6805]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.8185,0.4305]"]),
+    ]),
+    "patterns/grid-hexagon-pairs/gridhexagonpairs.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.5685,0.5305]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.2185,0.6805]"]),
+    ]),
+    "patterns/grid-hexagon-rows-double/gridhexagonrowsdouble.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.1185,0.7305]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.9185,0.7805]"]),
+    ]),
+    "patterns/grid-hexagon-rows-wide/gridhexagonrowswide.scad": ("flat", [
+        ("default", []),
+        ("small", ["grid=6", "shift=[0.2685,0.9305]"]),
+        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.9185,0.9305]"]),
+    ]),
     "patterns/flagstone-square/flagstonesquare.scad": ("flat", [
         ("default", []),
         ("big-flagstones", ["rotation=20", "shrink=0.7"]),

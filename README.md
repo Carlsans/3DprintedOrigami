@@ -38,7 +38,9 @@ The print doesn't show which way each groove folds, so fold from the guide.
 | [![](patterns/grid-hexagon-rows-spaced/preview.png)](patterns/grid-hexagon-rows-spaced)<br>**[Grid spaced hexagon rows](patterns/grid-hexagon-rows-spaced)**<br>spaced rows | [![](patterns/grid-hexagon-rows-offset/preview.png)](patterns/grid-hexagon-rows-offset)<br>**[Grid offset hexagon rows](patterns/grid-hexagon-rows-offset)**<br>offset rows | [![](patterns/grid-hexagon-scatter/preview.png)](patterns/grid-hexagon-scatter)<br>**[Grid scattered hexagons](patterns/grid-hexagon-scatter)**<br>lone hexagons |
 | [![](patterns/grid-hexagon-columns-wide/preview.png)](patterns/grid-hexagon-columns-wide)<br>**[Grid wide hexagon columns](patterns/grid-hexagon-columns-wide)**<br>wide columns | [![](patterns/grid-hexagon-chains/preview.png)](patterns/grid-hexagon-chains)<br>**[Grid hexagon chains](patterns/grid-hexagon-chains)**<br>joined chains | [![](patterns/grid-hexagon-bands/preview.png)](patterns/grid-hexagon-bands)<br>**[Grid hexagon bands](patterns/grid-hexagon-bands)**<br>broad bands |
 | [![](patterns/grid-hexagon-sparse/preview.png)](patterns/grid-hexagon-sparse)<br>**[Grid sparse hexagons](patterns/grid-hexagon-sparse)**<br>hexagons far apart | [![](patterns/grid-hexagon-weave/preview.png)](patterns/grid-hexagon-weave)<br>**[Grid hexagon weave](patterns/grid-hexagon-weave)**<br>woven with triangle pairs | [![](patterns/grid-hexagon-clusters/preview.png)](patterns/grid-hexagon-clusters)<br>**[Grid hexagon clusters](patterns/grid-hexagon-clusters)**<br>clusters of three |
-| [![](patterns/grid-hexagon-braid/preview.png)](patterns/grid-hexagon-braid)<br>**[Grid hexagon braid](patterns/grid-hexagon-braid)**<br>braided chains |  |  |
+| [![](patterns/grid-hexagon-braid/preview.png)](patterns/grid-hexagon-braid)<br>**[Grid hexagon braid](patterns/grid-hexagon-braid)**<br>braided chains | [![](patterns/grid-hexagon-dots/preview.png)](patterns/grid-hexagon-dots)<br>**[Grid hexagon dots](patterns/grid-hexagon-dots)**<br>evenly spread | [![](patterns/grid-hexagon-rosettes/preview.png)](patterns/grid-hexagon-rosettes)<br>**[Grid hexagon rosettes](patterns/grid-hexagon-rosettes)**<br>ringed by triangles |
+| [![](patterns/grid-hexagon-islands/preview.png)](patterns/grid-hexagon-islands)<br>**[Grid hexagon islands](patterns/grid-hexagon-islands)**<br>lone, with open panels | [![](patterns/grid-hexagon-ripples/preview.png)](patterns/grid-hexagon-ripples)<br>**[Grid hexagon ripples](patterns/grid-hexagon-ripples)**<br>a fine, even texture | [![](patterns/grid-hexagon-slats/preview.png)](patterns/grid-hexagon-slats)<br>**[Grid hexagon slats](patterns/grid-hexagon-slats)**<br>slanted narrow panels |
+| [![](patterns/grid-hexagon-pairs/preview.png)](patterns/grid-hexagon-pairs)<br>**[Grid hexagon pairs](patterns/grid-hexagon-pairs)**<br>hexagons two by two | [![](patterns/grid-hexagon-rows-double/preview.png)](patterns/grid-hexagon-rows-double)<br>**[Grid double hexagon rows](patterns/grid-hexagon-rows-double)**<br>rows two by two | [![](patterns/grid-hexagon-rows-wide/preview.png)](patterns/grid-hexagon-rows-wide)<br>**[Grid wide hexagon rows](patterns/grid-hexagon-rows-wide)**<br>rows far apart |
 
 (3D) marks patterns that make a 3D shape: their layers can't all be pressed
 flat. The Resch triangles go further: their creases stop part-way (a crease
@@ -384,6 +386,14 @@ other: it says whether the creases allow the motion at all.
 | Grid hexagon weave | jams at 39 % | 25 % | 42 % | [video](patterns/grid-hexagon-weave/gridhexagonweave-fold.mp4) · [stress map](patterns/grid-hexagon-weave/gridhexagonweave-stress.png) |
 | Grid hexagon clusters | jams at 29 % | 18 % | 33 % | [video](patterns/grid-hexagon-clusters/gridhexagonclusters-fold.mp4) · [stress map](patterns/grid-hexagon-clusters/gridhexagonclusters-stress.png) |
 | Grid hexagon braid | jams at 29 % | 27 % | jams too | [video](patterns/grid-hexagon-braid/gridhexagonbraid-fold.mp4) · [stress map](patterns/grid-hexagon-braid/gridhexagonbraid-stress.png) |
+| Grid hexagon dots | jams at 51 % | 23 % | 23 % | [video](patterns/grid-hexagon-dots/gridhexagondots-fold.mp4) · [stress map](patterns/grid-hexagon-dots/gridhexagondots-stress.png) |
+| Grid hexagon rosettes | jams at 56 % | 30 % | 30 % | [video](patterns/grid-hexagon-rosettes/gridhexagonrosettes-fold.mp4) · [stress map](patterns/grid-hexagon-rosettes/gridhexagonrosettes-stress.png) |
+| Grid hexagon islands | jams at 63 % | 22 % | 22 % | [video](patterns/grid-hexagon-islands/gridhexagonislands-fold.mp4) · [stress map](patterns/grid-hexagon-islands/gridhexagonislands-stress.png) |
+| Grid hexagon ripples | jams at 46 % | 19 % | 24 % | [video](patterns/grid-hexagon-ripples/gridhexagonripples-fold.mp4) · [stress map](patterns/grid-hexagon-ripples/gridhexagonripples-stress.png) |
+| Grid hexagon slats | jams at 63 % | 31 % | jams too | [video](patterns/grid-hexagon-slats/gridhexagonslats-fold.mp4) · [stress map](patterns/grid-hexagon-slats/gridhexagonslats-stress.png) |
+| Grid hexagon pairs | jams at 56 % | 22 % | 23 % | [video](patterns/grid-hexagon-pairs/gridhexagonpairs-fold.mp4) · [stress map](patterns/grid-hexagon-pairs/gridhexagonpairs-stress.png) |
+| Grid double hexagon rows | jams at 58 % | 24 % | 24 % | [video](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-fold.mp4) · [stress map](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-stress.png) |
+| Grid wide hexagon rows | jams at 61 % | 20 % | 20 % | [video](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-fold.mp4) · [stress map](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-stress.png) |
 
 * **The Miura family, the five rigid tessellations and the Resch triangles
   fold cleanly.** The panels stay flat (the ten at the top of the table).
@@ -463,10 +473,11 @@ arrangements with three mountain and three valley sides fold all the way. No
 simple rule was found that tells which ones, so `tools/foldcell.py --arrange`
 folds one repeat briefly with each candidate, and goes on from the ones that
 get furthest. These patterns were given an arrangement found that way: Grid hexagon braid, Grid hexagon chains, Grid hexagon clusters, Grid hexagon columns, Grid hexagon diagonals, Grid hexagon rows, Grid offset hexagon rows, Grid spaced hexagon rows, Grid scattered hexagons, Grid sparse hexagons, Grid hexagon stairs, Grid hexagon weave, Grid hexagon zigzag, Grid snub hexagonal twists, Grid triangle and hexagon twists.
-The grooves are all on one side of the print, so the STL files are the same as
-before; only the guides changed.
+Their grooves are all on one side of the print, so those STL files are the same
+as before; only the guides changed. Eight patterns were made this way from the
+start: Grid hexagon dots, Grid hexagon islands, Grid hexagon pairs, Grid hexagon ripples, Grid hexagon rosettes, Grid double hexagon rows, Grid wide hexagon rows, Grid hexagon slats.
 
-All 20 are proved.
+All 28 are proved.
 
 | Pattern | Steps checked | Stretch, 99 % of the sheet | Worst triangle | Creases end at (mean / least) | Ends | Found | |
 |---|---|---|---|---|---|---|---|
@@ -478,10 +489,18 @@ All 20 are proved.
 | Grid spaced hexagon columns | 405 | 0.5 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.mp4) · [report](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.json) |
 | Grid wide hexagon columns | 462 | 0.6 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.mp4) · [report](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.json) |
 | Grid hexagon diagonals | 112 | 0.6 % | 1.1 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-diagonals/gridhexagondiagonals-proof.mp4) · [report](patterns/grid-hexagon-diagonals/gridhexagondiagonals-proof.json) |
+| Grid hexagon dots | 93 | 0.6 % | 0.7 % | 179° / 176° | flat | one repeat, forwards | [video](patterns/grid-hexagon-dots/gridhexagondots-proof.mp4) · [report](patterns/grid-hexagon-dots/gridhexagondots-proof.json) |
+| Grid hexagon islands | 90 | 0.5 % | 0.9 % | 179° / 175° | flat | one repeat, forwards | [video](patterns/grid-hexagon-islands/gridhexagonislands-proof.mp4) · [report](patterns/grid-hexagon-islands/gridhexagonislands-proof.json) |
+| Grid hexagon pairs | 117 | 0.4 % | 1.0 % | 178° / 174° | flat | one repeat, forwards | [video](patterns/grid-hexagon-pairs/gridhexagonpairs-proof.mp4) · [report](patterns/grid-hexagon-pairs/gridhexagonpairs-proof.json) |
+| Grid hexagon ripples | 115 | 0.7 % | 1.3 % | 179° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-ripples/gridhexagonripples-proof.mp4) · [report](patterns/grid-hexagon-ripples/gridhexagonripples-proof.json) |
+| Grid hexagon rosettes | 102 | 0.6 % | 1.2 % | 179° / 176° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rosettes/gridhexagonrosettes-proof.mp4) · [report](patterns/grid-hexagon-rosettes/gridhexagonrosettes-proof.json) |
 | Grid hexagon rows | 99 | 0.5 % | 0.6 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rows/gridhexagonrows-proof.mp4) · [report](patterns/grid-hexagon-rows/gridhexagonrows-proof.json) |
+| Grid double hexagon rows | 113 | 0.6 % | 0.9 % | 179° / 173° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-proof.mp4) · [report](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-proof.json) |
 | Grid offset hexagon rows | 111 | 0.8 % | 2.3 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-proof.mp4) · [report](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-proof.json) |
 | Grid spaced hexagon rows | 77 | 0.7 % | 1.7 % | 159° / 107° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-proof.mp4) · [report](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-proof.json) |
+| Grid wide hexagon rows | 105 | 0.4 % | 0.7 % | 179° / 173° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-proof.mp4) · [report](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-proof.json) |
 | Grid scattered hexagons | 103 | 0.7 % | 1.8 % | 179° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-scatter/gridhexagonscatter-proof.mp4) · [report](patterns/grid-hexagon-scatter/gridhexagonscatter-proof.json) |
+| Grid hexagon slats | 113 | 1.0 % | 1.5 % | 179° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-slats/gridhexagonslats-proof.mp4) · [report](patterns/grid-hexagon-slats/gridhexagonslats-proof.json) |
 | Grid sparse hexagons | 60 | 0.8 % | 2.1 % | 147° / 96° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-sparse/gridhexagonsparse-proof.mp4) · [report](patterns/grid-hexagon-sparse/gridhexagonsparse-proof.json) |
 | Grid hexagon stairs | 94 | 0.8 % | 1.9 % | 151° / 110° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-stairs/gridhexagonstairs-proof.mp4) · [report](patterns/grid-hexagon-stairs/gridhexagonstairs-proof.json) |
 | Grid hexagon twists | 375 | 0.8 % | 2.0 % | 179° / 178° | flat | opened, reversed | [video](patterns/grid-hexagon-twists/gridhexagontwists-proof.mp4) · [report](patterns/grid-hexagon-twists/gridhexagontwists-proof.json) |
@@ -592,7 +611,7 @@ square twist), [Evans et al. (2015)](https://doi.org/10.1098/rsos.150067)
 
 ## Twist tessellations on a triangle grid
 
-The twenty `grid-` patterns are folded the way Sara Adams teaches in her
+The twenty-eight `grid-` patterns are folded the way Sara Adams teaches in her
 "Origami Tessellation Basics" videos ([happyfolding.com](https://www.happyfolding.com)):
 pre-crease a triangle grid, then fold pleats and twists along it. The
 building blocks are the two twists of her hexagon twist and triangle twist
@@ -618,7 +637,8 @@ neighbours, since a hexagon is the six triangles round its centre. Every
 such periodic set with at most 9 lattice points per repeat gives 23
 different tilings. They range from all triangles (3⁶) and all hexagons
 (6³) through the uniform 3.6.3.6 and snub hexagonal (3⁴.6) tilings to
-tilings with three or four kinds of vertex.
+tilings with three or four kinds of vertex. With 10 to 13 points there are 65
+more.
 
 **Where the twists go.** The twists keep their sizes. Each one's centre
 and corners must land on grid points, and both lines of each pleat must run
@@ -655,8 +675,16 @@ the assignment that folds the most twists alike.
 | [Grid hexagon weave](patterns/grid-hexagon-weave) | 3.3.6.6, 3⁴.6, 3.6.3.6 | 2 hexagons, 6 triangles | 1, 2, 3, 4, 5 |
 | [Grid hexagon clusters](patterns/grid-hexagon-clusters) | 6³, 3.3.6.6, 3⁴.6, 3⁶ | 2 hexagons, 6 triangles | 1, 2, 3, 4 |
 | [Grid hexagon braid](patterns/grid-hexagon-braid) | 3.3.6.6, 3⁴.6, 3.6.3.6 | 2 hexagons, 6 triangles | 1, 2, 3, 4 |
+| [Grid hexagon dots](patterns/grid-hexagon-dots) | 3⁴.6, 3⁶ | 1 hexagon, 12 triangles | 1, 2, 3 |
+| [Grid hexagon rosettes](patterns/grid-hexagon-rosettes) | 3⁴.6, 3⁶ | 1 hexagon, 14 triangles | 1, 2, 3 |
+| [Grid hexagon islands](patterns/grid-hexagon-islands) | 3⁴.6, 3⁶ | 1 hexagon, 18 triangles | 1, 2, 3, 4 |
+| [Grid hexagon ripples](patterns/grid-hexagon-ripples) | 3⁴.6, 3⁶ | 1 hexagon, 20 triangles | 1, 2 |
+| [Grid hexagon slats](patterns/grid-hexagon-slats) | 3.3.6.6, 3⁴.6, 3⁶ | 1 hexagon, 20 triangles | 1, 2, 3, 4 |
+| [Grid hexagon pairs](patterns/grid-hexagon-pairs) | 3⁴.6, 3.3.6.6, 3⁶ | 2 hexagons, 14 triangles | 1, 2, 3, 4 |
+| [Grid double hexagon rows](patterns/grid-hexagon-rows-double) | 3.3.6.6, 3.6.3.6, 3⁴.6, 3⁶ | 2 hexagons, 12 triangles | 1, 2, 3, 4 |
+| [Grid wide hexagon rows](patterns/grid-hexagon-rows-wide) | 3⁴.6, 3⁶, 3.6.3.6 | 1 hexagon, 18 triangles | 1, 2, 3 |
 
-All twenty fold flat and their layers stack (`check_all.py`, at three sizes
+All twenty-eight fold flat and their layers stack (`check_all.py`, at three sizes
 each: the default, `grid = 6` and a 200 mm sheet). What the search found:
 
 * **Hexagon and triangle twists must turn the same way.** `--chi` sets how
@@ -667,9 +695,14 @@ each: the default, `grid = 6` and a 200 mm sheet). What the search found:
 * **One tiling has no solution.** Two hexagons and six triangles per repeat
   (vertices 3.3.6.6 and 3⁶, periods (3,0) and (0,3)) gives inconsistent
   equations for every turn of the twists, even with pleats up to 8 grid
-  units. The other 22 tilings each give at least one pattern. Twenty are
-  here. The two left out have the largest repeats, each with one hexagon
-  among twelve triangles, like `grid-hexagon-sparse`.
+  units. The other 22 tilings each give at least one pattern: twenty were made
+  first, and `grid-hexagon-dots` is one of the two left.
+* **Larger repeats were tried by folding them.** The last eight patterns come
+  from 68 tilings with 9 to 13 points per repeat. Six have no pleat lengths that
+  work. For the rest, `foldcell.py` looked for mountains and valleys that fold:
+  52 passed the whole-sheet proof above, 2 failed, and 8 ran out of time and
+  stay open. These eight are the ones, among those that look different, that
+  get furthest or bend least in the PETG simulation (they still jam).
 * **Hexagon twists alone can't be plain twists.** In a single hexagon
   twist all six sides of the hexagon fold the same way. With hexagon twists
   only (6³), the search finds no assignment that keeps that: next-door
