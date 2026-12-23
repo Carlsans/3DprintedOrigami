@@ -1246,6 +1246,26 @@ def passed(v):
 PAPER, NOW, DONE = np.array([0.97, 0.95, 0.90]), np.array([1.0, 0.62, 0.20]), np.array([0.62, 0.80, 0.93])
 
 
+def level(sh, K):
+    """The shapes turned as a whole so that the sheet lies level throughout: a
+    sheet folded without anything holding it tips over slowly, and the camera
+    would end up looking at its edge. (For the picture only.)"""
+    N = np.zeros((len(K), 3))
+    n = np.array([0.0, 0.0, 1.0])
+    for k, X in enumerate(K):
+        m = np.linalg.eigh(np.cov((X - X.mean(0)).T))[1][:, 0]      # across the thinnest direction
+        n = N[k] = m if m @ n > 0 else -m
+    w = np.exp(-0.5 * (np.arange(-6, 7) / 2.5) ** 2)
+    N = np.column_stack([np.convolve(np.pad(N[:, j], 6, mode="edge"), w, mode="valid") for j in range(3)])
+    out = []
+    for X, n in zip(K, N / np.linalg.norm(N, axis=1)[:, None]):
+        c = X.mean(0)
+        a = np.cross(n, (0, 0, 1.0))
+        G = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]])
+        out.append((X - c) @ (np.eye(3) + G + G @ G / max(1 + n[2], 1e-9)).T + c)
+    return np.array(out)
+
+
 def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720), forward=False):
     import subprocess
     import matplotlib
@@ -1255,6 +1275,7 @@ def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720), forwa
     import render3d
     if not passed(v):
         raise SystemExit("not a proof, no video: " + "; ".join(failures(v)))
+    K = level(sh, K)
     vown, own = owners(sh, C)
     cr = sh.s.crease
     L = sh.s.hlen[cr]

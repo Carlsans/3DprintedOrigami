@@ -297,14 +297,15 @@ def strain(el, X):
     return max(st[o][np.searchsorted(w, 0.99 * w[-1])] / fp.LIMITS["stretch_99"], st.max() / fp.LIMITS["stretch_max"])
 
 
-def drive(bl, X, way, membrane=1000.0, panel=0.02, steps=80, most=0.9, even=3.0, stall=30, limit=300.0, watch=None, log=None):
+def drive(bl, X, way, membrane=1000.0, panel=0.02, steps=80, most=0.9, even=3.0, stall=30, limit=300.0, wait=1.0, watch=None, log=None):
     """The cell folded (way 1, from the flat sheet) or opened (way -1, from a
     folded shape) along the recipe, the creases pushed as hard as the paper
     bears it: harder while nothing moves, less when strain() passes most.
     Creases that lag behind the others get up to 1 + even times the push.
     Returns every shape passed, the angle of every crease hinge at each (+: the
-    way it is drawn), and whether it got to the end."""
-    delay, _ = bl.cell.recipe()
+    way it is drawn), and whether it got to the end. wait: how much of the
+    recipe's waiting is kept (0: all creases together)."""
+    delay = wait * bl.cell.recipe()[0]
     cr, full = bl.s.crease, bl.s.full
     delay = np.where(cr, delay[bl.line], 0.0)
     el = fp.Elastic(bl, membrane)
@@ -673,7 +674,23 @@ def doubled(cell, along):
     return out
 
 
-def trial(cell, scale, mv, limit=35.0):
+WAITS = (1.0, 0.5, 0.2, 0.0)        # how much of the recipe's waiting to keep: too much of it stops some folds that close easily without
+
+
+def best_wait(cell, scale, mv, waits=WAITS, limit=35.0):
+    """(how much waiting, its trial): the first that folds the cell shut, or
+    else the one that folds it furthest."""
+    best = None
+    for w in waits:
+        t = trial(cell, scale, mv, limit, w)
+        if best is None or t[3] or t[0] > best[1][0]:
+            best = w, t
+        if t[3]:
+            break
+    return best
+
+
+def trial(cell, scale, mv, limit=35.0, wait=1.0):
     """A short coarse fold of the cell with these mountains and valleys:
     (score, least crease angle, hardest strain, does it fold shut, the creases
     that went the wrong way). The score is the angle every crease reached within
@@ -691,7 +708,7 @@ def trial(cell, scale, mv, limit=35.0):
             np.minimum.at(worst, line, a)
             given_up.append((float(np.minimum(worst, 0).sum()), [int(e) for e in np.flatnonzero(worst < min(-1.0, 0.3 * least))] or [int(worst.argmin())]))
         return bool(given_up)
-    K, m, end = drive(b, np.column_stack([b.V, np.zeros(b.n)]), 1, membrane=100.0, panel=0.05, most=2.0, limit=limit, watch=watch)
+    K, m, end = drive(b, np.column_stack([b.V, np.zeros(b.n)]), 1, membrane=100.0, panel=0.05, most=2.0, limit=limit, wait=wait, watch=watch)
     if given_up:
         bad, wrong = given_up[0]
         return (best[0] if best[0] > 3 else 0.0) + 0.1 * bad - 0.5 * len(wrong), best[0], 9.0, False, wrong
@@ -703,7 +720,7 @@ def _trial(job):
     cell, scale, mv, name, slot = job
     fp.live.name = f"{name}_try{slot}"
     try:
-        return trial(cell, scale, mv)
+        return best_wait(cell, scale, mv, WAITS[1:])[1]
     except Exception as e:                                # a cell the solver gives up on isn't a candidate
         return -99.0, 0.0, 9.0, False, []
 
@@ -774,12 +791,13 @@ def cell_path(cell, scale, seconds=300.0, routes=((100.0, 2.5), (10.0, 20.0)), l
     with a fine sheet that hardly stretches. (Block, shapes, least and mean
     crease angle, how far over the limits the hardest spot stayed)"""
     t0, best = time.time(), None
+    wait = best_wait(cell, scale, [c[4] for c in cell["creases"]])[0]
     b1, b2 = Block(Cell(cell, scale, 1)), Block(Cell(cell, scale, 2))
     flat = np.column_stack([b1.V, np.zeros(b1.n)])
     for membrane, most in routes:
-        K, m, end = drive(b1, flat, 1, membrane=membrane, panel=0.05, most=most, limit=seconds / 5)
+        K, m, end = drive(b1, flat, 1, membrane=membrane, panel=0.05, most=most, limit=seconds / 5, wait=wait)
         i = len(K) if end else int(m[:, 0].argmax()) + 1
-        log(f"  route, sheet {membrane:g}: {i} shapes, creases {m[i - 1, 0]:.0f} at least, strain {m[:i, 1].max():.2f}, {time.time() - t0:.0f} s")
+        log(f"  route, sheet {membrane:g}, waiting {wait:g}: {i} shapes, creases {m[i - 1, 0]:.0f} at least, strain {m[:i, 1].max():.2f}, {time.time() - t0:.0f} s")
         if m[i - 1, 0] < fp.LIMITS["end_min"]:
             continue
         K = polish(b2, [b2.finer(b1, X) for X in K[:i]], seconds=seconds, log=None)

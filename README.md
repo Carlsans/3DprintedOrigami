@@ -381,7 +381,7 @@ other: it says whether the creases allow the motion at all.
 | Grid hexagon chains | jams at 22 % | 28 % | over 50 % | [video](patterns/grid-hexagon-chains/gridhexagonchains-fold.mp4) · [stress map](patterns/grid-hexagon-chains/gridhexagonchains-stress.png) |
 | Grid hexagon bands | jams at 24 % | 19 % | 35 % | [video](patterns/grid-hexagon-bands/gridhexagonbands-fold.mp4) · [stress map](patterns/grid-hexagon-bands/gridhexagonbands-stress.png) |
 | Grid sparse hexagons | jams at 19 % | 14 % | over 50 % | [video](patterns/grid-hexagon-sparse/gridhexagonsparse-fold.mp4) · [stress map](patterns/grid-hexagon-sparse/gridhexagonsparse-stress.png) |
-| Grid hexagon weave | jams at 19 % | 14 % | over 50 % | [video](patterns/grid-hexagon-weave/gridhexagonweave-fold.mp4) · [stress map](patterns/grid-hexagon-weave/gridhexagonweave-stress.png) |
+| Grid hexagon weave | jams at 39 % | 25 % | 42 % | [video](patterns/grid-hexagon-weave/gridhexagonweave-fold.mp4) · [stress map](patterns/grid-hexagon-weave/gridhexagonweave-stress.png) |
 | Grid hexagon clusters | jams at 29 % | 18 % | 33 % | [video](patterns/grid-hexagon-clusters/gridhexagonclusters-fold.mp4) · [stress map](patterns/grid-hexagon-clusters/gridhexagonclusters-stress.png) |
 | Grid hexagon braid | jams at 19 % | 18 % | jams too | [video](patterns/grid-hexagon-braid/gridhexagonbraid-fold.mp4) · [stress map](patterns/grid-hexagon-braid/gridhexagonbraid-stress.png) |
 
@@ -461,11 +461,11 @@ twist with six equal sides jams early in these patterns; on the same lines, some
 arrangements with three mountain and three valley sides fold all the way. No
 simple rule was found that tells which ones, so `tools/foldcell.py --arrange`
 folds one repeat briefly with each candidate, and goes on from the ones that
-get furthest. These patterns were given an arrangement found that way: Grid hexagon clusters, Grid hexagon columns, Grid hexagon diagonals, Grid offset hexagon rows, Grid spaced hexagon rows, Grid sparse hexagons, Grid hexagon stairs, Grid hexagon zigzag.
+get furthest. These patterns were given an arrangement found that way: Grid hexagon clusters, Grid hexagon columns, Grid hexagon diagonals, Grid hexagon rows, Grid offset hexagon rows, Grid spaced hexagon rows, Grid sparse hexagons, Grid hexagon stairs, Grid hexagon weave, Grid hexagon zigzag.
 The grooves are all on one side of the print, so the STL files are the same as
 before; only the guides changed.
 
-Proved so far: 13 of 20. A pattern that is missing isn't
+Proved so far: 15 of 20. A pattern that is missing isn't
 impossible, only not proved yet.
 
 | Pattern | Steps checked | Stretch, 99 % of the sheet | Worst triangle | Creases end at (mean / least) | Ends | Found | |
@@ -476,11 +476,13 @@ impossible, only not proved yet.
 | Grid spaced hexagon columns | 405 | 0.5 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.mp4) · [report](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.json) |
 | Grid wide hexagon columns | 462 | 0.6 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.mp4) · [report](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.json) |
 | Grid hexagon diagonals | 112 | 0.6 % | 1.1 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-diagonals/gridhexagondiagonals-proof.mp4) · [report](patterns/grid-hexagon-diagonals/gridhexagondiagonals-proof.json) |
+| Grid hexagon rows | 99 | 0.5 % | 0.6 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rows/gridhexagonrows-proof.mp4) · [report](patterns/grid-hexagon-rows/gridhexagonrows-proof.json) |
 | Grid offset hexagon rows | 111 | 0.8 % | 2.3 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-proof.mp4) · [report](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-proof.json) |
 | Grid spaced hexagon rows | 77 | 0.7 % | 1.7 % | 159° / 107° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-proof.mp4) · [report](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-proof.json) |
 | Grid sparse hexagons | 50 | 0.7 % | 1.4 % | 109° / 39° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-sparse/gridhexagonsparse-proof.mp4) · [report](patterns/grid-hexagon-sparse/gridhexagonsparse-proof.json) |
 | Grid hexagon stairs | 94 | 0.8 % | 1.9 % | 151° / 110° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-stairs/gridhexagonstairs-proof.mp4) · [report](patterns/grid-hexagon-stairs/gridhexagonstairs-proof.json) |
 | Grid hexagon twists | 375 | 0.8 % | 2.0 % | 179° / 178° | flat | opened, reversed | [video](patterns/grid-hexagon-twists/gridhexagontwists-proof.mp4) · [report](patterns/grid-hexagon-twists/gridhexagontwists-proof.json) |
+| Grid hexagon weave | 112 | 0.7 % | 2.0 % | 178° / 174° | flat | one repeat, forwards | [video](patterns/grid-hexagon-weave/gridhexagonweave-proof.mp4) · [report](patterns/grid-hexagon-weave/gridhexagonweave-proof.json) |
 | Grid hexagon zigzag | 83 | 1.0 % | 2.1 % | 136° / 83° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-zigzag/gridhexagonzigzag-proof.mp4) · [report](patterns/grid-hexagon-zigzag/gridhexagonzigzag-proof.json) |
 | Grid triangle twists | 29 | 0.6 % | 0.6 % | 176° / 172° | flat | one repeat, forwards | [video](patterns/grid-triangle-twists/gridtriangletwists-proof.mp4) · [report](patterns/grid-triangle-twists/gridtriangletwists-proof.json) |
 
