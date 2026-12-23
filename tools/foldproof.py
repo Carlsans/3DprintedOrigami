@@ -18,6 +18,9 @@ the flat-folded stack, and film it.
    collisions by continuous detection, stretch within LIMITS at every shape and
    half way between, and all creases folded over at the end.
 
+tools/foldcell.py finds the way for a tessellation of any size from one repeat;
+its sheets are checked by step 4 here.
+
 Only a path that passes gets a video. What it shows: a thin sheet that may bend
 between its creases, as paper does, has a way to fold. What it doesn't: that
 0.4 mm PETG panels take that bending (see tools/foldsim.py for that).
@@ -668,16 +671,17 @@ class Path:
         return X
 
 
-def clear(P, a, b):
+def clear(P, a, b, halvings=3):
     """Is the straight motion from shape a to shape b free of collisions?
     (continuous detection, conservative: a doubt counts as a collision).
-    Backwards it is the same motion, and so are its two halves, but the
-    detector's doubts differ: one certificate that covers it all is enough."""
-    ok = lambda x, y: P.ip.is_step_collision_free(P.mesh, P.F(x), P.F(y)) or P.ip.is_step_collision_free(P.mesh, P.F(y), P.F(x))
-    if ok(a, b):
+    Backwards it is the same motion, and so are its two halves, and theirs, but
+    the detector's doubts differ (it has most of them on a sheet still nearly
+    flat): certificates that together cover it all are enough."""
+    ok = lambda x, y: P.ip.is_step_collision_free(P.mesh, P.F(x), P.F(y))
+    if ok(a, b) or ok(b, a):
         return True
     m = 0.5 * (a + b)
-    return ok(a, m) and ok(m, b)
+    return halvings > 0 and clear(P, a, m, halvings - 1) and clear(P, m, b, halvings - 1)
 
 
 def thin(P, K, when, far=3.0):

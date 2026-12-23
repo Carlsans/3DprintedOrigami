@@ -13,7 +13,8 @@
 // tools/gridtwist.py computed the cell below: the twists' corners in grid
 // units and the creases with their mountains and valleys. tools/check_all.py
 // checks that every vertex folds flat, the whole sheet folds flat, and the
-// layers stack.
+// layers stack. The mountains and valleys are an arrangement found by folding
+// one repeat (tools/foldcell.py): with it the whole fold is proved.
 //
 // grid scales the pattern (the grid unit, mm: the pleats are 0.87 grid wide).
 // shift moves the sheet over it: tools/gridtwist.py --shift picks one that
@@ -39,7 +40,7 @@ verify = false;        // set by tools/verify_creases.py
 grid = 7;             // grid unit (mm)
 shift = [0.5264, 0.4007];   // where the pattern sits under the sheet (fractions of the cell)
 
-// cell: begin (tools/gridtwist.py --chi 60,30 --pick 0 --mv 0 -- 2,0 1,4 0,0 0,2)
+// cell: begin (tools/gridtwist.py --chi 60,30 --pick 0 -- 2,0 1,4 0,0 0,2; mountains and valleys: tools/foldcell.py --arrange)
 cell = [
   [3.500000000000, -4.330127018922], [11.000000000000, 0.000000000000],
   [[0.500000000000, -0.866025403784],
@@ -68,16 +69,16 @@ cell = [
    [13.000000000000, -3.464101615138]],
   [[0, 1, 0, 0, 1], [1, 2, 0, 0, 1], [2, 3, 0, 0, 1], [3, 4, 0, 0, -1],
    [4, 5, 0, 0, -1], [5, 0, 0, 0, -1], [6, 7, 0, 0, 1], [7, 8, 0, 0, 1],
-   [8, 9, 0, 0, 1], [9, 10, 0, 0, 1], [10, 11, 0, 0, 1], [11, 6, 0, 0, 1],
-   [12, 13, 0, 0, -1], [13, 14, 0, 0, -1], [14, 12, 0, 0, -1], [15, 16, 0, 0, -1],
-   [16, 17, 0, 0, -1], [17, 15, 0, 0, -1], [18, 19, 0, 0, -1], [19, 20, 0, 0, -1],
-   [20, 18, 0, 0, -1], [21, 22, 0, 0, 1], [22, 23, 0, 0, 1], [23, 21, 0, 0, 1],
+   [8, 9, 0, 0, 1], [9, 10, 0, 0, -1], [10, 11, 0, 0, -1], [11, 6, 0, 0, -1],
+   [12, 13, 0, 0, -1], [13, 14, 0, 0, 1], [14, 12, 0, 0, -1], [15, 16, 0, 0, -1],
+   [16, 17, 0, 0, 1], [17, 15, 0, 0, 1], [18, 19, 0, 0, -1], [19, 20, 0, 0, 1],
+   [20, 18, 0, 0, -1], [21, 22, 0, 0, -1], [22, 23, 0, 0, 1], [23, 21, 0, 0, 1],
    [0, 12, 0, 0, -1], [1, 14, 0, 0, 1], [1, 16, -1, 0, -1], [2, 15, -1, 0, 1],
    [2, 13, -1, 0, -1], [3, 12, -1, 0, 1], [3, 23, -1, -1, 1], [4, 22, -1, -1, -1],
    [4, 8, 0, -1, 1], [5, 7, 0, -1, -1], [5, 21, 0, -1, 1], [0, 23, 0, -1, -1],
    [6, 18, 0, 0, -1], [7, 20, 0, 0, 1], [8, 19, -1, 0, -1], [9, 18, -1, 0, 1],
-   [9, 17, 0, 0, -1], [10, 16, 0, 0, 1], [10, 14, 1, 0, -1], [11, 13, 1, 0, 1],
-   [11, 15, 1, 0, -1], [6, 17, 1, 0, 1], [19, 22, 0, 0, 1], [20, 21, 0, 0, -1]]
+   [9, 17, 0, 0, 1], [10, 16, 0, 0, -1], [10, 14, 1, 0, 1], [11, 13, 1, 0, -1],
+   [11, 15, 1, 0, 1], [6, 17, 1, 0, -1], [19, 22, 0, 0, -1], [20, 21, 0, 0, 1]]
 ];
 // cell: end
 
