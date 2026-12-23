@@ -369,7 +369,7 @@ other: it says whether the creases allow the motion at all.
 | Grid triangle and hexagon twists | jams at 22 % | 18 % | jams too | [video](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-fold.mp4) · [stress map](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-stress.png) |
 | Grid hexagon columns | jams at 22 % | 12 % | 29 % | [video](patterns/grid-hexagon-columns/gridhexagoncolumns-fold.mp4) · [stress map](patterns/grid-hexagon-columns/gridhexagoncolumns-stress.png) |
 | Grid hexagon stairs | jams at 27 % | 27 % | 32 % | [video](patterns/grid-hexagon-stairs/gridhexagonstairs-fold.mp4) · [stress map](patterns/grid-hexagon-stairs/gridhexagonstairs-stress.png) |
-| Grid hexagon rows | jams at 15 % | 19 % | over 50 % | [video](patterns/grid-hexagon-rows/gridhexagonrows-fold.mp4) · [stress map](patterns/grid-hexagon-rows/gridhexagonrows-stress.png) |
+| Grid hexagon rows | jams at 32 % | 14 % | 22 % | [video](patterns/grid-hexagon-rows/gridhexagonrows-fold.mp4) · [stress map](patterns/grid-hexagon-rows/gridhexagonrows-stress.png) |
 | Grid spaced hexagon columns | jams at 29 % | 23 % | 43 % | [video](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-fold.mp4) · [stress map](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-stress.png) |
 | Grid hexagon diagonals | jams at 36 % | 23 % | 32 % | [video](patterns/grid-hexagon-diagonals/gridhexagondiagonals-fold.mp4) · [stress map](patterns/grid-hexagon-diagonals/gridhexagondiagonals-stress.png) |
 | Grid snub hexagonal twists | jams at 19 % | 17 % | over 50 % | [video](patterns/grid-snub-hexagonal/gridsnubhexagonal-fold.mp4) · [stress map](patterns/grid-snub-hexagonal/gridsnubhexagonal-stress.png) |
@@ -451,7 +451,8 @@ them are shaped nearly together, and then closed, the sides a little ahead.
 
 A tessellation repeats, so one repeat is enough. `tools/foldcell.py` folds a
 single cell with its neighbours as exact copies, following the order the crease
-angles dictate (nothing is random), then cuts the real sheet out of it and puts
+angles suggest (nothing is random; making creases wait too strictly blocks some
+folds, so it also tries with less waiting), then cuts the real sheet out of it and puts
 that sheet through the same checks. A sheet of any size cut from the same cell
 folds too. The base folds were proved first, one by one and joined two by two
 (`tools/foldblocks.py`).
@@ -479,11 +480,11 @@ impossible, only not proved yet.
 | Grid hexagon rows | 99 | 0.5 % | 0.6 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rows/gridhexagonrows-proof.mp4) · [report](patterns/grid-hexagon-rows/gridhexagonrows-proof.json) |
 | Grid offset hexagon rows | 111 | 0.8 % | 2.3 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-proof.mp4) · [report](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-proof.json) |
 | Grid spaced hexagon rows | 77 | 0.7 % | 1.7 % | 159° / 107° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-proof.mp4) · [report](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-proof.json) |
-| Grid sparse hexagons | 50 | 0.7 % | 1.4 % | 109° / 39° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-sparse/gridhexagonsparse-proof.mp4) · [report](patterns/grid-hexagon-sparse/gridhexagonsparse-proof.json) |
+| Grid sparse hexagons | 60 | 0.8 % | 2.1 % | 147° / 96° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-sparse/gridhexagonsparse-proof.mp4) · [report](patterns/grid-hexagon-sparse/gridhexagonsparse-proof.json) |
 | Grid hexagon stairs | 94 | 0.8 % | 1.9 % | 151° / 110° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-stairs/gridhexagonstairs-proof.mp4) · [report](patterns/grid-hexagon-stairs/gridhexagonstairs-proof.json) |
 | Grid hexagon twists | 375 | 0.8 % | 2.0 % | 179° / 178° | flat | opened, reversed | [video](patterns/grid-hexagon-twists/gridhexagontwists-proof.mp4) · [report](patterns/grid-hexagon-twists/gridhexagontwists-proof.json) |
 | Grid hexagon weave | 112 | 0.7 % | 2.0 % | 178° / 174° | flat | one repeat, forwards | [video](patterns/grid-hexagon-weave/gridhexagonweave-proof.mp4) · [report](patterns/grid-hexagon-weave/gridhexagonweave-proof.json) |
-| Grid hexagon zigzag | 83 | 1.0 % | 2.1 % | 136° / 83° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-zigzag/gridhexagonzigzag-proof.mp4) · [report](patterns/grid-hexagon-zigzag/gridhexagonzigzag-proof.json) |
+| Grid hexagon zigzag | 104 | 0.8 % | 1.9 % | 177° / 168° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-zigzag/gridhexagonzigzag-proof.mp4) · [report](patterns/grid-hexagon-zigzag/gridhexagonzigzag-proof.json) |
 | Grid triangle twists | 29 | 0.6 % | 0.6 % | 176° / 172° | flat | one repeat, forwards | [video](patterns/grid-triangle-twists/gridtriangletwists-proof.mp4) · [report](patterns/grid-triangle-twists/gridtriangletwists-proof.json) |
 
 "Opened, reversed": the motion was found by opening the folded stack, and is
