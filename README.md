@@ -96,6 +96,105 @@ python3 tools/levels.py slats --level test           # make its STL file again
 
 ## Modular origami
 
+**Start with the [snap pieces](#snap-pieces).** The Sonobe and pyramid units
+below are paper designs: printed in PETG they are hard to slot together and
+come apart again. The snap pieces were designed to stay together, and
+[tested for it](#does-it-stay-in-place).
+
+### Snap pieces
+
+| | |
+|---|---|
+| [![](modular/snap-tiles/preview.png)](modular/snap-tiles) | **[Snap tiles](modular/snap-tiles)** (`edge` = 50 mm)<br>Triangle, square, pentagon and hexagon. Every side is the same, so any tile fits any other at any angle. |
+| [![](modular/snap-pyramids/preview.png)](modular/snap-pyramids) | **[Snap pyramids](modular/snap-pyramids)** (`edge` = 50 mm)<br>A pyramid on 3, 4 or 5 sides, folded from one piece. It replaces a snap tile on any face, to make stars. |
+| [![](modular/clip-tiles/preview.png)](modular/clip-tiles) | **[Clip tiles](modular/clip-tiles)** (`edge` = 40 mm)<br>Smaller tiles joined by loose clips, one per edge. They hold far less than the snap tiles: for small models only (not the icosahedron or the cuboctahedron). A worn clip is easy to replace. |
+
+**Print the test first:** `modular/snap-tiles/snaptiles-test.stl`, two strips
+with one joint. If the tongue is hard to push in, set `loose=0.2` in the
+`.scad` files. If it falls out, the slits are printing too wide.
+
+![](modular/snap-tiles/joint.png)
+
+To assemble:
+1. The grooves are on the outside. Fold every tongue down, away from the
+   grooves, and fold the ridges of the pyramids the same way.
+2. Hold a tongue at a right angle to the other tile and push it through the
+   slit **from outside**, over the tile's edge. Bow it a little between two
+   fingers to start it.
+3. Lay the two tiles down to their angle. The head is now caught inside.
+4. Each side has two tongues, one from each tile. Do both.
+
+Everything is pushed in from outside, so the last tile closes like the first.
+To take a model apart, bow the head again and slide it back out.
+
+| Model | Pieces |
+|---|---|
+| Tetrahedron, octahedron, icosahedron | 4, 8, 20 triangles |
+| Cube | 6 squares |
+| Dodecahedron | 12 pentagons |
+| Cuboctahedron | 8 triangles, 6 squares |
+| Truncated tetrahedron | 4 triangles, 4 hexagons |
+| Truncated octahedron | 6 squares, 8 hexagons |
+| Icosidodecahedron | 20 triangles, 12 pentagons |
+| Truncated icosahedron (football) | 12 pentagons, 20 hexagons |
+| Stars | the same solid, with a pyramid of as many sides in place of any tile |
+
+The first four rows went through the holding test below, and so did the stars
+on the tetrahedron, cube, octahedron and dodecahedron. The others are
+expected to hold the same way. Clip tiles need one clip per edge: 6 for a tetrahedron, 12 for a cube or
+an octahedron, 30 for a dodecahedron.
+
+Plates for a 220 mm bed (the middle 200 × 200 mm is used), one kind of piece
+each: `<file>-plate220-<piece>.stl`. Single pieces are `<file>-<piece>.stl`.
+
+| Plate | Pieces |
+|---|:-:|
+| `snaptiles-plate220-triangle`, `-square`, `-pentagon`, `-hexagon` | 15, 9, 4, 2 |
+| `snappyramids-plate220-3`, `-4`, `-5` | 6, 4, 4 |
+| `cliptiles-plate220-triangle`, `-square`, `-pentagon`, `-hexagon` | 38, 16, 8, 5 |
+| `cliptiles-plate220-clip` | 110 |
+
+### Does it stay in place?
+
+```
+python3 tools/jointtest.py --save        # one joint: does it go in, does it come out?
+python3 tools/holds.py                   # whole models, every design
+python3 tools/holds.py snap-tiles cube   # one model
+```
+
+`jointtest.py` pushes a tongue through its slit and pulls it back out in six
+directions, with bending plastic of the real thickness, and with the slit
+printed 0.3 mm too tight and too loose. There is no friction in it: what
+holds, holds by its shape. The joint goes in with 1.5 to 7.1 N. Depending on
+the direction, it carries 5 to 12 N before anything bends for good. It comes
+out at about 34 N at the least, if the plastic stayed elastic up to there.
+
+`holds.py` takes a whole model and asks three things: is there room for the
+folds and the tongues; does anything hold the panels against folded PETG
+pushing back open; and how hard can one piece be pulled out, pushed in or
+lifted by a corner. A design passes if it carries 5 N **without friction**.
+
+| Design | Weakest load, by shape alone | Stays |
+|---|---|:-:|
+| Snap tiles (6 solids) | 42 N (octahedron) to 127 N (dodecahedron) | yes |
+| Snap pyramids (4 stars) | 15 N (octahedron) to 37 N (cube) | yes |
+| Clip tiles: tetrahedron, cube, octahedron, dodecahedron | 5.0 N (dodecahedron) to 7.3 N (tetrahedron) | yes, just |
+| Clip tiles: icosahedron, cuboctahedron | 3.9 N, 4.6 N | no |
+| The snap tiles with plain tabs (a control) | 0 N | no |
+| Pyramid unit (3 solids) | 0 N, opens by itself | no |
+
+It agrees with the printed pyramid units, and gives two reasons for them.
+The pocket's fold goes round two more layers, which needs a hinge about
+2.2 mm wide where 0.5 mm is printed. And nothing presses the flaps shut:
+PETG folds push open. In the simulated cube, folds that stay
+where they are put, like paper's, would hold about 14 N with some friction.
+
+What it doesn't know: panels are taken as stiff, while a real 0.4 mm tile
+bends, so read the large forces as "far more than needed". The snap
+pieces have been simulated, not printed yet.
+
+### Sonobe and pyramid units
+
 Units printed separately and slotted together, without glue: every unit has
 tabs and pockets, and each tab slides into the pocket of another unit. Each
 unit has its own folder in [`modular/`](modular) with the `.scad` source, one
@@ -265,6 +364,9 @@ python3 tools/fold3d.py patterns/miura-ori/miuraori.scad --fold 0.5 --png 3d.png
 python3 tools/make_guides.py [folder]         # rebuild the PDF guides and previews
 python3 tools/make_modular_guides.py [folder] # the modular units' guides, previews and STLs
 python3 tools/make_plates.py [folder]         # print plates of units for a 110 mm bed
+python3 tools/make_snap_parts.py [folder]     # the snap pieces' STLs and plates (220 mm bed)
+python3 tools/make_snap_preview.py            # their previews
+python3 tools/holds.py [design] [solid]       # does a modular model stay in place?
 python3 tools/foldsim.py --all                # fold every pattern: video and stress map
 python3 tools/rigid.py patterns/rigid-square-twist/rigidsquaretwist.scad   # folds rigidly?
 python3 tools/rigid.py patterns/flagstone-square/flagstonesquare.scad --search --period 60 60
