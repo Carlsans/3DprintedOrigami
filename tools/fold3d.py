@@ -459,7 +459,8 @@ def format_report(r):
 
 # ---------------------------------------------------------------------- load
 def load(scad, defines=(), seam=False):
-    sheet, creases, holes = vc.run_openscad(scad, list(defines))
+    """scad: a pattern file, or (sheet, creases) as vc.run_openscad gives them."""
+    sheet, creases, holes = vc.run_openscad(scad, list(defines)) if isinstance(scad, str) else (*scad, [])
     g = vc.build_graph(sheet, creases)
     faces, inner, T, worst, unreached = vc.fold(g, sheet.get("cutouts", []))
     mesh = Mesh(g, faces, inner, seam=sheet["w"] if seam else None, fold=sheet.get("fold"))
