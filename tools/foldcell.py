@@ -3,6 +3,7 @@
 
     python3 tools/foldcell.py patterns/grid-hexagon-twists/gridhexagontwists.scad
     ... --sheet 200 200          # another size, cut from the same cell
+    ... --arrange 300 --out DIR  # other mountains and valleys on the same lines that fold
 
 The pattern (lib/periodic.scad) repeats on a lattice, so its fold is looked for
 among the ones that repeat too: the unknowns are the points of one cell and the
@@ -591,9 +592,10 @@ def kind_of(mv):
     return min("".join("MV"[t * mv[(k + r) % n] < 0] for k in range(n)) for r in range(n) for t in (1, -1))
 
 
-def choices(cell, want=12, alike=4):
+def choices(cell, want=12, alike=4, near=None):
     """Mountains and valleys for the same crease lines, the easiest twists
-    first: [(how hard, the kinds of twists, the mountains/valleys)]. The sides
+    first, or those nearest to the arrangement near: [(how hard, the kinds of
+    twists, the mountains/valleys)]. The sides
     of the twists come first in the cell, then the pleats, two lines each."""
     import heapq
     c = Cell(cell, 1.0, 0)
@@ -621,7 +623,11 @@ def choices(cell, want=12, alike=4):
                 for k, m in zip(free, bits):
                     mv[k], mv[partner[k]] = m, -m
                 if all(vc.crimp_foldable(sec, [mv[k] for k in ks]) for ks, sec in corner):
-                    got.append((hard, kind_of(sides), mv))
+                    if near is not None:                  # 1 per twist changed, and a little per crease
+                        other = sum(near[k] != m for k, m in mv.items())
+                        got.append(((other > 0) + 0.02 * other + 0.05 * hard, kind_of(sides), mv))
+                    else:
+                        got.append((hard, kind_of(sides), mv))
         options.append(sorted(got, key=lambda g: g[0]))
     order, left = [0], set(range(1, len(twists)))         # neighbours one after the other
     pleats = [set(k for k in o[0][2] if k >= ns) for o in options]
@@ -643,8 +649,71 @@ def choices(cell, want=12, alike=4):
         for hard, kind, m in options[order[d]]:
             if all(mv.get(k, x) == x for k, x in m.items()):
                 # few different kinds of twists look better: a small cost for every new one
-                heapq.heappush(heap, (cost - least[d] + hard + 0.1 * (kind not in kinds), -next(tick), d + 1, {**mv, **m}, kinds + (kind,)))
+                heapq.heappush(heap, (cost - least[d] + hard + 0.1 * (near is None and kind not in kinds), -next(tick), d + 1, {**mv, **m}, kinds + (kind,)))
     return out
+
+
+def trial(cell, scale, mv, limit=35.0):
+    """A short coarse fold of the cell with these mountains and valleys:
+    (score, least crease angle, hardest strain, does it fold shut). The score is
+    the angle every crease reached within the limits, plus how far the fold got
+    on average; a fold that starts the wrong way is given up at once."""
+    import re as _re
+
+    class Stop(Exception):
+        pass
+    b = Block(Cell(dict(cell, creases=[(*c[:4], int(m)) for c, m in zip(cell["creases"], mv)]), scale, 1))
+    best = [-99.0, 0.0]
+
+    def watch(line):
+        n, _, mean, least, strain_ = (float(x) for x in _re.search(
+            r"fold (\d+): wanted\s+(-?\d+), is\s+(-?\d+), least\s+(-?\d+), most\s+-?\d+, strain ([\d.]+)", line).groups())
+        if strain_ <= 1.05 and least >= best[0]:
+            best[:] = [least, mean]
+        if n >= 25 and least < -2 or n >= 60 and least < 4 or n >= 100 and least < 15:
+            raise Stop
+    try:
+        K, m, end = drive(b, np.column_stack([b.V, np.zeros(b.n)]), 1, membrane=100.0, panel=0.05, most=2.0, limit=limit, log=watch)
+    except Stop:
+        return best[0] + 0.02 * best[1], best[0], 9.0, False
+    i = len(K) if end else int(m[:, 0].argmax()) + 1
+    return best[0] + 0.02 * best[1], float(m[i - 1, 0]), float(m[:i, 1].max()), bool(end)
+
+
+def _trial(job):
+    cell, scale, mv, name, slot = job
+    fp.live.name = f"{name}_try{slot}"
+    try:
+        return trial(cell, scale, mv)
+    except Exception as e:                                # a cell the solver gives up on isn't a candidate
+        return -99.0, 0.0, 9.0, False
+
+
+def arrange(cell, scale, tries=300, jobs=4, name="", start=(), stop=3, log=print):
+    """Mountains and valleys with which the cell folds shut, the least strained
+    first: the easiest arrangements are folded, then the nearest neighbours of
+    those that fold furthest, again and again. [(strain, mountains/valleys)]"""
+    from concurrent.futures import ProcessPoolExecutor
+    import multiprocessing as mp
+    done, found = {}, []
+    todo = [tuple(m) for m in start] + [tuple(o[2]) for o in choices(cell, 4 * jobs, alike=3 * jobs)]
+    with ProcessPoolExecutor(jobs, mp_context=mp.get_context("fork")) as pool:
+        while todo and len(done) < tries and len(found) < stop:
+            got = list(pool.map(_trial, [(cell, scale, m, name, k % jobs) for k, m in enumerate(todo)]))
+            for m, r in zip(todo, got):
+                done[m] = r
+                if r[3]:
+                    found.append((r[2], m))
+            top = sorted(done, key=lambda m: -done[m][0])[:max(3, jobs // 2)]
+            log(f"  {len(done)} tried, {len(found)} fold shut, furthest " + ", ".join(f"{done[m][0]:.1f}" for m in top[:3]))
+            todo, k = [], 0
+            while len(todo) < 2 * jobs and k < 6:         # neighbours of the best ones, further out each round
+                for m in top:
+                    new = [tuple(o[2]) for o in choices(cell, 8 * (k + 1), alike=999, near=m)]
+                    new = [n for n in new if n not in done and tuple(-x for x in n) not in done and n not in todo]
+                    todo += new[:2]
+                k += 1
+    return sorted(found)
 
 
 def valid(bl, K, most=0.97):
@@ -718,11 +787,25 @@ def main():
     ap.add_argument("scad", nargs="+")
     ap.add_argument("--sheet", type=float, nargs=2, action="append", help="sheet size, mm (default: the file's); may be repeated")
     ap.add_argument("--seconds", type=float, default=300, help="for tightening the fold of the cell")
+    ap.add_argument("--arrange", type=int, metavar="TRIES", help="look for other mountains and valleys that fold; copies of the file go to --out")
+    ap.add_argument("--jobs", type=int, default=4, help="with --arrange")
     ap.add_argument("--out", help="folder for the paths (.npz) and results (.json)")
     a = ap.parse_args()
     for f in a.scad:
         name = os.path.basename(os.path.dirname(os.path.abspath(f)))
         fp.live.name = name
+        if a.arrange:
+            cell = rg.read_cell(f)
+            print(name, flush=True)
+            for k, (st, mv) in enumerate(arrange(cell, scale_of(f), a.arrange, a.jobs, name, log=lambda x: print(x, flush=True))):
+                print(f"  {name}-{k}: folds shut, strain {st:.2f}", flush=True)
+                if a.out:                                 # beside the patterns' folder, so that ../../lib is found
+                    d = os.path.join(a.out, f"{name}-{k}")
+                    os.makedirs(d, exist_ok=True)
+                    g = os.path.join(d, os.path.basename(f))
+                    open(g, "w").write(open(f).read())
+                    rg.write_scad(g, rg.cell_scad(dict(cell, creases=[(*c[:4], m) for c, m in zip(cell["creases"], mv)]), "tools/foldcell.py --arrange"))
+            continue
         said = []
         got = prove(f, [tuple(s) for s in a.sheet] if a.sheet else [(None, None)], a.seconds, log=lambda x: said.append(x))
         print("\n".join([name] + said), flush=True)
