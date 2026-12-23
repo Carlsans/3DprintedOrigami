@@ -4,6 +4,7 @@
     python3 tools/foldblocks.py                     # every version of every block
     python3 tools/foldblocks.py triangle hexagon    # only these
     python3 tools/foldblocks.py triangle --only 2   # one version, with its log
+    python3 tools/foldblocks.py --pairs             # which twists can be joined by a pleat
 
 A block is one twist (or one vertex) with its creases running to the edge of a
 small sheet. Every mountain/valley version that folds flat is tried: they are
@@ -48,7 +49,8 @@ class Block:
 
     def __init__(self, name, size, lines, pairs=(), sides=(), C=None):
         self.name, self.lines, self.pairs, self.sides = name, lines, list(pairs), list(sides)
-        self.sheet = dict(w=size, h=size, creasewidth=0.5, holediameter=0, sheetthickness=0.4, creasethickness=0.2, params={})
+        self.twists = [self.sides] if self.sides else []
+        self.sheet = dict(w=np.broadcast_to(size, 2)[0].item(), h=np.broadcast_to(size, 2)[1].item(), creasewidth=0.5, holediameter=0, sheetthickness=0.4, creasethickness=0.2, params={})
         self.C = np.array(C if C is not None else np.zeros((0, 4)), float).reshape(-1, 4)
 
     def creases(self, mv):
@@ -56,8 +58,9 @@ class Block:
 
 
 def to_edge(p, d, size):
-    """where the ray from p along d leaves the square sheet"""
-    t = [((size if d[k] > 0 else 0) - p[k]) / d[k] for k in (0, 1) if abs(d[k]) > 1e-9]
+    """where the ray from p along d leaves the sheet (its size: one number, or two)"""
+    size = np.broadcast_to(size, 2)
+    t = [((size[k] if d[k] > 0 else 0) - p[k]) / d[k] for k in (0, 1) if abs(d[k]) > 1e-9]
     return p + min(t) * d
 
 
@@ -101,7 +104,116 @@ def blocks(grid=8.0, size=60.0):
     return {b.name: b for b in out}
 
 
+def pair(a, b, length, grid=8.0, tilt=7.3):
+    """Twists a and b (name, corners, side, angle of the pleats) joined by one
+    pleat at least length long, their other pleats running to the edge."""
+    P, lines, pairs, twists, C = [], [], [], [], []
+    rot = lambda v, deg: np.array([v[0] * math.cos(math.radians(deg)) - v[1] * math.sin(math.radians(deg)),
+                                   v[0] * math.sin(math.radians(deg)) + v[1] * math.cos(math.radians(deg))])
+    for i, (_, n, side, chi) in enumerate((a, b)):
+        if i == 0:
+            p, d = np.zeros(2), rot((1.0, 0.0), tilt)
+        else:                                             # its first side takes the pleat from the first side of a
+            g = rot(P[0][1] - P[0][0], -a[3])
+            g = g / np.linalg.norm(g)
+            d = rot(-g, chi)
+            back = (P[0][1] - P[0][0]) @ g + side * (d @ g)      # the two lines aren't equally long
+            p = P[0][1] + (length + max(0.0, -back)) * g
+        Q = [p]
+        for k in range(n - 1):
+            Q.append(Q[-1] + side * rot(d, 360 * k / n))
+        P.append(np.array(Q))
+    lo = np.min(np.concatenate(P), 0)
+    hi = np.max(np.concatenate(P), 0)
+    # a low sheet: the pleats next to the shared one may run towards each other
+    # (a third twist belongs there), so it ends before they meet
+    first = P[0][1] - P[0][0]
+    along = rot(first, -a[3])
+    turn = -math.degrees(math.atan2(along[1], along[0]))
+    P = [np.array([rot(q, turn + 1.7) for q in Q]) for Q in P]
+    lo, hi = np.min(np.concatenate(P), 0), np.max(np.concatenate(P), 0)
+    size = (hi - lo) + (34.0, 18.0)
+    move = size / 2 - (lo + hi) / 2 + (0.31, -0.17)
+    P = [q + move for q in P]
+    for q, (_, n, side, chi) in zip(P, (a, b)):
+        twists.append([len(lines) + k for k in range(n)])
+        lines += [(q[k], q[(k + 1) % n]) for k in range(n)]
+        c = q.mean(0)
+        C.append((*c, np.linalg.norm(q[0] - c), n))
+    pairs.append((len(lines), len(lines) + 1))
+    lines += [(P[0][0], P[1][1]), (P[0][1], P[1][0])]
+    for q, (_, n, side, chi) in zip(P, (a, b)):
+        for k in range(1, n):
+            g = rot(q[(k + 1) % n] - q[k], -chi)
+            g = g / np.linalg.norm(g)
+            pairs.append((len(lines), len(lines) + 1))
+            lines += [(q[k], to_edge(q[k], g, size)), (q[(k + 1) % n], to_edge(q[(k + 1) % n], g, size))]
+    out = Block(f"{a[0]}+{b[0]}", size, lines, pairs, (), C)
+    out.twists = twists
+    if len(vc.build_graph(out.sheet, out.creases([1] * len(lines))).edges) != len(lines) + 4 + sum(len(t) - 1 for t in twists) * 2:
+        return None                                       # creases cross: too close together
+    return out
+
+
+def twists(grid=8.0):
+    """The twists whose pleats are as wide as each other: they can share one."""
+    w = grid * math.sqrt(3) / 2
+    return [("triangle", 3, 2 * w, 30), ("square", 4, w * math.sqrt(2), 45), ("hexagon-30", 6, 2 * w, 30), ("hexagon", 6, grid, 60)]
+
+
 # ------------------------------------------------------------------ versions
+def corners(b):
+    """At every vertex inside the sheet: its creases in order (as numbers of
+    the block's lines) and the angles between them."""
+    g = vc.build_graph(b.sheet, b.creases([1] * len(b.lines)))
+    line_of = {tuple(sorted((g.vertex(p), g.vertex(q)))): k for k, (p, q) in enumerate(b.lines)}
+    return [([line_of[tuple(sorted(e))] for e in keys], sec) for keys, sec in rigid.star(g).values()]
+
+
+def best_ways(b, want=3, budget=400000):
+    """The versions of a bigger block with the least mismatch round its twists,
+    found twist by twist."""
+    at = corners(b)
+    partner = {x: y for a, c in b.pairs for x, y in ((a, c), (c, a))}
+    options = []
+    for t in b.twists:                                    # every way to fold this twist alone, best first
+        here = [(ks, sec) for ks, sec in at if set(ks) & set(t)]
+        free = sorted({k for ks, _ in here for k in ks if partner.get(k, 1e9) > k})
+        got = []
+        for bits in itertools.product((1, -1), repeat=len(free)):
+            mv = {}
+            for k, m in zip(free, bits):
+                mv[k] = m
+                if k in partner:
+                    mv[partner[k]] = -m
+            left, ok = {}, True
+            for ks, sec in here:
+                rel = rigid.vertex_relations(ks, sec, [mv[k] for k in ks])
+                if rel is None:
+                    ok = False
+                    break
+                (x, y, _), (u, v, _), (_, _, d) = rel
+                val = {x: 0.0, y: 0.0, u: max(d, -LATE), v: max(d, -LATE)}
+                i, j = (k for k in ks if k in t)
+                if (t.index(i) + 1) % len(t) != t.index(j):
+                    i, j = j, i
+                left[i] = val[j] - val[i]
+            if ok:
+                got.append((abs(sum(left.values())), sum(m < 0 for k, m in mv.items() if k in t), sorted(mv.items())))
+        got.sort()
+        options.append(got)
+    out = []
+    for combo in sorted(itertools.islice(itertools.product(*options), budget), key=lambda c: (max(o[0] for o in c), sum(o[0] for o in c), sum(o[1] for o in c))):
+        mv = {}
+        if all(mv.setdefault(k, m) == m for o in combo for k, m in o[2]):
+            v = [mv[k] for k in range(len(b.lines))]
+            if v not in out and [-m for m in v] not in out:
+                out.append(v)
+                if len(out) >= want:
+                    break
+    return out, at
+
+
 def ways(b):
     """Every mountain/valley version that folds flat at each vertex, one of
     each kind: turned round, or seen from the back (all creases swapped), it is
@@ -159,29 +271,33 @@ def recipe(b, mv, at):
         for x, y in itertools.combinations(ks, 2):        # every pair alike, so that a regular twist gets regular delays
             rows.append((x, y))
             val.append(here[y] - here[x])
-        step[frozenset(k for k in ks if k in b.sides)] = here
+        step[frozenset(k for k in ks if any(k in t for t in b.twists))] = here
     n = len(b.lines)
     A = np.zeros((len(rows) + 1, n))
     for r, (a, c) in enumerate(rows):
         A[r, a], A[r, c] = -1, 1
     A[-1] = 1e-3
     off = np.linalg.lstsq(A, np.r_[val, 0.0], rcond=None)[0]
-    left = 0.0
-    for k in range(len(b.sides)):
-        here = step[frozenset((b.sides[k], b.sides[(k + 1) % len(b.sides)]))]
-        left += here[b.sides[(k + 1) % len(b.sides)]] - here[b.sides[k]]
-    return off - off.max(), math.exp(abs(left)), order
+    worst = 0.0
+    for sides in b.twists:
+        left = 0.0
+        for k, x in enumerate(sides):
+            y = sides[(k + 1) % len(sides)]
+            here = step[frozenset((x, y))]
+            left += here[y] - here[x]
+        worst = max(worst, abs(left))
+    return off - off.max(), math.exp(worst), order
 
 
 # ----------------------------------------------------------------- the fold
-def follow(sh, delay, C, membrane=100.0, crease=3.0, panel=0.05, turn=5.0, limit=60.0, log=None):
+def follow(sh, delay, C, membrane=100.0, crease=3.0, panel=0.05, turn=5.0, limit=60.0, path=fp.Path, el=None, log=None):
     """Fold the flat sheet along the recipe (delay per hinge), no crease more
     than turn degrees further at a time. Every shape on the way."""
-    el = fp.Elastic(sh, membrane)
+    el = el or fp.Elastic(sh, membrane)
     el.soft, el.stiff, el.right = 1.2, 1.0, 30.0
     cr, full = sh.s.crease, sh.s.full
     el.k = np.where(cr, crease * sh.s.kh, panel * sh.s.kh)
-    P = fp.Path(sh, el, drag=1e-6)
+    P = path(sh, el, drag=1e-6)
     P.ip.set_num_threads(1)
     X = np.column_stack([sh.V, np.zeros(sh.n)])
     P.trail = [X]
@@ -260,11 +376,19 @@ def prove(b, mv, at, log=None):
 
 
 def _one(job):
-    name, i = job
-    b = blocks()[name]
-    mvs, at = ways(b)
-    fp.live.name = f"{name}_{i}"
+    name, i, length = job
+    if length is None:
+        b = blocks()[name]
+        mvs, at = ways(b)
+    else:
+        T = {t[0]: t for t in twists()}
+        b = pair(*(T[x] for x in name.split("+")), length)
+        mvs, at = best_ways(b)
+    fp.live.name = f"{name}_{i}" + (f"_{length:g}mm" if length else "")
     r, _, K = prove(b, mvs[i], at)
+    if length:
+        r["length"] = length
+        r["sides"] = "+".join("".join("MV"[mvs[i][k] < 0] for k in t) for t in b.twists)
     return dict(r, version=i), K
 
 
@@ -272,6 +396,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("names", nargs="*", help="blocks (default: all)")
     ap.add_argument("--only", type=int, help="one version, with its log")
+    ap.add_argument("--pairs", action="store_true", help="join the twists two by two instead")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--out", help="write the results to this .json file")
     a = ap.parse_args()
@@ -283,14 +408,19 @@ def main():
         r, _, _ = prove(b, mvs[a.only], at, log=print)
         print(r)
         return
-    jobs = [(n, i) for n in names for i in range(len(ways(B[n])[0]))]
+    jobs = [(n, i, None) for n in names for i in range(len(ways(B[n])[0]))]
+    if a.pairs:
+        T = [t[0] for t in twists() if not a.names or t[0] in a.names]
+        names = [f"{x}+{y}" for i, x in enumerate(T) for y in T[i:]]
+        jobs = [(n, i, 8.0 * k) for n in names for i in range(2) for k in (1, 2, 4, 6)
+                if pair(*(t for w in n.split('+') for t in twists() if t[0] == w), 8.0 * k) is not None]
     print(f"{len(jobs)} versions")
     got = []
     with ProcessPoolExecutor(a.jobs, mp_context=mp.get_context("fork")) as pool:      # (its workers may have children)
         for f in as_completed([pool.submit(_one, j) for j in jobs]):
             r, _ = f.result()
             got.append(r)
-            print(f"{r['block']:11s} {r['version']:2d} {r['sides'] or r['mv']:7s} mismatch x{r['mismatch']:<7.3g}{'order ' if r['order'] else '      '}",
+            print(f"{r['block']:{25 if a.pairs else 11}s} {r['version']:2d} {(r['sides'] or r['mv']) + (f" {r['length']:g} mm" if 'length' in r else ''):7s} mismatch x{r['mismatch']:<7.3g}{'order ' if r['order'] else '      '}",
                   "PASSED" if r["passed"] else "failed", " ".join(f"{k} {r[k]}" for k in ("closed", "least", "turn", "stretch_first", "stretch", "bend", "seconds") if k in r),
                   "" if r["passed"] else "| " + r["why"][:150], flush=True)
     got.sort(key=lambda r: (names.index(r["block"]), r["version"]))
