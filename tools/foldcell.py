@@ -581,6 +581,72 @@ def polish(bl, K, most=0.9, far=1.5, rounds=30, link=1e-3, membrane=1000.0, seco
     return np.array(K)
 
 
+# ------------------------------------------------- other mountains and valleys
+HARD = {"MMV": 0, "MMM": 2, "MMMVVV": 0, "MMMMVV": 1, "MMMMMV": 3, "MMMVMV": 6, "MMVMMV": 6, "MMVMVV": 6, "MVMVMV": 9, "MMMMMM": 9}
+
+
+def kind_of(mv):
+    """A twist's sides, the same name turned round or seen from the back."""
+    n = len(mv)
+    return min("".join("MV"[t * mv[(k + r) % n] < 0] for k in range(n)) for r in range(n) for t in (1, -1))
+
+
+def choices(cell, want=12, alike=4):
+    """Mountains and valleys for the same crease lines, the easiest twists
+    first: [(how hard, the kinds of twists, the mountains/valleys)]. The sides
+    of the twists come first in the cell, then the pleats, two lines each."""
+    import heapq
+    c = Cell(cell, 1.0, 0)
+    ns, nc = len(c.P), len(c.creases)
+    partner = {e: ns + ((e - ns) ^ 1) for e in range(ns, nc)}
+    twists, done = [], set()
+    for e in range(ns):                                   # sides in order round each twist
+        if e not in done:
+            t, v = [e], c.creases[e][1]
+            while v != c.creases[e][0]:
+                f = next(x for x in range(ns) if c.creases[x][0] == v)
+                t.append(f)
+                v = c.creases[f][1]
+            twists.append(t)
+            done |= set(t)
+    options = []
+    for t in twists:
+        corner = [(ks, [math.degrees(x) for x in sec]) for ks, sec in (c.stars[c.creases[e][0]] for e in t)]
+        free = sorted({min(k, partner[k]) for ks, _ in corner for k in ks if k >= ns})
+        got = []
+        for sides in itertools.product((1, -1), repeat=len(t)):
+            hard = HARD.get(kind_of(sides), 9)
+            for bits in itertools.product((1, -1), repeat=len(free)):
+                mv = dict(zip(t, sides))
+                for k, m in zip(free, bits):
+                    mv[k], mv[partner[k]] = m, -m
+                if all(vc.crimp_foldable(sec, [mv[k] for k in ks]) for ks, sec in corner):
+                    got.append((hard, kind_of(sides), mv))
+        options.append(sorted(got, key=lambda g: g[0]))
+    order, left = [0], set(range(1, len(twists)))         # neighbours one after the other
+    pleats = [set(k for k in o[0][2] if k >= ns) for o in options]
+    while left:
+        k = max(left, key=lambda x: (len(pleats[x] & set().union(*(pleats[y] for y in order))), -x))
+        order.append(k)
+        left.remove(k)
+    least = [min(o[0] for o in options[k]) for k in order]
+    rest = np.r_[np.cumsum(least[::-1])[::-1], 0]
+    heap, out, tick = [(float(rest[0]), 0, 0, {}, ())], [], itertools.count(1)
+    while heap and len(out) < want and next(tick) < 200000:
+        cost, _, d, mv, kinds = heapq.heappop(heap)
+        if d == len(order):
+            v = [mv[e] for e in range(nc)]
+            key = tuple(sorted(kinds))
+            if [-x for x in v] not in [o[2] for o in out] and sum(o[1] == key for o in out) < alike:
+                out.append((cost, key, v))
+            continue
+        for hard, kind, m in options[order[d]]:
+            if all(mv.get(k, x) == x for k, x in m.items()):
+                # few different kinds of twists look better: a small cost for every new one
+                heapq.heappush(heap, (cost - least[d] + hard + 0.1 * (kind not in kinds), -next(tick), d + 1, {**mv, **m}, kinds + (kind,)))
+    return out
+
+
 def valid(bl, K, most=0.97):
     """(shapes up to which the motion keeps the limits, the least and the mean
     crease angle there): what is left of a motion with a hard spot in it."""

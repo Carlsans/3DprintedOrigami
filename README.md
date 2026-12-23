@@ -449,7 +449,14 @@ checks it from scratch. A pattern is listed here only if its motion passes:
 The folding is the one used by hand: every fold depends on the others, so all of
 them are shaped nearly together, and then closed, the sides a little ahead.
 
-Proved so far: 4 of 20. A pattern that is missing isn't
+A tessellation repeats, so one repeat is enough. `tools/foldcell.py` folds a
+single cell with its neighbours as exact copies, following the order the crease
+angles dictate (nothing is random), then cuts the real sheet out of it and puts
+that sheet through the same checks. A sheet of any size cut from the same cell
+folds too. The base folds were proved first, one by one and joined two by two
+(`tools/foldblocks.py`).
+
+Proved so far: 5 of 20. A pattern that is missing isn't
 impossible, only not proved yet.
 
 | Pattern | Steps checked | Stretch, 99 % of the sheet | Worst triangle | Creases end at (mean / least) | Ends | Found | |
@@ -458,6 +465,7 @@ impossible, only not proved yet.
 | Grid spaced hexagon columns | 405 | 0.5 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.mp4) · [report](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.json) |
 | Grid wide hexagon columns | 462 | 0.6 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.mp4) · [report](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.json) |
 | Grid hexagon twists | 375 | 0.8 % | 2.0 % | 179° / 178° | flat | opened, reversed | [video](patterns/grid-hexagon-twists/gridhexagontwists-proof.mp4) · [report](patterns/grid-hexagon-twists/gridhexagontwists-proof.json) |
+| Grid triangle twists | 29 | 0.6 % | 0.6 % | 176° / 172° | flat | one repeat, forwards | [video](patterns/grid-triangle-twists/gridtriangletwists-proof.mp4) · [report](patterns/grid-triangle-twists/gridtriangletwists-proof.json) |
 
 "Opened, reversed": the motion was found by opening the folded stack, and is
 played in reverse; a motion that doesn't cross or stretch the sheet doesn't in
