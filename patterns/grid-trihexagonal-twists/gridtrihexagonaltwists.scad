@@ -13,7 +13,8 @@
 // tools/gridtwist.py computed the cell below: the twists' corners in grid
 // units and the creases with their mountains and valleys. tools/check_all.py
 // checks that every vertex folds flat, the whole sheet folds flat, and the
-// layers stack.
+// layers stack. The mountains and valleys are an arrangement found by folding
+// one repeat (tools/foldcell.py): with it the whole fold is proved.
 //
 // grid scales the pattern (the grid unit, mm: the pleats are 0.87 grid wide).
 // shift moves the sheet over it: tools/gridtwist.py --shift picks one that
@@ -39,7 +40,7 @@ verify = false;        // set by tools/verify_creases.py
 grid = 8;             // grid unit (mm)
 shift = [0.3121, 0.5436];   // where the pattern sits under the sheet (fractions of the cell)
 
-// cell: begin (tools/gridtwist.py --chi 60,30 --pick 0 --mv 1 -- 2,0 0,2 0,0)
+// cell: begin (tools/gridtwist.py --chi 60,30 --pick 0 -- 2,0 0,2 0,0; mountains and valleys: tools/foldcell.py --arrange)
 cell = [
   [3.000000000000, -3.464101615138], [4.500000000000, 0.866025403784],
   [[0.500000000000, -0.866025403784],
@@ -54,12 +55,12 @@ cell = [
    [4.500000000000, -0.866025403784],
    [4.500000000000, -2.598076211353],
    [6.000000000000, -1.732050807569]],
-  [[0, 1, 0, 0, 1], [1, 2, 0, 0, 1], [2, 3, 0, 0, 1], [3, 4, 0, 0, 1],
-   [4, 5, 0, 0, 1], [5, 0, 0, 0, 1], [6, 7, 0, 0, -1], [7, 8, 0, 0, -1],
-   [8, 6, 0, 0, -1], [9, 10, 0, 0, -1], [10, 11, 0, 0, -1], [11, 9, 0, 0, -1],
+  [[0, 1, 0, 0, 1], [1, 2, 0, 0, 1], [2, 3, 0, 0, -1], [3, 4, 0, 0, -1],
+   [4, 5, 0, 0, -1], [5, 0, 0, 0, 1], [6, 7, 0, 0, 1], [7, 8, 0, 0, 1],
+   [8, 6, 0, 0, -1], [9, 10, 0, 0, -1], [10, 11, 0, 0, 1], [11, 9, 0, 0, -1],
    [0, 6, 0, 0, -1], [1, 8, 0, 0, 1], [1, 10, -1, 0, -1], [2, 9, -1, 0, 1],
-   [2, 7, -1, 0, -1], [3, 6, -1, 0, 1], [3, 11, -1, -1, -1], [4, 10, -1, -1, 1],
-   [4, 8, 0, -1, -1], [5, 7, 0, -1, 1], [5, 9, 0, -1, -1], [0, 11, 0, -1, 1]]
+   [2, 7, -1, 0, 1], [3, 6, -1, 0, -1], [3, 11, -1, -1, 1], [4, 10, -1, -1, -1],
+   [4, 8, 0, -1, 1], [5, 7, 0, -1, -1], [5, 9, 0, -1, -1], [0, 11, 0, -1, 1]]
 ];
 // cell: end
 
