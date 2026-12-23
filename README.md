@@ -465,6 +465,10 @@ reverse either. The sheet is a thin one whose panels bend between the creases, a
 doesn't show that 0.4 mm PETG panels take that bending; the table above does,
 where all these patterns jam if every crease is driven at once.
 
+To watch the searches fold in real time, start them with
+`FOLDLIVE=/dev/shm/foldlive` and open `tools/foldlive.py`: one window, a live 3D
+picture of every running job.
+
 ## Tessellations that fold
 
 The five rigid tessellations fold from flat to flat in one motion with every

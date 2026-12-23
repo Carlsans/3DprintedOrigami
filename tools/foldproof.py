@@ -40,6 +40,7 @@ import scipy.sparse.linalg as spla
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fold3d  # noqa: E402
 import foldsim  # noqa: E402
+from foldlive import share as live
 import layers  # noqa: E402
 
 try:
@@ -662,6 +663,7 @@ class Path:
                 break
             X = Y
             self.trail.append(X)
+            live.show(X)
         self.newton += it + 1
         return X
 
@@ -713,6 +715,7 @@ def tighten(sh, K, membranes=(30.0, 100.0, 300.0), crease=0.3, panel=0.05, link=
     without crossing itself, tied to its neighbours in time; even and odd
     shapes in turn."""
     import multiprocessing as mp
+    live.stage = "smoothing the whole motion"
     cr = sh.s.crease
     K = [np.array(k) for k in K]
     el = Elastic(sh, 1.0)
@@ -848,6 +851,7 @@ def patch(el, X, free):
 def _relax(P, el, a, X, b, ref, limit, rings, link):
     """A shape between a and b that makes the motion through it stretch less,
     or None; both steps stay clear (checked on the whole sheet)."""
+    live.show(X)
     st = np.max([el.stretch(Y) for Y in (X, 0.5 * (a + X), 0.5 * (X + b))], 0)
     if st.max() <= 0.8 * limit:
         return None
@@ -930,6 +934,7 @@ def polish(sh, K, limit=0.025, rounds=4, membrane=1000.0, link=1e-3, split=0.05,
     than limit, keeping every step clear; separate stretches of the path at the
     same time."""
     import multiprocessing as mp
+    live.stage = "repairing stretched spots"
     K = [np.array(X) for X in K]
     el = Elastic(sh, membrane)
     el.k = np.where(sh.s.crease, 0.1 * sh.s.kh, 0.02 * sh.s.kh)
@@ -1109,6 +1114,7 @@ def route(sh, X, C, width=0.3, steps=90, membrane=10.0, crease=3.0, panel=0.05, 
 # ------------------------------------------------------------- the checking
 def _check_one(k):
     j = _job
+    live.show(j["K"][k])
     a, b = j["K"][k], j["K"][min(k + 1, len(j["K"]) - 1)]
     el = j["el"]
     hit = fold3d.tri_intersections(a, el.sh.tris)
@@ -1172,6 +1178,9 @@ def verify(sh, K, jobs=8, C=None):
     """Check a path (flat sheet first) from scratch; uses only the shapes (and
     the places of the twists, C, for the way they turn)."""
     import multiprocessing as mp
+    if C is not None and live.n != sh.n:
+        live.begin(sh, C)
+    live.stage, live.detail = "checking every step", f"{len(K)} shapes"
     el = Elastic(sh)
     P = Path(sh, el)
     _job.update(K=K, P=P, el=el)
@@ -1462,6 +1471,7 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
     n, wait = 0, 0
     group, Lc = lines(sh), sh.s.hlen[cr]
     mid = (sh.V[sh.s.hj] + sh.V[sh.s.hk]) / 2
+    live.begin(sh, C)
     want = turns(sh, C)
     ease, turn = np.zeros(len(cr)), np.zeros(len(cr), bool)
     while n < first + steps + extra:
@@ -1508,6 +1518,8 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
             X = P.step(X, iters=10, tol=3e-3)
             el.ref = el.phi(X)
         a = np.degrees(el.ref * sg)[cr]
+        live.stage = "folding" if n != first or not wait else "correcting lagging creases"
+        live.detail = f"round {n + wait}, stretch {100 * el.stretch(X).max():.1f} %"
         if log and n % 6 == 0:
             log(f"  fold {n}: wanted {prog.mean():.2f} is {(el.ref * sh.s.inv_full)[cr].mean():.3f}, least {a.min():.0f}, "
                 f"{(a < 150).sum()} creases under 150, stretch {100 * el.stretch(X).max():.2f} %, {time.time() - t0:.0f} s")
