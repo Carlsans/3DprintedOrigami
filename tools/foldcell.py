@@ -297,7 +297,7 @@ def strain(el, X):
     return max(st[o][np.searchsorted(w, 0.99 * w[-1])] / fp.LIMITS["stretch_99"], st.max() / fp.LIMITS["stretch_max"])
 
 
-def drive(bl, X, way, membrane=1000.0, panel=0.02, steps=80, most=0.9, even=3.0, stall=30, limit=300.0, log=None):
+def drive(bl, X, way, membrane=1000.0, panel=0.02, steps=80, most=0.9, even=3.0, stall=30, limit=300.0, watch=None, log=None):
     """The cell folded (way 1, from the flat sheet) or opened (way -1, from a
     folded shape) along the recipe, the creases pushed as hard as the paper
     bears it: harder while nothing moves, less when strain() passes most.
@@ -343,6 +343,8 @@ def drive(bl, X, way, membrane=1000.0, panel=0.02, steps=80, most=0.9, even=3.0,
         fp.live.detail = f"creases {a.mean():.0f} (least {a.min():.0f}), strain {st:.2f}"
         if log:
             log(f"    {'fold' if way > 0 else 'open'} {len(seen)}: wanted {180 * share[cr].mean():4.0f}, is {a.mean():4.0f}, least {a.min():4.0f}, most {a.max():4.0f}, strain {st:.2f}, push {push:.1f}")
+        if watch and watch(len(seen), a, st):              # the caller has seen enough
+            break
         if way > 0 and a.min() > 172 or way < 0 and np.degrees(np.abs(el.ref).max()) < 0.5:
             break
         if u >= 1 and len(seen) > stall and np.ptp(seen[-stall:]) < 0.5:
@@ -592,9 +594,10 @@ def kind_of(mv):
     return min("".join("MV"[t * mv[(k + r) % n] < 0] for k in range(n)) for r in range(n) for t in (1, -1))
 
 
-def choices(cell, want=12, alike=4, near=None):
+def choices(cell, want=12, alike=4, near=None, wrong=()):
     """Mountains and valleys for the same crease lines, the easiest twists
-    first, or those nearest to the arrangement near: [(how hard, the kinds of
+    first, or those nearest to the arrangement near, best with the creases that
+    went wrong in it (wrong) the other way: [(how hard, the kinds of
     twists, the mountains/valleys)]. The sides
     of the twists come first in the cell, then the pleats, two lines each."""
     import heapq
@@ -625,7 +628,7 @@ def choices(cell, want=12, alike=4, near=None):
                 if all(vc.crimp_foldable(sec, [mv[k] for k in ks]) for ks, sec in corner):
                     if near is not None:                  # 1 per twist changed, and a little per crease
                         other = sum(near[k] != m for k, m in mv.items())
-                        got.append(((other > 0) + 0.02 * other + 0.05 * hard, kind_of(sides), mv))
+                        got.append(((other > 0) + 0.02 * other + 0.05 * hard + 1.5 * sum(mv.get(k) == near[k] for k in wrong), kind_of(sides), mv))
                     else:
                         got.append((hard, kind_of(sides), mv))
         options.append(sorted(got, key=lambda g: g[0]))
@@ -672,29 +675,28 @@ def doubled(cell, along):
 
 def trial(cell, scale, mv, limit=35.0):
     """A short coarse fold of the cell with these mountains and valleys:
-    (score, least crease angle, hardest strain, does it fold shut). The score is
-    the angle every crease reached within the limits, plus how far the fold got
-    on average; a fold that starts the wrong way is given up at once."""
-    import re as _re
-
-    class Stop(Exception):
-        pass
+    (score, least crease angle, hardest strain, does it fold shut, the creases
+    that went the wrong way). The score is the angle every crease reached within
+    the limits, plus how far the fold got on average; a fold that starts the
+    wrong way is given up soon (such creases don't come back), its score below 0."""
     b = Block(Cell(dict(cell, creases=[(*c[:4], int(m)) for c, m in zip(cell["creases"], mv)]), scale, 1))
-    best = [-99.0, 0.0]
+    best, given_up, line = [-99.0, 0.0], [], b.line[b.s.crease]
 
-    def watch(line):
-        n, _, mean, least, strain_ = (float(x) for x in _re.search(
-            r"fold (\d+): wanted\s+(-?\d+), is\s+(-?\d+), least\s+(-?\d+), most\s+-?\d+, strain ([\d.]+)", line).groups())
-        if strain_ <= 1.05 and least >= best[0]:
-            best[:] = [least, mean]
-        if n >= 25 and least < -2 or n >= 60 and least < 4 or n >= 100 and least < 15:
-            raise Stop
-    try:
-        K, m, end = drive(b, np.column_stack([b.V, np.zeros(b.n)]), 1, membrane=100.0, panel=0.05, most=2.0, limit=limit, log=watch)
-    except Stop:
-        return best[0] + 0.02 * best[1], best[0], 9.0, False
+    def watch(n, a, st):
+        least = a.min()
+        if st <= 1.05 and least >= best[0]:
+            best[:] = [least, a.mean()]
+        if n >= 32 and least < -2 or n >= 60 and least < 4 or n >= 100 and least < 15:
+            worst = np.full(line.max() + 1, 999.0)        # of the pieces of every crease
+            np.minimum.at(worst, line, a)
+            given_up.append((float(np.minimum(worst, 0).sum()), [int(e) for e in np.flatnonzero(worst < min(-1.0, 0.3 * least))] or [int(worst.argmin())]))
+        return bool(given_up)
+    K, m, end = drive(b, np.column_stack([b.V, np.zeros(b.n)]), 1, membrane=100.0, panel=0.05, most=2.0, limit=limit, watch=watch)
+    if given_up:
+        bad, wrong = given_up[0]
+        return (best[0] if best[0] > 3 else 0.0) + 0.1 * bad - 0.5 * len(wrong), best[0], 9.0, False, wrong
     i = len(K) if end else int(m[:, 0].argmax()) + 1
-    return best[0] + 0.02 * best[1], float(m[i - 1, 0]), float(m[:i, 1].max()), bool(end)
+    return best[0] + 0.02 * best[1], float(m[i - 1, 0]), float(m[:i, 1].max()), bool(end), []
 
 
 def _trial(job):
@@ -703,17 +705,19 @@ def _trial(job):
     try:
         return trial(cell, scale, mv)
     except Exception as e:                                # a cell the solver gives up on isn't a candidate
-        return -99.0, 0.0, 9.0, False
+        return -99.0, 0.0, 9.0, False, []
 
 
 def arrange(cell, scale, tries=300, jobs=4, name="", start=(), stop=3, log=print):
     """Mountains and valleys with which the cell folds shut, the least strained
     first, then up to three that fold every crease some way within the limits
     (their strain is given as 10 and more). The easiest arrangements are folded, then the nearest neighbours of
-    those that fold furthest, again and again. [(strain, mountains/valleys)]"""
+    those that fold furthest (the creases that went wrong turned over), again
+    and again. An arrangement whose neighbourhood gave nothing better is left
+    after a while, for fresh starts. [(strain, mountains/valleys)]"""
     from concurrent.futures import ProcessPoolExecutor
     import multiprocessing as mp
-    done, found = {}, []
+    done, found, spent, tried_from, fresh = {}, [], set(), {}, None
     todo = [tuple(m) for m in start] + [tuple(o[2]) for o in choices(cell, 4 * jobs, alike=3 * jobs)]
     with ProcessPoolExecutor(jobs, mp_context=mp.get_context("fork")) as pool:
         while todo and len(done) < tries and len(found) < stop:
@@ -722,15 +726,26 @@ def arrange(cell, scale, tries=300, jobs=4, name="", start=(), stop=3, log=print
                 done[m] = r
                 if r[3]:
                     found.append((r[2], m))
-            top = sorted(done, key=lambda m: -done[m][0])[:max(3, jobs // 2)]
+            top = sorted((m for m in done if m not in spent), key=lambda m: -done[m][0])[:max(3, jobs // 2)]
             log(f"  {len(done)} tried, {len(found)} fold shut, furthest " + ", ".join(f"{done[m][0]:.1f}" for m in top[:3]))
             todo, k = [], 0
-            while len(todo) < 2 * jobs and k < 6:         # neighbours of the best ones, further out each round
+            top = [m for m in top if m not in spent]
+            while top and len(todo) < 2 * jobs and k < 6:         # neighbours of the best ones, further out each round
                 for m in top:
-                    new = [tuple(o[2]) for o in choices(cell, 8 * (k + 1), alike=999, near=m)]
+                    new = [tuple(o[2]) for o in choices(cell, 8 * (k + 1), alike=999, near=m, wrong=done[m][4])]
                     new = [n for n in new if n not in done and tuple(-x for x in n) not in done and n not in todo]
                     todo += new[:2]
                 k += 1
+            tried_from.update((m, tried_from.get(m, 0) + 1) for m in top)
+            spent |= {m for m, c in tried_from.items() if c >= 8 and not done[m][3]}
+            if len(todo) < 2 * jobs:                      # nothing new near the best: fresh starts, spread over the easy ones
+                if fresh is None:
+                    fresh = [tuple(o[2]) for o in choices(cell, 1500, alike=600)]
+                    fresh = [m for a in range(37) for m in fresh[a::37]]
+                while fresh and len(todo) < 2 * jobs:
+                    m = fresh.pop(0)
+                    if m not in done and tuple(-x for x in m) not in done and m not in todo:
+                        todo.append(m)
     part = sorted((m for m in done if not done[m][3] and done[m][0] > 24), key=lambda m: -done[m][0])[:3]
     return sorted(found) + [(100 - done[m][0], m) for m in part]
 
