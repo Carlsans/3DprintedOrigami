@@ -51,6 +51,29 @@ GRID_TIPS = [
     "grid scales the pattern; shift moves the sheet's edges over it (tools/gridtwist.py --shift).",
 ]
 
+# tools/levels.py: tagline, about, steps (None: the pattern's own)
+LEVEL_INFO = {
+    "test": ("Test piece, 80 x 80 mm: try it before a whole sheet",
+             "A small piece of {title}: {twists}. Its creases are as large as on the medium sheet (grid 10). Use it "
+             "to test the print (do the grooves fold without breaking, does the sheet come off the bed "
+             "clean?) and to learn both twists. The twists cut by the edge fold too: their pleats just run off the sheet.",
+             ["Fold every pleat: two neighbouring parallel lines, one mountain and one valley, folded "
+              "together so the strip between them lies flat against the sheet. Then open them halfway.",
+              "Start with the hexagon twist near the middle: push its three pleats round, all the same "
+              "way, until the small hexagon turns.",
+              "Bring the triangle twists round it along, each one a little at a time: every twist "
+              "depends on its neighbours. Then close from the sides and press flat.",
+              "If a groove cracks or tears, change the print settings before printing a whole sheet."]),
+    "easy": ("Easy: few large twists on a 200 x 200 mm sheet",
+             "{title} with a large grid (14 mm): {twists}. The creases are the same as at the other "
+             "levels, only larger: easier to handle, and the panels bend half as much as at grid 7.", None),
+    "medium": ("Medium: a 200 x 200 mm sheet",
+               "{title} at grid 10 mm: {twists}. The creases are as large as on the test piece.", None),
+    "hard": ("Hard: many small twists on a 200 x 200 mm sheet",
+             "{title} at grid 7 mm: {twists}. The twists are small and the panels bend the "
+             "most: fold the easy or medium sheet first.", None),
+}
+
 GUIDES = {
     "miura-ori": dict(
         title="Miura-ori",

@@ -30,6 +30,9 @@ import os
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import levels as levels_of  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # file -> (kind, [(name, [defines])]); kind "flat" = must fold flat, "3d" = meant to stay 3D
@@ -217,42 +220,34 @@ VARIATIONS = {
     "patterns/grid-hexagon-dots/gridhexagondots.scad": ("flat", [
         ("default", []),
         ("small", ["grid=6", "shift=[0.7185,0.3805]"]),
-        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.5185,0.1305]"]),
     ]),
     "patterns/grid-hexagon-rosettes/gridhexagonrosettes.scad": ("flat", [
         ("default", []),
         ("small", ["grid=6", "shift=[0.1185,0.8305]"]),
-        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.9685,0.1305]"]),
     ]),
     "patterns/grid-hexagon-islands/gridhexagonislands.scad": ("flat", [
         ("default", []),
         ("small", ["grid=6", "shift=[0.0685,0.8305]"]),
-        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.6685,0.2305]"]),
     ]),
     "patterns/grid-hexagon-ripples/gridhexagonripples.scad": ("flat", [
         ("default", []),
         ("small", ["grid=6", "shift=[0.2185,0.0805]"]),
-        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.1185,0.6305]"]),
     ]),
     "patterns/grid-hexagon-slats/gridhexagonslats.scad": ("flat", [
         ("default", []),
         ("small", ["grid=6", "shift=[0.2685,0.6805]"]),
-        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.8185,0.4305]"]),
     ]),
     "patterns/grid-hexagon-pairs/gridhexagonpairs.scad": ("flat", [
         ("default", []),
         ("small", ["grid=6", "shift=[0.5685,0.5305]"]),
-        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.2185,0.6805]"]),
     ]),
     "patterns/grid-hexagon-rows-double/gridhexagonrowsdouble.scad": ("flat", [
         ("default", []),
         ("small", ["grid=6", "shift=[0.1185,0.7305]"]),
-        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.9185,0.7805]"]),
     ]),
     "patterns/grid-hexagon-rows-wide/gridhexagonrowswide.scad": ("flat", [
         ("default", []),
         ("small", ["grid=6", "shift=[0.2685,0.9305]"]),
-        ("200mm", ["sheetwidth=200", "sheetheight=200", "shift=[0.9185,0.9305]"]),
     ]),
     "patterns/flagstone-square/flagstonesquare.scad": ("flat", [
         ("default", []),
@@ -318,6 +313,10 @@ VARIATIONS = {
         ("90-45", ["apexangle=90", "apexangle2=45"]),
     ]),
 }
+# the difficulty levels and test pieces (tools/levels.py)
+for _scad, (_, _variations) in VARIATIONS.items():
+    _folder = _scad.split("/")[1]
+    _variations += [(_l, levels_of.defines(_folder, _l)) for _l in levels_of.LEVELS.get(_folder, ())]
 
 
 def sequence_check(scad, defines):

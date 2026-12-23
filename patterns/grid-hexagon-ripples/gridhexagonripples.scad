@@ -24,7 +24,11 @@
 // Variations (all checked with tools/check_all.py):
 //   grid = 7, shift = [0.7185, 0.8805]            default
 //   grid = 6, shift = [0.2185, 0.0805]            smaller twists
-//   sheetwidth = sheetheight = 200, shift = [0.1185, 0.6305]
+// Levels (tools/levels.py: their STL files and guides are here too):
+//   grid = 10, sheetwidth = sheetheight = 80, shift = [0.7238, 0.5254]         test
+//   grid = 14, sheetwidth = sheetheight = 200, shift = [0.0571, 0.3171]        easy
+//   grid = 10, sheetwidth = sheetheight = 200, shift = [0.5571, 0.6921]        medium
+//   grid = 7, sheetwidth = sheetheight = 200, shift = [0.1185, 0.6305]         hard
 
 use <../../lib/creasesheet.scad>
 use <../../lib/periodic.scad>

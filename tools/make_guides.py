@@ -36,7 +36,8 @@ import layers  # noqa: E402
 import render3d  # noqa: E402
 import rigid  # noqa: E402
 import verify_creases as vc  # noqa: E402
-from guide_info import COMMON_TIPS, GUIDES, PRECREASE  # noqa: E402
+from guide_info import COMMON_TIPS, GUIDES, LEVEL_INFO, PRECREASE  # noqa: E402
+import levels as levels_of  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W_IN, H_IN = 8.5, 11.0
@@ -47,9 +48,9 @@ plt.rcParams.update({"font.family": "DejaVu Sans", "pdf.fonttype": 42})
 
 
 # ------------------------------------------------------------------ analysis
-def analyse(folder, info):
+def analyse(folder, info, level=None):
     scad = glob.glob(os.path.join(ROOT, "patterns", folder, "*.scad"))[0]
-    sheet, creases, holes = vc.run_openscad(scad, [])
+    sheet, creases, holes = vc.run_openscad(scad, levels_of.defines(folder, level) if level else [])
     g = vc.build_graph(sheet, creases)
     faces, inner, T, worst, unreached = vc.fold(g, sheet.get("cutouts", []))
     verr, vinfo = vc.check_vertices(g, sheet)
@@ -57,7 +58,7 @@ def analyse(folder, info):
     sol = vc.solve_mv(g, sheet, prefer={e: mv for e, mv in g.edges.items() if mv != vc.BOUNDARY})
     pts = np.vstack([(T[k][:2, :2] @ np.array([g.pts[v] for v in faces[k]]).T).T + T[k][:2, 2] for k in inner])
     folded = pts.max(0) - pts.min(0)
-    d = dict(scad=scad, name=os.path.basename(scad)[:-5], sheet=sheet, creases=creases, holes=holes,
+    d = dict(scad=scad, name=os.path.basename(scad)[:-5] + (f"-{level}" if level else ""), sheet=sheet, creases=creases, holes=holes,
              g=g, faces=faces, inner=inner, T=T, ok=not verr and worst < 1e-3 and not unreached,
              vertices=vinfo["vertices"], min_sector=vinfo["min_sector"], solver=sol is not None,
              folded=folded, notes=notes, warns=warns)
@@ -205,7 +206,7 @@ def page_front(pdf, d, info):
     scale_txt = ("Lines seen from the printed (grooved) face. "
                  + (f"Actual size ({w:g} x {h:g} mm) at 100 % print scale: lay the print on it to check."
                     if scale >= 0.999 else f"Scale 1:{1 / scale:.2f} (the sheet is {w:g} x {h:g} mm)."))
-    fig.text(lx / W_IN, (ly - 0.2) / H_IN, scale_txt, fontsize=7.8, color="0.25", va="top")
+    fig.text(min(lx, 1.3) / W_IN, (ly - 0.2) / H_IN, scale_txt, fontsize=7.8, color="0.25", va="top")
 
     # what the print is / what was checked
     sh = sheet
@@ -217,7 +218,7 @@ def page_front(pdf, d, info):
                if sh["holediameter"] > 0 and d["holes"] else "."),
             f"{len(d['creases'])} crease lines, {d['vertices']} vertices, {len(d['inner'])} panels; "
             f"narrowest panel {d['narrowest']:.1f} mm.",
-            f"Files: {d['name']}.scad (OpenSCAD source, every size is a parameter), {stl} (ready to "
+            f"Files: {os.path.basename(d['scad'])} (OpenSCAD source, every size is a parameter), {stl} (ready to "
             "print).",
             "Print flat, grooved face up, 0.2 mm layers, in PETG (ASA breaks instead of folding) on "
             "hairsprayed glass. The first layer is half the sheet: fine Z offset, level bed; cancel if it "
@@ -319,10 +320,16 @@ def page_back(pdf, d, info, mesh, states):
     plt.close(fig)
 
 
-def make(folder):
+def make(folder, level=None):
     info = GUIDES[folder]
-    print(f"{folder}", flush=True)
-    d = analyse(folder, info)
+    if level:
+        _, hexes, triangles = levels_of.LEVELS[folder][level]
+        tag, about, steps = LEVEL_INFO[level]
+        n = f"{hexes or 'no'} whole hexagon twist{'s' if hexes > 1 else ''} and {triangles} whole triangle twists"
+        info = dict(info, title=f"{info['title']}: {level}", tagline=tag, about=about.format(twists=n, title=info["title"]),
+                    steps=steps or info["steps"])
+    print(f"{folder}" + (f" ({level})" if level else ""), flush=True)
+    d = analyse(folder, info, level)
     mesh, states, reports = simulate(d, info)
     out = os.path.join(ROOT, "patterns", folder, d["name"] + "-guide.pdf")
     with PdfPages(out) as pdf:
@@ -332,8 +339,9 @@ def make(folder):
         meta["Title"] = f"{info['title']}: folding guide"
         meta["Subject"] = "3D printed origami"
     f, az, el = info["hero"][0][:3]
-    render3d.save(image(states, mesh, f, az, el, (480, 360)),
-                  os.path.join(ROOT, "patterns", folder, "preview.png"))
+    if not level:
+        render3d.save(image(states, mesh, f, az, el, (480, 360)),
+                      os.path.join(ROOT, "patterns", folder, "preview.png"))
     print(f"  -> {os.path.relpath(out, ROOT)}", flush=True)
     return d, reports
 
@@ -342,7 +350,8 @@ def main():
     args = sys.argv[1:]
     folders = [f for f in GUIDES if not args or any(a in f for a in args)]
     for f in folders:
-        make(f)
+        for level in [None, *levels_of.LEVELS.get(f, ())]:
+            make(f, level)
 
 
 if __name__ == "__main__":

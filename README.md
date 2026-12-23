@@ -10,6 +10,9 @@ Each pattern has its own folder in [`patterns/`](patterns) containing:
 
 * `<name>.scad`: the OpenSCAD source. Every size and angle is a parameter.
 * `<name>.stl`: the default model, ready to slice.
+* `<name>-test.stl`, `-easy`, `-medium`, `-hard` (eight grid patterns): a small
+  test piece and three [difficulty levels](#test-pieces-and-difficulty-levels),
+  each with its own guide.
 * `<name>-guide.pdf`: a black-and-white folding guide on one US-letter sheet,
   printed on both sides.
   * **Front:** the mountain/valley crease pattern, at actual size for the
@@ -47,6 +50,49 @@ flat. The Resch triangles go further: their creases stop part-way (a crease
 can carry a fourth value, the part of a full fold it ends at), so they fold
 into a relief and are never pressed flat. Each `.scad` file's header lists the variations that were checked; the
 exact settings are in [`tools/check_all.py`](tools/check_all.py).
+
+### Test pieces and difficulty levels
+
+The eight newest grid patterns come in four more sizes, from the same creases.
+Only the grid unit and the piece of the pattern on the sheet change:
+
+* **Test, 80 x 80 mm, grid 10** (5 to 9 whole twists): one hexagon twist and
+  the triangle twists round it. Print it first, to see whether the grooves fold
+  without breaking and to learn both twists. Its creases are as large as on the
+  medium sheet.
+* **Easy, 200 x 200 mm, grid 14** (23 to 34 twists): few, large twists; the easy slats
+  have triangle twists only, which close furthest in the simulation.
+* **Medium, 200 x 200 mm, grid 10** (42 to 64 twists).
+* **Hard, 200 x 200 mm, grid 7** (80 to 130 twists): many small ones.
+
+A larger grid makes the panels bend less, because bending goes with thickness
+divided by size: the peak in the PETG simulation is 10 to 16 % on the easy sheets
+and 13 to over 50 % on the hard ones. That is still past PETG's limit (about
+2.5 %), so expect marks at the twists at every level. A larger *sheet* with the
+same grid only adds twists.
+
+Every one passes `check_all.py`, and the whole fold of every one is proved,
+folded flat, for a thin sheet that bends like paper (see [the whole fold,
+proved](#the-whole-fold-proved)). The sheets are cut from the fold of one repeat;
+for the slats test piece that fold was relaxed further, because a tight spot
+beside the hexagon weighs more on so small a sheet. In the table: whole twists on the sheet; where
+the PETG simulation jams (part of the fold) and its peak bending there.
+
+| Pattern | Test, 80 mm | Easy, 200 mm | Medium, 200 mm | Hard, 200 mm |
+|:--|:--|:--|:--|:--|
+| [Grid hexagon dots](patterns/grid-hexagon-dots) | 7 twists<br>53 %, 16 %<br>[STL](patterns/grid-hexagon-dots/gridhexagondots-test.stl) · [guide](patterns/grid-hexagon-dots/gridhexagondots-test-guide.pdf) · [video](patterns/grid-hexagon-dots/gridhexagondots-test-proof.mp4) | 23 twists<br>61 %, 11 %<br>[STL](patterns/grid-hexagon-dots/gridhexagondots-easy.stl) · [guide](patterns/grid-hexagon-dots/gridhexagondots-easy-guide.pdf) · [video](patterns/grid-hexagon-dots/gridhexagondots-easy-proof.mp4) | 46 twists<br>56 %, 18 %<br>[STL](patterns/grid-hexagon-dots/gridhexagondots-medium.stl) · [guide](patterns/grid-hexagon-dots/gridhexagondots-medium-guide.pdf) · [proof](patterns/grid-hexagon-dots/gridhexagondots-medium-proof.json) | 95 twists<br>41 %, over 50 %<br>[STL](patterns/grid-hexagon-dots/gridhexagondots-hard.stl) · [guide](patterns/grid-hexagon-dots/gridhexagondots-hard-guide.pdf) · [proof](patterns/grid-hexagon-dots/gridhexagondots-hard-proof.json) |
+| [Grid hexagon rosettes](patterns/grid-hexagon-rosettes) | 7 twists<br>61 %, 18 %<br>[STL](patterns/grid-hexagon-rosettes/gridhexagonrosettes-test.stl) · [guide](patterns/grid-hexagon-rosettes/gridhexagonrosettes-test-guide.pdf) · [video](patterns/grid-hexagon-rosettes/gridhexagonrosettes-test-proof.mp4) | 29 twists<br>58 %, 15 %<br>[STL](patterns/grid-hexagon-rosettes/gridhexagonrosettes-easy.stl) · [guide](patterns/grid-hexagon-rosettes/gridhexagonrosettes-easy-guide.pdf) · [video](patterns/grid-hexagon-rosettes/gridhexagonrosettes-easy-proof.mp4) | 58 twists<br>58 %, 23 %<br>[STL](patterns/grid-hexagon-rosettes/gridhexagonrosettes-medium.stl) · [guide](patterns/grid-hexagon-rosettes/gridhexagonrosettes-medium-guide.pdf) · [proof](patterns/grid-hexagon-rosettes/gridhexagonrosettes-medium-proof.json) | 107 twists<br>39 %, 29 %<br>[STL](patterns/grid-hexagon-rosettes/gridhexagonrosettes-hard.stl) · [guide](patterns/grid-hexagon-rosettes/gridhexagonrosettes-hard-guide.pdf) · [proof](patterns/grid-hexagon-rosettes/gridhexagonrosettes-hard-proof.json) |
+| [Grid hexagon islands](patterns/grid-hexagon-islands) | 7 twists<br>56 %, 15 %<br>[STL](patterns/grid-hexagon-islands/gridhexagonislands-test.stl) · [guide](patterns/grid-hexagon-islands/gridhexagonislands-test-guide.pdf) · [video](patterns/grid-hexagon-islands/gridhexagonislands-test-proof.mp4) | 25 twists<br>61 %, 13 %<br>[STL](patterns/grid-hexagon-islands/gridhexagonislands-easy.stl) · [guide](patterns/grid-hexagon-islands/gridhexagonislands-easy-guide.pdf) · [video](patterns/grid-hexagon-islands/gridhexagonislands-easy-proof.mp4) | 44 twists<br>61 %, 17 %<br>[STL](patterns/grid-hexagon-islands/gridhexagonislands-medium.stl) · [guide](patterns/grid-hexagon-islands/gridhexagonislands-medium-guide.pdf) · [proof](patterns/grid-hexagon-islands/gridhexagonislands-medium-proof.json) | 93 twists<br>39 %, 22 %<br>[STL](patterns/grid-hexagon-islands/gridhexagonislands-hard.stl) · [guide](patterns/grid-hexagon-islands/gridhexagonislands-hard-guide.pdf) · [proof](patterns/grid-hexagon-islands/gridhexagonislands-hard-proof.json) |
+| [Grid hexagon ripples](patterns/grid-hexagon-ripples) | 6 twists<br>68 %, 13 %<br>[STL](patterns/grid-hexagon-ripples/gridhexagonripples-test.stl) · [guide](patterns/grid-hexagon-ripples/gridhexagonripples-test-guide.pdf) · [video](patterns/grid-hexagon-ripples/gridhexagonripples-test-proof.mp4) | 28 twists<br>56 %, 12 %<br>[STL](patterns/grid-hexagon-ripples/gridhexagonripples-easy.stl) · [guide](patterns/grid-hexagon-ripples/gridhexagonripples-easy-guide.pdf) · [video](patterns/grid-hexagon-ripples/gridhexagonripples-easy-proof.mp4) | 55 twists<br>46 %, 18 %<br>[STL](patterns/grid-hexagon-ripples/gridhexagonripples-medium.stl) · [guide](patterns/grid-hexagon-ripples/gridhexagonripples-medium-guide.pdf) · [proof](patterns/grid-hexagon-ripples/gridhexagonripples-medium-proof.json) | 112 twists<br>46 %, 32 %<br>[STL](patterns/grid-hexagon-ripples/gridhexagonripples-hard.stl) · [guide](patterns/grid-hexagon-ripples/gridhexagonripples-hard-guide.pdf) · [proof](patterns/grid-hexagon-ripples/gridhexagonripples-hard-proof.json) |
+| [Grid hexagon slats](patterns/grid-hexagon-slats) | 5 twists<br>61 %, 15 %<br>[STL](patterns/grid-hexagon-slats/gridhexagonslats-test.stl) · [guide](patterns/grid-hexagon-slats/gridhexagonslats-test-guide.pdf) · [video](patterns/grid-hexagon-slats/gridhexagonslats-test-proof.mp4) | 24 twists<br>90 %, 16 %<br>[STL](patterns/grid-hexagon-slats/gridhexagonslats-easy.stl) · [guide](patterns/grid-hexagon-slats/gridhexagonslats-easy-guide.pdf) · [video](patterns/grid-hexagon-slats/gridhexagonslats-easy-proof.mp4) | 48 twists<br>78 %, 20 %<br>[STL](patterns/grid-hexagon-slats/gridhexagonslats-medium.stl) · [guide](patterns/grid-hexagon-slats/gridhexagonslats-medium-guide.pdf) · [proof](patterns/grid-hexagon-slats/gridhexagonslats-medium-proof.json) | 99 twists<br>68 %, 30 %<br>[STL](patterns/grid-hexagon-slats/gridhexagonslats-hard.stl) · [guide](patterns/grid-hexagon-slats/gridhexagonslats-hard-guide.pdf) · [proof](patterns/grid-hexagon-slats/gridhexagonslats-hard-proof.json) |
+| [Grid hexagon pairs](patterns/grid-hexagon-pairs) | 7 twists<br>75 %, 9 %<br>[STL](patterns/grid-hexagon-pairs/gridhexagonpairs-test.stl) · [guide](patterns/grid-hexagon-pairs/gridhexagonpairs-test-guide.pdf) · [video](patterns/grid-hexagon-pairs/gridhexagonpairs-test-proof.mp4) | 24 twists<br>51 %, 11 %<br>[STL](patterns/grid-hexagon-pairs/gridhexagonpairs-easy.stl) · [guide](patterns/grid-hexagon-pairs/gridhexagonpairs-easy-guide.pdf) · [video](patterns/grid-hexagon-pairs/gridhexagonpairs-easy-proof.mp4) | 45 twists<br>48 %, 18 %<br>[STL](patterns/grid-hexagon-pairs/gridhexagonpairs-medium.stl) · [guide](patterns/grid-hexagon-pairs/gridhexagonpairs-medium-guide.pdf) · [proof](patterns/grid-hexagon-pairs/gridhexagonpairs-medium-proof.json) | 80 twists<br>53 %, 23 %<br>[STL](patterns/grid-hexagon-pairs/gridhexagonpairs-hard.stl) · [guide](patterns/grid-hexagon-pairs/gridhexagonpairs-hard-guide.pdf) · [proof](patterns/grid-hexagon-pairs/gridhexagonpairs-hard-proof.json) |
+| [Grid double hexagon rows](patterns/grid-hexagon-rows-double) | 6 twists<br>65 %, 13 %<br>[STL](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-test.stl) · [guide](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-test-guide.pdf) · [video](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-test-proof.mp4) | 24 twists<br>65 %, 12 %<br>[STL](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-easy.stl) · [guide](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-easy-guide.pdf) · [video](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-easy-proof.mp4) | 42 twists<br>63 %, 16 %<br>[STL](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-medium.stl) · [guide](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-medium-guide.pdf) · [proof](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-medium-proof.json) | 85 twists<br>41 %, 23 %<br>[STL](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-hard.stl) · [guide](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-hard-guide.pdf) · [proof](patterns/grid-hexagon-rows-double/gridhexagonrowsdouble-hard-proof.json) |
+| [Grid wide hexagon rows](patterns/grid-hexagon-rows-wide) | 9 twists<br>56 %, 13 %<br>[STL](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-test.stl) · [guide](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-test-guide.pdf) · [video](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-test-proof.mp4) | 34 twists<br>70 %, 10 %<br>[STL](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-easy.stl) · [guide](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-easy-guide.pdf) · [video](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-easy-proof.mp4) | 64 twists<br>56 %, 15 %<br>[STL](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-medium.stl) · [guide](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-medium-guide.pdf) · [proof](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-medium-proof.json) | 130 twists<br>32 %, 13 %<br>[STL](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-hard.stl) · [guide](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-hard-guide.pdf) · [proof](patterns/grid-hexagon-rows-wide/gridhexagonrowswide-hard-proof.json) |
+
+```
+python3 tools/levels.py slats --list                 # the OpenSCAD settings of each level
+python3 tools/levels.py slats --level test           # make its STL file again
+```
 
 ## Modular origami
 
