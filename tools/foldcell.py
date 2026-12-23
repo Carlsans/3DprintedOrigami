@@ -653,6 +653,23 @@ def choices(cell, want=12, alike=4, near=None):
     return out
 
 
+def doubled(cell, along):
+    """The same pattern with a repeat of two cells, along A (0) or B (1): more
+    room for the mountains and valleys. (The sheet's shift halves along it.)"""
+    n = len(cell["points"])
+    step = np.array(cell["AB"[along]], float)
+    out = dict(cell, points=np.concatenate([cell["points"], np.array(cell["points"]) + step]))
+    out["AB"[along]] = 2 * step
+    sides, pleats = [], []
+    for k in (0, 1):
+        for e, (i, j, *s, m) in enumerate(cell["creases"]):
+            to = k + s[along]
+            s[along] = to // 2
+            (sides if e < n else pleats).append((i + k * n, j + (to % 2) * n, *s, m))
+    out["creases"] = sides + pleats
+    return out
+
+
 def trial(cell, scale, mv, limit=35.0):
     """A short coarse fold of the cell with these mountains and valleys:
     (score, least crease angle, hardest strain, does it fold shut). The score is
@@ -691,7 +708,8 @@ def _trial(job):
 
 def arrange(cell, scale, tries=300, jobs=4, name="", start=(), stop=3, log=print):
     """Mountains and valleys with which the cell folds shut, the least strained
-    first: the easiest arrangements are folded, then the nearest neighbours of
+    first, then up to three that fold every crease some way within the limits
+    (their strain is given as 10 and more). The easiest arrangements are folded, then the nearest neighbours of
     those that fold furthest, again and again. [(strain, mountains/valleys)]"""
     from concurrent.futures import ProcessPoolExecutor
     import multiprocessing as mp
@@ -713,7 +731,8 @@ def arrange(cell, scale, tries=300, jobs=4, name="", start=(), stop=3, log=print
                     new = [n for n in new if n not in done and tuple(-x for x in n) not in done and n not in todo]
                     todo += new[:2]
                 k += 1
-    return sorted(found)
+    part = sorted((m for m in done if not done[m][3] and done[m][0] > 24), key=lambda m: -done[m][0])[:3]
+    return sorted(found) + [(100 - done[m][0], m) for m in part]
 
 
 def valid(bl, K, most=0.97):
@@ -798,7 +817,7 @@ def main():
             cell = rg.read_cell(f)
             print(name, flush=True)
             for k, (st, mv) in enumerate(arrange(cell, scale_of(f), a.arrange, a.jobs, name, log=lambda x: print(x, flush=True))):
-                print(f"  {name}-{k}: folds shut, strain {st:.2f}", flush=True)
+                print(f"  {name}-{k}: " + (f"folds shut, strain {st:.2f}" if st < 10 else f"folds every crease about {100 - st:.0f} degrees within the limits"), flush=True)
                 if a.out:                                 # beside the patterns' folder, so that ../../lib is found
                     d = os.path.join(a.out, f"{name}-{k}")
                     os.makedirs(d, exist_ok=True)

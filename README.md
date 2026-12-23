@@ -382,7 +382,7 @@ other: it says whether the creases allow the motion at all.
 | Grid hexagon bands | jams at 24 % | 19 % | 35 % | [video](patterns/grid-hexagon-bands/gridhexagonbands-fold.mp4) · [stress map](patterns/grid-hexagon-bands/gridhexagonbands-stress.png) |
 | Grid sparse hexagons | jams at 22 % | 15 % | jams too | [video](patterns/grid-hexagon-sparse/gridhexagonsparse-fold.mp4) · [stress map](patterns/grid-hexagon-sparse/gridhexagonsparse-stress.png) |
 | Grid hexagon weave | jams at 19 % | 14 % | over 50 % | [video](patterns/grid-hexagon-weave/gridhexagonweave-fold.mp4) · [stress map](patterns/grid-hexagon-weave/gridhexagonweave-stress.png) |
-| Grid hexagon clusters | jams at 17 % | 16 % | over 50 % | [video](patterns/grid-hexagon-clusters/gridhexagonclusters-fold.mp4) · [stress map](patterns/grid-hexagon-clusters/gridhexagonclusters-stress.png) |
+| Grid hexagon clusters | jams at 29 % | 18 % | 33 % | [video](patterns/grid-hexagon-clusters/gridhexagonclusters-fold.mp4) · [stress map](patterns/grid-hexagon-clusters/gridhexagonclusters-stress.png) |
 | Grid hexagon braid | jams at 19 % | 18 % | jams too | [video](patterns/grid-hexagon-braid/gridhexagonbraid-fold.mp4) · [stress map](patterns/grid-hexagon-braid/gridhexagonbraid-stress.png) |
 
 * **The Miura family, the five rigid tessellations and the Resch triangles
@@ -461,16 +461,17 @@ twist with six equal sides jams early in these patterns; on the same lines, some
 arrangements with three mountain and three valley sides fold all the way. No
 simple rule was found that tells which ones, so `tools/foldcell.py --arrange`
 folds one repeat briefly with each candidate, and goes on from the ones that
-get furthest. These patterns were given an arrangement found that way: Grid hexagon columns, Grid hexagon diagonals, Grid hexagon zigzag.
+get furthest. These patterns were given an arrangement found that way: Grid hexagon clusters, Grid hexagon columns, Grid hexagon diagonals, Grid hexagon zigzag.
 The grooves are all on one side of the print, so the STL files are the same as
 before; only the guides changed.
 
-Proved so far: 8 of 20. A pattern that is missing isn't
+Proved so far: 9 of 20. A pattern that is missing isn't
 impossible, only not proved yet.
 
 | Pattern | Steps checked | Stretch, 99 % of the sheet | Worst triangle | Creases end at (mean / least) | Ends | Found | |
 |---|---|---|---|---|---|---|---|
 | Grid hexagon bands | 485 | 0.9 % | 2.1 % | 180° / 178° | flat | opened, reversed | [video](patterns/grid-hexagon-bands/gridhexagonbands-proof.mp4) · [report](patterns/grid-hexagon-bands/gridhexagonbands-proof.json) |
+| Grid hexagon clusters | 122 | 1.0 % | 1.7 % | 178° / 172° | flat | one repeat, forwards | [video](patterns/grid-hexagon-clusters/gridhexagonclusters-proof.mp4) · [report](patterns/grid-hexagon-clusters/gridhexagonclusters-proof.json) |
 | Grid hexagon columns | 68 | 0.9 % | 1.2 % | 142° / 96° | partly closed | one repeat, forwards | [video](patterns/grid-hexagon-columns/gridhexagoncolumns-proof.mp4) · [report](patterns/grid-hexagon-columns/gridhexagoncolumns-proof.json) |
 | Grid spaced hexagon columns | 405 | 0.5 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.mp4) · [report](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-proof.json) |
 | Grid wide hexagon columns | 462 | 0.6 % | 2.5 % | 180° / 179° | flat | opened, reversed | [video](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.mp4) · [report](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-proof.json) |
