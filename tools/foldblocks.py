@@ -290,7 +290,7 @@ def recipe(b, mv, at):
 
 
 # ----------------------------------------------------------------- the fold
-def follow(sh, delay, C, membrane=100.0, crease=3.0, panel=0.05, turn=5.0, limit=60.0, path=fp.Path, el=None, log=None):
+def follow(sh, delay, C, membrane=100.0, crease=3.0, panel=0.05, turn=5.0, limit=60.0, path=fp.Path, el=None, most=0.03, log=None):
     """Fold the flat sheet along the recipe (delay per hinge), no crease more
     than turn degrees further at a time. Every shape on the way."""
     el = el or fp.Elastic(sh, membrane)
@@ -322,7 +322,7 @@ def follow(sh, delay, C, membrane=100.0, crease=3.0, panel=0.05, turn=5.0, limit
     if a.min() < 170:                                     # what the recipe left open: pushed shut, harder and harder
         fp.live.stage = "closing"
         el.target = full.copy()
-        for push in (2, 4, 8, 16, 32):
+        for push in (2, 4, 8, 16, 32) if most < 0.1 else (2, 4, 8, 16, 32, 64, 128, 32, 8, 2):
             el.k = np.where(cr, push * crease * sh.s.kh, panel * sh.s.kh)
             for _ in range(4):
                 X = P.step(X, iters=12, tol=2e-3)
@@ -330,7 +330,7 @@ def follow(sh, delay, C, membrane=100.0, crease=3.0, panel=0.05, turn=5.0, limit
             a = np.degrees(el.ref * np.sign(full))[cr]
             if log:
                 log(f"    closing x{push}: {a.mean():4.0f}, least {a.min():4.0f}, stretch {100 * el.stretch(X).max():.2f} %")
-            if a.min() > 170 or el.stretch(X).max() > 0.03 or time.time() - t0 > limit:
+            if a.min() > 170 or el.stretch(X).max() > most or time.time() - t0 > limit:
                 break
     return np.array(P.trail), a
 

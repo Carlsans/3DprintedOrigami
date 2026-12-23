@@ -92,6 +92,7 @@ class Cell:
                 tris.append(tuple(loop[k] for k in t))
                 owner.append(f)
         pts = [tuple(p) for p in P]
+        self.parents = []                                 # (a point and a copy of a point) each added point lies between
         for _ in range(refine):
             mid, new, kind, own = {}, [], {}, []
             where = lambda p: np.array(pts[p[0]]) + p[1] * self.A + p[2] * self.B
@@ -104,6 +105,7 @@ class Cell:
                     mid[key] = (len(pts), lead)
                     a, b = (lead, 0, 0), key[1]
                     pts.append(tuple(0.5 * (where(a) + where(b))))
+                    self.parents.append((lead, b))
                 n = mid[key][0]
                 # the copy of the midpoint that lies between p and q
                 d = 0.5 * (where(p) + where(q)) - np.array(pts[n])
@@ -219,6 +221,14 @@ class Block:
         self.S = sp.kron(self.S1, sp.eye(3)).tocsr()
         self.back = np.linalg.pinv(self.S1.toarray())     # a shape back to the cell's points and the lattice
 
+    def finer(self, other, X):
+        """The shape X of the same cell with a coarser mesh (other), on this one."""
+        Y = other.back @ X
+        a, b, Y = Y[-2], Y[-1], list(Y[:-2])
+        for p, (q, i, j) in self.cell.parents[len(Y) - (self.cell.n - len(self.cell.parents)):]:
+            Y.append(0.5 * (Y[p] + Y[q] + i * a + j * b))
+        return self.S1 @ np.vstack([Y, a, b])
+
     def centres(self):
         """Every regular 3-, 4- and 6-sided panel: a twist, or it would do as
         one (for turns(): centre, radius, corners)."""
@@ -277,16 +287,71 @@ def view(bl):
     return SimpleNamespace(V=bl.V, tris=bl.tris, n=bl.n, s=bl.whole, flat=bl.V, edges=bl.edges)
 
 
-def fold_cell(bl, limit=300.0, log=None):
-    delay, off = bl.cell.recipe()
-    el = fp.Elastic(bl, 100.0)
-    begin, fp.live.begin = fp.live.begin, lambda sh, C: None
-    try:
-        begin(view(bl), np.zeros((0, 4)))
-        K, a = fb.follow(bl, np.where(bl.s.crease, delay[bl.line], 0.0), None, el=el, path=CellPath, limit=limit, log=log)
-    finally:
-        fp.live.begin = begin
-    return K, a, off
+def strain(el, X):
+    """How near the limits of a proof the sheet is stretched (1: at them): 99 %
+    of it under 1 %, the worst triangle under 3 %."""
+    st = el.stretch(X)
+    o = np.argsort(st)
+    w = np.cumsum(el.s.area[o])
+    return max(st[o][np.searchsorted(w, 0.99 * w[-1])] / fp.LIMITS["stretch_99"], st.max() / fp.LIMITS["stretch_max"])
+
+
+def drive(bl, X, way, membrane=1000.0, panel=0.02, steps=80, most=0.9, even=3.0, stall=30, limit=300.0, log=None):
+    """The cell folded (way 1, from the flat sheet) or opened (way -1, from a
+    folded shape) along the recipe, the creases pushed as hard as the paper
+    bears it: harder while nothing moves, less when strain() passes most.
+    Creases that lag behind the others get up to 1 + even times the push.
+    Returns every shape passed, the angle of every crease hinge at each (+: the
+    way it is drawn), and whether it got to the end."""
+    delay, _ = bl.cell.recipe()
+    cr, full = bl.s.crease, bl.s.full
+    delay = np.where(cr, delay[bl.line], 0.0)
+    el = fp.Elastic(bl, membrane)
+    el.soft, el.stiff, el.right = 1.2, 1.0, 30.0 if way > 0 else 1.0
+    el.ref = np.zeros(len(cr)) if way > 0 else full.copy()
+    el.ref = el.phi(X)
+    P = CellPath(bl, el, drag=1e-6)
+    P.ip.set_num_threads(1)
+    P.trail = [X]
+    begin, t0 = fp.live.begin, time.time()
+    begin(view(bl), np.zeros((0, 4)))
+    fp.live.stage = "folding the cell" if way > 0 else "opening the cell"
+    s0, s1 = -4.5, 5.0 - delay[cr].min()
+    push, u, seen, marks = 1.0, 0.0, [], []
+    sgn = np.sign(full)
+    while time.time() - t0 < limit:
+        u = min(1.0, u + 1 / steps)
+        s = s0 + u * (s1 - s0) if way > 0 else s1 - u * (s1 - s0)
+        share = 2 / math.pi * np.arctan(np.exp(np.minimum(s + delay, 50.0))) * cr
+        if u >= 1:
+            share = cr * (1.0 if way > 0 else 0.0)
+        el.target = full * share
+        now = np.clip(el.ref * sgn / math.pi, -1, 1)
+        lag = np.clip(way * (share - now), 0, 1) * cr
+        el.k = np.where(cr, push * (1 + even * lag) * bl.s.kh, panel * bl.s.kh)
+        X = P.step(X, iters=4, tol=2e-3)
+        el.ref = el.phi(X)
+        a = np.degrees(el.ref * sgn)[cr]
+        st = strain(el, X)
+        marks += [(a.min(), st)] * (len(P.trail) - len(marks))
+        seen.append(a.mean())
+        if st > most:
+            push = max(push / 1.5, 0.05)
+        elif len(seen) > 1 and way * (seen[-1] - seen[-2]) < 0.5:
+            push = min(push * 1.15, 1e4)
+        fp.live.detail = f"creases {a.mean():.0f} (least {a.min():.0f}), strain {st:.2f}"
+        if log:
+            log(f"    {'fold' if way > 0 else 'open'} {len(seen)}: wanted {180 * share[cr].mean():4.0f}, is {a.mean():4.0f}, least {a.min():4.0f}, most {a.max():4.0f}, strain {st:.2f}, push {push:.1f}")
+        if way > 0 and a.min() > 172 or way < 0 and np.degrees(np.abs(el.ref).max()) < 0.5:
+            break
+        if u >= 1 and len(seen) > stall and np.ptp(seen[-stall:]) < 0.5:
+            break
+    K, end = list(P.trail), way > 0 and a.min() > 170
+    if way < 0:
+        flat = foldsim.kabsch(np.column_stack([bl.V, np.zeros(bl.n)]), X)
+        end = np.degrees(np.abs(el.ref).max()) < 5 and fp.clear(P, X, flat)
+        K += [flat] * bool(end)
+    return np.array(K), np.array(marks + [marks[-1]] * (len(K) - len(marks))), end
 
 
 def scale_of(scad):
@@ -435,74 +500,140 @@ class Cut:
         return np.array(out)
 
 
-def polish(bl, K, limit=0.007, far=1.5, rounds=12, link=1e-3, seconds=120.0, log=None):
-    """The motion of the cell with every step clear and stretching the sheet
-    less than limit, also between two shapes: shapes left out where they
-    aren't needed, added half way and relaxed where they are."""
+def polish(bl, K, most=0.9, far=1.5, rounds=30, link=1e-3, membrane=1000.0, seconds=300.0, log=None):
+    """The motion of the cell with every step clear and the sheet stretched
+    less than the limits of a proof (strain() under most), also between two
+    shapes: shapes left out where they aren't needed, added half way and
+    relaxed where they are. The way over a hard spot settles into the one that
+    stretches the sheet least."""
     t0 = time.time()
-    el = fp.Elastic(bl, 1000.0)
+    el = fp.Elastic(bl, membrane)
     el.k = np.where(bl.s.crease, 0.1 * bl.s.kh, 0.02 * bl.s.kh)
+    At, el.At0 = el.At, el.At / membrane
     P = CellPath(bl, el, drag=0.0)
     P.ip.set_num_threads(1)
+    fp.live.stage = "tightening"
     K = [np.array(X) for X in K]
-    half = lambda a, b: el.stretch(0.5 * (a + b)).max()
-    keep, i = [K[0]], 0                                   # the longest steps that are clear and stretch little
+    size = lambda a, b: np.linalg.norm(b - a, axis=1).max()
+    here = [strain(el, X) for X in K]
+    keep, i = [K[0]], 0                                   # the longest steps that are clear and stretch no more than the way itself
     while i < len(K) - 1:
         good, step = i + 1, 8
         while step:
             j = min(good + step, len(K) - 1)
-            if j > good and np.linalg.norm(K[j] - K[i], axis=1).max() <= far and max(half(K[i], K[j]), el.stretch(K[j]).max()) < 0.7 * limit and fp.clear(P, K[i], K[j]):
+            if j > good and size(K[i], K[j]) <= far and strain(el, 0.5 * (K[i] + K[j])) < max(0.7 * most, 1.05 * max(here[i:j + 1])) and fp.clear(P, K[i], K[j]):
                 good = j
             else:
                 step //= 2
         i = good
         keep.append(K[i])
-    K = keep
+    K, was_ = keep, 1e9
     for n in range(rounds):
-        end = np.array([el.stretch(X).max() for X in K])
-        mid = np.array([half(a, b) for a, b in zip(K[:-1], K[1:])])
+        end = np.array([strain(el, X) for X in K])
+        mid = np.array([strain(el, 0.5 * (a + b)) for a, b in zip(K[:-1], K[1:])])
+        fp.live.detail = f"{len(K)} shapes, strain {max(end.max(), mid.max()):.2f}"
         if log:
-            log(f"    polish {n}: {len(K)} shapes, worst {100 * end.max():.2f} % / {100 * mid.max():.2f} % between, {time.time() - t0:.0f} s")
-        if max(end.max(), mid.max()) < limit or time.time() - t0 > seconds:
+            log(f"    polish {n}: {len(K)} shapes, {(mid > most).sum()} steps over, worst {end.max():.2f} / {mid.max():.2f} between, {time.time() - t0:.0f} s")
+        top = max(end.max(), mid.max())
+        if top < most or time.time() - t0 > seconds:
             break
+        if top > 0.99 * was_:                             # stalled: a stiffer sheet with freer folds
+            if At.max() > 200 * el.At0.max() * membrane:
+                break
+            At, el.k, link = 2.5 * At, 0.6 * el.k, 0.6 * link
+        was_ = top
         out = [K[0]]
-        for k in range(len(K) - 1):
+        for k in range(len(K) - 1):                       # half way: only where the step itself is what stretches
             M = 0.5 * (K[k] + K[k + 1])
-            if max(mid[k], end[k], end[k + 1]) > limit and np.linalg.norm(K[k + 1] - K[k], axis=1).max() > 0.02 and fp.clear(P, K[k], M) and fp.clear(P, M, K[k + 1]):
+            if mid[k] > most and mid[k] > 1.1 * max(end[k], end[k + 1]) and size(K[k], K[k + 1]) > 0.02 and fp.clear(P, K[k], M) and fp.clear(P, M, K[k + 1]):
                 out.append(M)
             out.append(K[k + 1])
-        K, refs, r = out, [], bl.s.full.copy()
-        el.ref = np.zeros(len(r))
+        K, refs = out, []
+        el.ref = np.zeros(len(bl.s.full))
         for X in K:
             el.ref = el.phi(X)
             refs.append(el.ref)
-        for par in (1, 2, 1, 2):
+        for par in (1, 2):
             for k in list(range(par, len(K) - 1, 2)) + ([len(K) - 1] if par == 2 else []):
                 last = k == len(K) - 1
                 a, b = K[k - 1], K[k] if last else K[k + 1]
-                was = fp._worst(el, a, K[k], b)
-                if was < 0.8 * limit:
+                worst = lambda Z: max(strain(el, Y) for Y in ((Z, 0.5 * (a + Z)) if last else (Z, 0.5 * (a + Z), 0.5 * (Z + b))))
+                was = worst(K[k])
+                if was < 0.8 * most:
                     continue
                 el.ref = el.target = refs[k]
+                st = el.stretch(K[k]) / (0.01 * most)
+                el.At = At * (1 + 10 * np.maximum(st - 0.5, 0) ** 2)
                 P.el = el if last else fp.Between(el, (a, b))
                 P.goal, P.pull = (K[k] if last else 0.5 * (a + b)), np.full((bl.n, 3), link)
-                Y = P.step(K[k], iters=10, tol=1e-3)
-                for t in (1.0, 0.5, 0.25):
+                soft = el.k
+                if last:                                  # the end stays as folded as it is
+                    el.k = np.where(bl.s.crease, 100 * bl.s.kh, soft)
+                Y = P.step(K[k], iters=6, tol=2e-3)
+                el.At, el.k = At, soft
+                for t in (1.0, 0.5, 0.25, 0.1):
                     Z = K[k] + t * (Y - K[k])
-                    if fp._worst(el, a, Z, Z if last else b) < was * 0.999 and fp.clear(P, a, Z) and (last or fp.clear(P, Z, b)):
+                    if worst(Z) < was * 0.999 and fp.clear(P, a, Z) and (last or fp.clear(P, Z, b)):
                         K[k] = Z
                         break
+            if time.time() - t0 > seconds:
+                break
     return np.array(K)
 
 
-def prove(scad, sizes=((None, None),), limit=300.0, jobs=2, log=print):
-    """(result per sheet, [(Cut, path)]): fold the cell, cut the sheets, check them."""
+def valid(bl, K, most=0.97):
+    """(shapes up to which the motion keeps the limits, the least and the mean
+    crease angle there): what is left of a motion with a hard spot in it."""
+    el = fp.Elastic(bl, 1000.0)
+    el.ref = np.zeros(len(bl.s.full))
+    cr, sgn = bl.s.crease, np.sign(bl.s.full)
+    best, last = (0, 0.0, 0.0), None
+    for k, X in enumerate(K):
+        if strain(el, X) > most or last is not None and strain(el, 0.5 * (last + X)) > most:
+            break
+        el.ref = el.phi(X)
+        a = np.degrees(el.ref * sgn)[cr]
+        if a.min() > best[1]:
+            best = k + 1, float(a.min()), float(a.mean())
+        last = X
+    return best
+
+
+def cell_path(cell, scale, seconds=300.0, routes=((100.0, 2.5), (10.0, 20.0)), log=print):
+    """The fold of the cell: a coarse, soft sheet finds the way (nothing random:
+    the recipe, pushed as hard as the sheet bears), then the way is tightened
+    with a fine sheet that hardly stretches. (Block, shapes, least and mean
+    crease angle, how far over the limits the hardest spot stayed)"""
+    t0, best = time.time(), None
+    b1, b2 = Block(Cell(cell, scale, 1)), Block(Cell(cell, scale, 2))
+    flat = np.column_stack([b1.V, np.zeros(b1.n)])
+    for membrane, most in routes:
+        K, m, end = drive(b1, flat, 1, membrane=membrane, panel=0.05, most=most, limit=seconds / 5)
+        i = len(K) if end else int(m[:, 0].argmax()) + 1
+        log(f"  route, sheet {membrane:g}: {i} shapes, creases {m[i - 1, 0]:.0f} at least, strain {m[:i, 1].max():.2f}, {time.time() - t0:.0f} s")
+        if m[i - 1, 0] < fp.LIMITS["end_min"]:
+            continue
+        K = polish(b2, [b2.finer(b1, X) for X in K[:i]], seconds=seconds, log=None)
+        el = fp.Elastic(b2)
+        peak = max(max(strain(el, X) for X in K), max(strain(el, 0.5 * (a + b)) for a, b in zip(K[:-1], K[1:])))
+        n, least, mean = valid(b2, K)
+        log(f"  tightened: {len(K)} shapes, hardest spot {peak:.2f} of the limit; valid for {n}: creases {least:.0f} at least, {mean:.0f} on average, {time.time() - t0:.0f} s")
+        if best is None or least > best[2]:
+            best = b2, K[:n], least, mean, peak
+        if least > fp.CLOSED:
+            break
+    return best
+
+
+def prove(scad, sizes=((None, None),), seconds=300.0, jobs=2, log=print):
+    """[(result, Cut, path, twists)] per sheet: fold the cell, cut the sheets
+    out of it, check them from scratch."""
     t0 = time.time()
-    cell = Cell(rg.read_cell(scad), scale_of(scad))
-    bl = Block(cell)
-    K, a, off = fold_cell(bl, limit=limit)
-    log(f"  cell: {len(K)} shapes, creases {a.mean():.0f} on average, {a.min():.0f} at least, {time.time() - t0:.0f} s")
-    K = polish(bl, K, log=log)
+    got = cell_path(rg.read_cell(scad), scale_of(scad), seconds, log=log)
+    if got is None or got[2] < fp.LIMITS["end_min"]:
+        log("  NOT PROVED: no motion of the cell keeps the limits until every crease is folded")
+        return []
+    bl, K = got[:2]
     out = []
     for W, H in sizes:
         cut = Cut(bl, scad, [f"sheetwidth={W}", f"sheetheight={H}"] if W else ())
@@ -510,9 +641,9 @@ def prove(scad, sizes=((None, None),), limit=300.0, jobs=2, log=print):
         Q = np.array([cut.shape(X) for X in K])
         v = fp.verify(cut, Q, jobs, C)
         log(f"  sheet {cut.size[0]:g} x {cut.size[1]:g}: {cut.n} points, {v['steps']} steps, " + ("PASSED" if fp.passed(v) else "NOT PROVED " + "; ".join(fp.failures(v)))
-            + f" | creases {v['end_mean']:.0f} mean, {v['end_min']:.0f} least, closed {v['closed']}, stretch {100 * v['stretch_99']:.2f}/{100 * v['stretch_max']:.2f} %, "
+            + f" | creases {v['end_mean']:.0f} mean, {v['end_min']:.0f} least, stretch {100 * v['stretch_99']:.2f}/{100 * v['stretch_max']:.2f} %, "
             f"{v['twists']} twists turned {v['twist_least']:.2f} at least, {time.time() - t0:.0f} s")
-        out.append((v, cut, Q, C, off))
+        out.append((v, cut, Q, C))
     return out
 
 
@@ -520,11 +651,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scad", nargs="+")
     ap.add_argument("--sheet", type=float, nargs=2, action="append", help="sheet size, mm (default: the file's); may be repeated")
-    ap.add_argument("--limit", type=float, default=300, help="seconds for the fold of the cell")
+    ap.add_argument("--seconds", type=float, default=300, help="for tightening the fold of the cell")
+    ap.add_argument("--out", help="folder for the paths (.npz) and results (.json)")
     a = ap.parse_args()
     for f in a.scad:
-        print(os.path.basename(f), flush=True)
-        prove(f, [tuple(s) for s in a.sheet] if a.sheet else [(None, None)], a.limit, log=lambda *x: print(*x, flush=True))
+        name = os.path.basename(os.path.dirname(os.path.abspath(f)))
+        fp.live.name = name
+        said = []
+        got = prove(f, [tuple(s) for s in a.sheet] if a.sheet else [(None, None)], a.seconds, log=lambda x: said.append(x))
+        print("\n".join([name] + said), flush=True)
+        if a.out and got:
+            v, cut, Q, C = got[0]
+            np.savez_compressed(os.path.join(a.out, f"cell-{name}.npz"), K=Q, C=C)
+            json.dump({k: x for k, x in v.items() if not isinstance(x, np.ndarray)}, open(os.path.join(a.out, f"cell-{name}.json"), "w"), indent=1, default=float)
 
 
 if __name__ == "__main__":
