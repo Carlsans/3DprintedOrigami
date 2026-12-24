@@ -14,7 +14,7 @@
 // three-bladed fin under the surface), the star mountains folded to 60 degrees
 // and the grid lines to 90 degrees. Those are the creases' fourth values (part
 // of a full fold): tools/verify_creases.py doesn't ask this sheet to fold flat,
-// and tools/foldsim.py folds it into that shape (peak strain 0.3 % in PETG).
+// and tools/foldsim.py folds it into that shape (peak strain 0.6 % in PETG).
 //
 // Variations (all checked with tools/check_all.py):
 //   side = 12.5, columns = 8, rows = 13     default: 150 x 140.7 mm

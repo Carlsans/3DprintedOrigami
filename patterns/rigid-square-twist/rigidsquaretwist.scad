@@ -16,7 +16,7 @@
 // right in odd ones) as mountains and the two facing the other side as valleys;
 // each pleat follows its edge as before. The ratios then agree around every
 // loop of the sheet (squares, pleats and the rectangles between them), which
-// tools/rigid.py checks and tools/foldsim.py confirms (peak strain 0.3 % in
+// tools/rigid.py checks and tools/foldsim.py confirms (peak strain 0.2 % in
 // PETG instead of 16 %).
 //
 // Variations (all checked with tools/check_all.py and tools/rigid.py):

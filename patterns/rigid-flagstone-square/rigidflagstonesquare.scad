@@ -12,7 +12,7 @@
 // its bottom and right edges, with the twist edges at the other two corners,
 // are valleys. Every twist, flagstone and pleat then has corners of both kinds
 // in the right order and the ratios agree around every loop (checked with
-// tools/rigid.py; tools/foldsim.py gives a peak strain of 0.3 % in PETG,
+// tools/rigid.py; tools/foldsim.py gives a peak strain of 0.2 % in PETG,
 // against 16 % and a jam for flagstonesquare.scad).
 // The same limits as flagstonesquare.scad apply: too much rotation with too
 // little shrinking makes pleats overlap, and the twists need their pleats at
