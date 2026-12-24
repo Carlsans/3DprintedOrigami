@@ -162,7 +162,7 @@ come apart again. The snap pieces were designed to stay together, and
 | | |
 |---|---|
 | [![](modular/snap-tiles/preview.png)](modular/snap-tiles) | **[Snap tiles](modular/snap-tiles)** (`edge` = 50 mm)<br>Triangle, square, pentagon and hexagon. Every side is the same, so any tile fits any other at any angle. |
-| [![](modular/click-tiles/tetrahedron.png)](modular/click-tiles) | **[Click tiles](modular/click-tiles)** (`edge` = 60 mm)<br>Smooth tiles joined by hidden wide tabs. New: print the test first. |
+| [![](modular/click-tiles/tetrahedron.png)](modular/click-tiles) | **[Click tiles](modular/click-tiles)** (`edge` = 60 mm)<br>**On hold, don't print:** the last tile can't be guided in, and the lock is unproven. |
 | [![](modular/covered-tiles/preview.png)](modular/covered-tiles) | **[Covered tiles](modular/covered-tiles)**<br>**Failed in print, don't use:** the tiles don't line up and the covers don't hold. |
 | [![](modular/snap-pyramids/preview.png)](modular/snap-pyramids) | **[Snap pyramids](modular/snap-pyramids)** (`edge` = 50 mm)<br>A pyramid on 3, 4 or 5 sides, folded from one piece. It replaces a snap tile on any face, to make stars. |
 | [![](modular/clip-tiles/preview.png)](modular/clip-tiles) | **[Clip tiles](modular/clip-tiles)** (`edge` = 40 mm)<br>Smaller tiles joined by loose clips, one per edge. They hold far less than the snap tiles: for small models only (not the icosahedron or the cuboctahedron). A worn clip is easy to replace. |
@@ -190,7 +190,11 @@ To assemble:
 Everything is pushed in from outside, so the last tile closes like the first.
 To take a model apart, bow the head again and slide it back out.
 
-#### Click tiles: hidden joints (new, not printed yet)
+#### Click tiles (on hold, don't print)
+
+**Never printed, and unlikely to work:** the last tile's three stiff tabs would have to
+click in blind, and nothing shows that the lock holds. Snap tiles are the only modular
+joint here confirmed in print.
 
 Smooth tiles without loose parts. Each side has either a wide tab, folding on a
 crease, or a socket at the back: two leaning blocks and a ramp. The tab slides between
@@ -217,7 +221,7 @@ The tetrahedron is the only model so far. A closed model is not meant to come ap
 **Printed as a tetrahedron, this design did not work:** the tiles slide along each
 other and don't line up, the covers sit crooked, and their tongues are too weak to be
 pushed into a closed model. The holding figures for it below assumed stiff tiles
-and were wrong in practice. Use click tiles instead.
+and were wrong in practice. Use snap tiles instead.
 
 On snap tiles the tongues and slits are visible. Covered tiles hide them: the
 model is built from tiles as above, then every face gets a smooth cover that
