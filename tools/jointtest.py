@@ -177,6 +177,7 @@ class Pair:
         s = foldsim.Sheet(SimpleNamespace(flat2d=V, tris=T, draw_edges=draw), dict(sheetthickness=t), refine=0)
         self.sh = SimpleNamespace(V=V, tris=T, n=len(V), edges=edges, s=s)
         self.el = fp.Elastic(self.sh)
+        self.el.k = s.kh.copy()                           # the plastic's own stiffness
         self.P = Thick(self.sh, self.el, self.part, t, dhat=0.06, kappa=30.0, drag=2e-6)
         self.held = np.flatnonzero((self.part == 0) & ((V[:, 1] > depth - 1.8) | (np.abs(V[:, 0]) > W - 1.8)))      # the tile's other sides
         self.line = np.flatnonzero((self.part == 1) & (self.flat[:, 1] < 0.3))             # its hinge, free to turn

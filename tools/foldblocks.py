@@ -296,7 +296,7 @@ def follow(sh, delay, C, membrane=100.0, crease=3.0, panel=0.05, turn=5.0, limit
     el = el or fp.Elastic(sh, membrane)
     el.soft, el.stiff, el.right = 1.2, 1.0, 30.0
     cr, full = sh.s.crease, sh.s.full
-    el.k = np.where(cr, crease * sh.s.kh, panel * sh.s.kh)
+    el.k = np.where(cr, crease * sh.s.kp, panel * sh.s.kp)
     P = path(sh, el, drag=1e-6)
     P.ip.set_num_threads(1)
     X = np.column_stack([sh.V, np.zeros(sh.n)])
@@ -323,7 +323,7 @@ def follow(sh, delay, C, membrane=100.0, crease=3.0, panel=0.05, turn=5.0, limit
         fp.live.stage = "closing"
         el.target = full.copy()
         for push in (2, 4, 8, 16, 32) if most < 0.1 else (2, 4, 8, 16, 32, 64, 128, 32, 8, 2):
-            el.k = np.where(cr, push * crease * sh.s.kh, panel * sh.s.kh)
+            el.k = np.where(cr, push * crease * sh.s.kp, panel * sh.s.kp)
             for _ in range(4):
                 X = P.step(X, iters=12, tol=2e-3)
                 el.ref = el.phi(X)

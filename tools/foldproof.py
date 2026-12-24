@@ -123,7 +123,7 @@ class Elastic:
         self.At = s.area * s.tp * membrane
         self.hv = np.stack([s.hj, s.hk, s.hi, s.hl], 1)
         self.ref = np.zeros(len(s.hlen))
-        self.k = s.kh.copy()
+        self.k = s.kp.copy()
         self.target = np.zeros(len(s.hlen))
         self.soft, self.stiff, self.right = 0.0, 0.0, 1.0   # right: how firmly creases are kept from going the wrong way
         self.ti = self._idx(t)
@@ -150,7 +150,7 @@ class Elastic:
         if self.soft:
             b = np.maximum(np.abs(phi) - self.soft, 0) * ~s.crease
             w = np.minimum(phi * np.sign(s.full), 0) * s.crease * np.sign(s.full)
-            K = self.stiff * s.kh
+            K = self.stiff * s.kp
             Kw = K * self.right
             e = e + 0.5 * (K * b * b + Kw * w * w)
             m = m + K * b * np.sign(phi) + Kw * w
@@ -517,7 +517,7 @@ def woven(sh, el, order, log=print, k0=1e-3, k1=3e4, hold=0.1):
     layer condition met."""
     el.ref = sh.s.full.copy()
     el.target = sh.s.full * (1 - 2 * order.slope / math.pi)
-    el.k = sh.s.kh.copy()
+    el.k = sh.s.kp.copy()
     X = np.column_stack([sh.flat, np.zeros(sh.n)])
     for v in range(sh.n):
         X[v, 2] = order.gap * order.level[v]
@@ -734,7 +734,7 @@ def tighten(sh, K, membranes=(30.0, 100.0, 300.0), crease=0.3, panel=0.05, link=
     t0 = time.time()
     for n, m in enumerate(membranes):
         el = Elastic(sh, m)
-        el.k = np.where(cr, crease * sh.s.kh, panel * sh.s.kh)
+        el.k = np.where(cr, crease * sh.s.kp, panel * sh.s.kp)
         P = Path(sh, el, drag=0.0)
         for par in (1, 0):
             _job.update(P=P, el=el, K=K, refs=refs, goal=goal, link=link, iters=iters)
@@ -780,7 +780,7 @@ def bridge(sh, K, membrane=300.0, link=1e-3, jobs=8, log=print):
         el.ref = r
         r = el.phi(X)
         refs.append(r)
-    el.k = np.where(sh.s.crease, 0.3 * sh.s.kh, 0.05 * sh.s.kh)
+    el.k = np.where(sh.s.crease, 0.3 * sh.s.kp, 0.05 * sh.s.kp)
     P = Path(sh, el, drag=0.0)
     _job.update(P=P, el=el, K=K, refs=refs, link=link)
     with mp.get_context("fork").Pool(jobs, initializer=lambda: P.ip.set_num_threads(1)) as pool:
@@ -842,7 +842,7 @@ def patch(el, X, free):
     e = copy.copy(el)
     e.n, e.c, e.At, e.hv = len(L), el.c[tm], el.At[tm], new[el.hv[hm]]
     e.ref, e.k, e.target = el.ref[hm], el.k[hm], el.target[hm]
-    e.s = SimpleNamespace(tris=new[s.tris[tm]], mu=s.mu, lam=s.lam, kh=s.kh[hm], crease=s.crease[hm], full=s.full[hm])
+    e.s = SimpleNamespace(tris=new[s.tris[tm]], mu=s.mu, lam=s.lam, kp=s.kp[hm], crease=s.crease[hm], full=s.full[hm])
     e.ti, e.hi_ = el._idx(e.s.tris), el._idx(e.hv)
     tr = new[s.tris[box]].astype(np.int32)
     ed = np.unique(np.sort(np.concatenate([tr[:, [0, 1]], tr[:, [1, 2]], tr[:, [2, 0]]]), 1), axis=0).astype(np.int32)
@@ -941,7 +941,7 @@ def polish(sh, K, limit=0.025, rounds=4, membrane=1000.0, link=1e-3, split=0.05,
     live.stage = "repairing stretched spots"
     K = [np.array(X) for X in K]
     el = Elastic(sh, membrane)
-    el.k = np.where(sh.s.crease, 0.1 * sh.s.kh, 0.02 * sh.s.kh)
+    el.k = np.where(sh.s.crease, 0.1 * sh.s.kp, 0.02 * sh.s.kp)
     P = Path(sh, el, drag=0.0)
     t0 = time.time()
     for n in range(rounds + 1):
@@ -987,7 +987,7 @@ def press(sh, X, membrane=300.0, log=print):
     P = Path(sh, el, dhat=0.01, drag=1e-4)
     P.trail = [X]
     for push in (1.0, 5.0, 25.0, 100.0):
-        el.k = np.where(sh.s.crease, push * sh.s.kh, 0.05 * sh.s.kh)
+        el.k = np.where(sh.s.crease, push * sh.s.kp, 0.05 * sh.s.kp)
         X = P.step(X, iters=15, tol=1e-3)
     if log:
         e = np.degrees(el.phi(X) * np.sign(sh.s.full))[sh.s.crease]
@@ -1002,7 +1002,7 @@ def flatten(sh, X, ref, membrane=300.0, steps=15, log=print):
     el.ref = ref
     a0 = el.phi(X)
     el.ref = a0
-    el.k = np.where(sh.s.crease, 1.0 * sh.s.kh, 0.3 * sh.s.kh)
+    el.k = np.where(sh.s.crease, 1.0 * sh.s.kp, 0.3 * sh.s.kp)
     P = Path(sh, el, drag=1e-5)
     P.ip.set_num_threads(1)
     P.trail = [X]
@@ -1083,7 +1083,7 @@ def route(sh, X, C, width=0.3, steps=90, membrane=10.0, crease=3.0, panel=0.05, 
     cr = sh.s.crease
     P.goal = foldsim.kabsch(np.column_stack([sh.V, np.zeros(sh.n)]), X)
     P.goal[:, 2] = X[:, 2].mean()
-    el.k = np.where(cr, crease * sh.s.kh, panel * sh.s.kh)
+    el.k = np.where(cr, crease * sh.s.kp, panel * sh.s.kp)
     P.trail, when = [X], [1.0]
     t0 = time.time()
     last = 9.0
@@ -1412,7 +1412,7 @@ def shaped(sh, upto=0.4, steps=20, membrane=100.0, crease=3.0, panel=0.05, log=p
     P = Path(sh, el, drag=1e-6)
     P.ip.set_num_threads(1)
     cr = sh.s.crease
-    el.k = np.where(cr, crease * sh.s.kh, panel * sh.s.kh)
+    el.k = np.where(cr, crease * sh.s.kp, panel * sh.s.kp)
     X = np.column_stack([sh.V, np.random.default_rng(0).normal(0, 1e-3, sh.n)])     # not quite flat, or it can't start
     P.trail = [np.column_stack([sh.V, np.zeros(sh.n)]), X]
     for n in range(1, steps + 1):
@@ -1485,7 +1485,7 @@ def fold(sh, stack, C, gather=0.5, width=3.0, how="sides", seed=0, guide=0.0, bo
     P = Path(sh, el, drag=1e-6)
     P.ip.set_num_threads(1)
     cr, sg = sh.s.crease, np.sign(sh.s.full)
-    base = np.where(cr, crease * sh.s.kh, panel * sh.s.kh)
+    base = np.where(cr, crease * sh.s.kp, panel * sh.s.kp)
     vown, own = owners(sh, C)
     rank = order_of(sh, C, how, seed)
     ring = twist_edges(sh, C)
@@ -1606,7 +1606,7 @@ def meet(sh, stack, F, C, width=3.0, how="sides", seed=0, membrane=100.0, crease
     P = Path(sh, el, drag=1e-6)
     P.ip.set_num_threads(1)
     cr = sh.s.crease
-    el.k = np.where(cr, crease * sh.s.kh, panel * sh.s.kh)
+    el.k = np.where(cr, crease * sh.s.kp, panel * sh.s.kp)
     vown, own = owners(sh, C)
     rank = 1 - order_of(sh, C, how, seed)
     X = stack

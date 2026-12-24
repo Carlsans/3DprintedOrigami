@@ -330,7 +330,7 @@ def drive(bl, X, way, membrane=1000.0, panel=0.02, steps=80, most=0.9, even=3.0,
         el.target = full * share
         now = np.clip(el.ref * sgn / math.pi, -1, 1)
         lag = np.clip(way * (share - now), 0, 1) * cr
-        el.k = np.where(cr, push * (1 + even * lag) * bl.s.kh, panel * bl.s.kh)
+        el.k = np.where(cr, push * (1 + even * lag) * bl.s.kp, panel * bl.s.kp)
         X = P.step(X, iters=4, tol=2e-3)
         el.ref = el.phi(X)
         a = np.degrees(el.ref * sgn)[cr]
@@ -512,7 +512,7 @@ def polish(bl, K, most=0.9, far=1.5, rounds=30, link=1e-3, membrane=1000.0, seco
     stretches the sheet least."""
     t0 = time.time()
     el = fp.Elastic(bl, membrane)
-    el.k = np.where(bl.s.crease, 0.1 * bl.s.kh, 0.02 * bl.s.kh)
+    el.k = np.where(bl.s.crease, 0.1 * bl.s.kp, 0.02 * bl.s.kp)
     At, el.At0 = el.At, el.At / membrane
     P = CellPath(bl, el, drag=0.0)
     P.ip.set_num_threads(1)
@@ -572,7 +572,7 @@ def polish(bl, K, most=0.9, far=1.5, rounds=30, link=1e-3, membrane=1000.0, seco
                 P.goal, P.pull = (K[k] if last else 0.5 * (a + b)), np.full((bl.n, 3), link)
                 soft = el.k
                 if last:                                  # the end stays as folded as it is
-                    el.k = np.where(bl.s.crease, 100 * bl.s.kh, soft)
+                    el.k = np.where(bl.s.crease, 100 * bl.s.kp, soft)
                 Y = P.step(K[k], iters=6, tol=2e-3)
                 el.At, el.k = At, soft
                 for t in (1.0, 0.5, 0.25, 0.1):

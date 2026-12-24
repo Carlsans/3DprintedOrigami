@@ -99,6 +99,11 @@ grid unit and the piece of the pattern on the sheet change:
 * **Medium, 200 x 200 mm, grid 10** (27 to 88 twists).
 * **Hard, 200 x 200 mm, grid 7** (58 to 189 twists): many small ones.
 
+> **The PETG bending figures below are too high, by a factor of 2 to 3** (a mistake in
+> `tools/foldsim.py`, found on 24 December 2026 by testing it against a sagging strip and
+> now fixed). The simulations are being run again. The folding proofs don't use these
+> figures and are not affected.
+
 A larger grid makes the panels bend less, because bending goes with thickness
 divided by size: for the last eight patterns the peak in the PETG simulation is 10 to 16 % on the easy sheets
 and 13 to over 50 % on the hard ones. That is still past PETG's limit (about

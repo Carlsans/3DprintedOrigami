@@ -164,7 +164,7 @@ class Sheet:
             if k in (1, -1):
                 hk_.append(kc * L)
             else:
-                hk_.append(D * 3 * L * L / (self.area[t1] + self.area[t2]))
+                hk_.append(D * L * L / (self.area[t1] + self.area[t2]))      # exact for a sheet rolled along the edge
         self.hj, self.hk, self.hi, self.hl = (np.array(a) for a in (hj, hk, hi, hl))
         self.hmv, self.hlen, self.kh = np.array(hmv), np.array(hlen), np.array(hk_)
         self.ht1, self.ht2 = np.array(ht1), np.array(ht2)
@@ -178,8 +178,18 @@ class Sheet:
         self.guide = guide                           # crease springs while folding, x the flexure
         self.Lc = self.hlen[self.crease].sum()
         self.weight = np.where(self.crease, self.hlen / (self.Lc * np.where(self.crease, self.full, 1.0)), 0.0)
-        # curvature of a panel hinge = angle x this (discrete shells: angle x length / (area / 3))
-        self.curv = np.where(self.crease, 0.0, 3 * self.hlen / (self.area[self.ht1] + self.area[self.ht2]))
+        # the folding proofs (tools/foldproof.py) bend their paper-like sheet three times as hard;
+        # any bending stiffness would do there
+        self.kp = np.where(self.crease, self.kh, 3 * self.kh)
+        # curvature of a triangle from the angles of its hinges: the sum of angle x this
+        # over its three edges (exact for a sheet rolled round any axis)
+        d = V2[self.hk] - V2[self.hj]
+        nn = np.column_stack([-d[:, 1], d[:, 0]]) / np.linalg.norm(d, axis=1)[:, None]
+        self.curv = np.where(self.crease, 0.0, self.hlen / 2)[:, None, None] * np.einsum("hi,hj->hij", nn, nn)
+        whole = np.zeros(len(tris))                  # panel hinges per triangle
+        for t in (self.ht1, self.ht2):
+            np.add.at(whole, t, ~self.crease)
+        self.rim = whole < 3                         # triangles at an edge or a crease: they take their neighbours' curvature
         self.scale = float(np.median(self.hlen))
         self.Escale = kc * self.Lc * math.pi ** 2       # the creases' energy, folded (a scale)
         self.K = 100.0 * self.Escale                    # progress penalty (augmented Lagrangian)
@@ -263,6 +273,24 @@ class Sheet:
     def progress(self, X):
         return float((self.weight * self.angles(X)).sum())
 
+    def curvature(self, phi):
+        """Curvature tensor (T, 2, 2) of every triangle, bent by the angles phi."""
+        K = np.zeros((len(self.tris), 2, 2))
+        for t in (self.ht1, self.ht2):
+            np.add.at(K, t, phi[:, None, None] * self.curv / self.area[t][:, None, None])
+        more, n = np.zeros_like(K), np.zeros(len(K))
+        for a, b in ((self.ht1, self.ht2), (self.ht2, self.ht1)):
+            ok = ~self.crease & self.rim[a] & ~self.rim[b]
+            np.add.at(more, a[ok], K[b[ok]]); np.add.at(n, a[ok], 1)
+        K[n > 0] = more[n > 0] / n[n > 0][:, None, None]
+        return K
+
+    @staticmethod
+    def largest(S):
+        """Largest principal value of symmetric 2 x 2 tensors, without its sign."""
+        m = (S[:, 0, 0] + S[:, 1, 1]) / 2
+        return np.abs(m) + np.sqrt(((S[:, 0, 0] - S[:, 1, 1]) / 2) ** 2 + S[:, 0, 1] ** 2)
+
     def fields(self, X):
         """Per triangle: membrane principal strains (e1 >= e2), panel bending
         strain at the surface, and their sum (the worst surface strain)."""
@@ -271,11 +299,9 @@ class Sheet:
         mean, rad = (a + b) / 2, np.sqrt(((a - b) / 2) ** 2 + c ** 2)
         e1, e2 = mean + rad, mean - rad
         phi = self.angles(X)
-        kb = np.abs(phi) * self.curv * self.tp / 2           # bending strain at each panel hinge
-        bend = np.zeros(len(self.tris))
-        np.maximum.at(bend, self.ht1, kb)
-        np.maximum.at(bend, self.ht2, kb)
-        surf = np.maximum(np.abs(e1), np.abs(e2)) + bend
+        K = self.curvature(phi) * self.tp / 2                # bending strain at the surface
+        bend = self.largest(K)
+        surf = np.maximum(self.largest(Eg + K), self.largest(Eg - K))
         return dict(e1=e1, e2=e2, bend=bend, surface=surf, phi=phi)
 
 
