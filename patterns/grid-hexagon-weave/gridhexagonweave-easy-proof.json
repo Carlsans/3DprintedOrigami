@@ -1,0 +1,40 @@
+{
+ "twists": 16,
+ "twists_wrong": [],
+ "twist_least": 0.9981398086749295,
+ "end_mean": 178.37869391227457,
+ "closed": true,
+ "shapes": 114,
+ "steps": 113,
+ "blocked": [],
+ "crossing": [],
+ "stretch_max": 0.011896678585341602,
+ "stretch_99": 0.004581515458708996,
+ "stretch_mean": 0.0012772727804401572,
+ "start_error": 2.5612123749159503e-11,
+ "end_median": 178.71586832702806,
+ "end_5": 174.9454507074968,
+ "end_min": 174.260246164301,
+ "creases": 173,
+ "end_piece": 172.1449793918694,
+ "wrong": 0,
+ "longest_step": 1.457140454579463,
+ "end_height": 59.16512664171975,
+ "passed": true,
+ "failures": [],
+ "limits": {
+  "start_error": 0.001,
+  "stretch_99": 0.01,
+  "stretch_max": 0.03,
+  "end_min": 20.0
+ },
+ "forward": true,
+ "cell": true,
+ "level": "easy",
+ "sheet": [
+  200,
+  200
+ ],
+ "grid": 14,
+ "checked_at_grid": 7.0
+}
