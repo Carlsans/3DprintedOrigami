@@ -1,72 +1,71 @@
 // Click tiles: smooth faces, no tabs and no slits in sight.
-// Every side of a tile has the same guide on its back: two flat tunnels with a wall
-// between them. A hinge clip slides into the guides of two neighbours and clicks in
-// both, like the buckle of a strap. The walls of the guides set the position, so the
-// tiles line up. Tiles and clips print flat, without supports: the tunnels' roofs are
-// bridges of 10 mm.
+// On the back of a tile, every side has two blocks that lean towards each other (a
+// dovetail) and a ramp between them. A wide hinge clip slides between the blocks of two
+// neighbours, rides over the ramp and drops: its window catches behind the ramp.
+// No bridges and no supports: the blocks lean 45 degrees. Nothing is thinner than
+// 2.5 mm across, apart from the fold line.
 part = "test";          // "tile", "clip", "test" (2 triangles, 1 clip), "tetrahedron" (a plate)
 sides = 3;
-edge = 60;              // 60 mm at least for triangles, 40 for the others
-dihedral = 70.53;       // angle between the faces of the model; 180 fits every model, with wider seams
+edge = 60;              // 60 mm at least for triangles
+dihedral = 70.53;       // angle between the faces of the model
 play = 0.25;            // mm on each side of the clip; more if the clips are hard to push in
 
 skin = 0.4;             // the smooth face
-tunnel = 1.0;           // free height for the clip
-roof = 0.4;
-clip = 0.6;             // thickness of a clip
+high = 1.2;             // the blocks and the rib, on top of it
+clip = 0.8;             // thickness of a clip
 crease = 0.2;           // and of its fold line
-creasewidth = 1.2;
+bump = 0.8;             // the ramp's height
+layer = 0.2;
 
-front = 2.5;            // from the edge of the tile to the guide
-back = 8;               // and to the end of its walls, where the clip hooks
-mid = 1.5;              // half the middle wall
-half = 11.5;            // from the middle of the side to the outer walls
-wall = 3;
-arm = 1.4;              // the springy arms of a clip
-hook = 0.8;             // how far they catch behind the walls
-slant = 0.3;            // the hooks lean back, so that pulling closes them
-$fn = 32;
+half = 11.5;            // from the middle of the side to the foot of a block
+wall = 3;               // the blocks: width, start and end, from the edge
+front = 4.5;
+back = 8.5;
+latch = 8.2;            // the steep end of the ramp
+wide = 3.5;             // half its width
+tip = 11.5;             // length of a clip on each side of its fold
+rib = 2.5;              // a rib round the back keeps the face flat
 
 function apothem() = edge / 2 / tan(180 / sides);
-module outline() rotate(180 / sides) circle(r = edge / 2 / sin(180 / sides), $fn = sides);
+module outline() rotate(180 / sides - 90) circle(r = edge / 2 / sin(180 / sides), $fn = sides);
 // child drawn for one side, that side on y = 0 and the tile above it
 module each_side() for (k = [0:sides - 1]) rotate(k * 360 / sides) translate([0, -apothem()]) children();
-module mirrored() { children(); mirror([1, 0]) children(); }
+module mirrored() { children(); mirror([1, 0, 0]) children(); }
+// a profile [[x, z], ...] drawn out from y = a to y = b
+module along(a, b) translate([0, b, 0]) rotate([90, 0, 0]) linear_extrude(height = b - a) children();
 
-module walls() {
-  translate([-mid, front]) square([2 * mid, back - front]);
-  mirrored() polygon([[half, front], [half + wall, front], [half + wall, back - slant], [half, back]]);
-}
 module tile() {
-  reach = function(z) max(0, (skin + 0.1 - z) / tan(dihedral / 2) - 0.1);   // the seam's mitre, one step a layer
-  for (z = [0, skin / 2]) translate([0, 0, z]) linear_extrude(height = skin / 2)
-    offset(delta = reach(z + skin / 2)) align() outline();
-  translate([0, 0, skin - 0.01]) linear_extrude(height = tunnel + 0.01) {
-    each_side() walls();
-    difference() {                                   // a rib round the back keeps the face flat
-      offset(delta = -front) align() outline();
-      offset(delta = -front - 1.6) align() outline();
+  reach = function(z) max(0, (skin + crease / 2 - z) / tan(dihedral / 2) - 0.1);   // the seam's mitre
+  for (z = [0:layer:skin - 0.01]) translate([0, 0, z]) linear_extrude(height = layer)
+    offset(delta = reach(z + layer)) outline();
+  translate([0, 0, skin - 0.01]) {
+    each_side() {
+      mirrored() along(front, back)
+        polygon([[half, 0], [half + wall, 0], [half + wall, high], [half - high, high]]);
+      translate([-wide, 0, 0]) rotate([90, 0, 90]) linear_extrude(height = 2 * wide)
+        polygon([[front, 0], [latch, 0], [latch, bump], [latch - 1.2, bump]]);
+    }
+    linear_extrude(height = high) difference() {
+      offset(delta = -rib) outline();
+      offset(delta = -2 * rib) outline();
       each_side() translate([-half, 0]) square([2 * half, back]);
     }
   }
-  translate([0, 0, skin + tunnel - 0.01]) linear_extrude(height = roof + 0.01) each_side()
-    polygon([[-half - wall, front], [half + wall, front], [half + wall, back - slant - 0.5], [-half - wall, back - slant - 0.5]]);
 }
-// turn the outline so that a side lies at the bottom
-module align() rotate(-90) children();
 
-module half_clip() {
-  out = half - play; in = out - arm; slot = in - hook - 0.5; y = back + play;
-  mirrored() {
-    polygon([[mid + play, 0], [slot, 0], [slot, 9.5], [slot - 1.5, 11], [mid + play + 1.2, 11], [mid + play, 9.8]]);
-    polygon([[in, 0], [out, 0], [out, y + 0.03], [half + hook, y - slant * hook / wall], [half + hook, y + 0.5], [in + 0.5, 11], [in, 11]]);
+module half_clip() difference() {
+  foot = half - play;
+  intersection() {
+    along(0, tip) polygon([[-foot + layer, 0], [foot - layer, 0], [foot - layer, layer], [foot - clip, clip], [-foot + clip, clip], [-foot + layer, layer]]);
+    linear_extrude(height = clip) polygon([[-foot, 0], [foot, 0], [foot, back], [foot - 2.5, tip], [-foot + 2.5, tip], [-foot, back]]);
   }
-  translate([-out, 0]) square([2 * out, 1.4]);
+  translate([-wide - 0.4, front - 0.4, -1]) cube([2 * wide + 0.8, latch + play - front + 0.4, 5]);
+  // the fold: open enough at the top for the two halves to close to the dihedral
+  along0 = 0.6; top = along0 + (clip - crease) / tan(min(dihedral, 90) / 2);
+  translate([-50, 0, 0]) rotate([90, 0, 90]) linear_extrude(height = 100)
+    polygon([[-1, crease], [along0, crease], [top, clip + 0.01], [-1, clip + 0.01]]);
 }
-module clip() difference() {
-  linear_extrude(height = clip) offset(r = 0.2) offset(delta = -0.2) { half_clip(); mirror([0, 1]) half_clip(); }
-  translate([-50, -creasewidth / 2, crease]) cube([100, creasewidth, 5]);
-}
+module clip() { half_clip(); mirror([0, 1, 0]) half_clip(); }
 
 if (part == "tile") tile();
 else if (part == "clip") clip();

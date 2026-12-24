@@ -192,10 +192,11 @@ To take a model apart, bow the head again and slide it back out.
 
 #### Click tiles: hidden joints (new, not printed yet)
 
-A smooth tile with guides on its back, and separate hinge clips that slide into
-the guides and click like a buckle. No tabs or slits show. The clip has 0.25 mm of
-play on each side, so the guides line the tiles up. Everything prints flat without
-supports (the guides' roofs are 10 mm bridges); don't use the `-thick` settings.
+A smooth tile with two leaning blocks and a ramp at the back of each side, and
+separate wide hinge clips. A clip slides between the blocks, rides over the ramp and
+drops: its window catches behind the ramp. No tabs or slits show. The clip has 0.25 mm of
+play on each side, so the blocks line the tiles up. Everything prints flat, without
+bridges or supports (the blocks lean 45°), and there are no thin arms or hooks.
 
 1. Print [`clicktiles-test.stl`](modular/click-tiles/clicktiles-test.stl) first:
    2 tiles and 1 clip. If the clip is hard to push in, set `play = 0.35` in
