@@ -405,6 +405,10 @@ def analyse(sh, states, every=4, free=None):
     peak = out["surface"].max()
     crossing = max(out["cross"].values(), default=0)
     pct = lambda v: f"{100 * v:.1f} %" if v < 0.1 else f"{100 * v:.0f} %" if v < 0.5 else "over 50 %"
+    # how much of the sheet goes past the limit at some moment: the peak alone
+    # can be one sliver of a panel at the cut edge
+    over = out["over"] = float(sh.area[out["max_surface"] > lim].sum() / sh.area.sum())
+    part = f"{100 * over:.2f} %" if over < 0.001 else f"{100 * over:.1f} %"
     notes = []
     if not out["jammed"]:
         if peak < 0.01:
@@ -416,7 +420,7 @@ def analyse(sh, states, every=4, free=None):
                                      " expect a hard snap, or it won't close")
         else:
             code, text = "bend", (f"folds only by bending the panels past the elastic limit (peak {pct(peak)}, PETG"
-                                  f" yields at {pct(lim)}): expect kinks where the map is dark")
+                                  f" yields at {pct(lim)}) on {part} of the sheet: expect kinks where the map is dark")
     else:
         code = "jam"
         text = f"jams at {last['p']:.0%} of the fold"
@@ -425,7 +429,7 @@ def analyse(sh, states, every=4, free=None):
         else:
             text += ": the creases lock up"
         if peak > lim:
-            text += f", with the panels already bent {pct(peak)} (past PETG's {pct(lim)})"
+            text += f", with the panels already bent {pct(peak)} at the worst spot, and {part} of the sheet past PETG's {pct(lim)}"
         elif peak > 0.01:
             text += f", the panels flexing {pct(peak)}"
     if free is not None and out["jammed"]:
@@ -746,7 +750,7 @@ def run(scad, defines=(), refine=1, steps=40, pmax=0.97, video=None, png=None, q
            f"  [fold {t1 - t0:.0f} s, pictures {time.time() - t1:.0f} s]")
     print(msg, flush=True)
     return dict(title=title, code=an["code"], verdict=an["verdict"], notes=an["notes"], peak_bend=an["peak_bend"],
-                peak_stretch=an["peak_stretch"], reached=an["reached"])
+                peak_stretch=an["peak_stretch"], over=an["over"], progress=float(states[-1]["p"]), reached=an["reached"])
 
 
 def _run_one(job):
@@ -760,7 +764,7 @@ def _run_one(job):
         import traceback
         traceback.print_exc()
         return folder, dict(title=folder, code="error", verdict=f"error: {e}", notes=[], peak_bend=0,
-                            peak_stretch=0, reached=0)
+                            peak_stretch=0, over=0, progress=0, reached=0)
 
 
 def main():
@@ -784,11 +788,11 @@ def main():
         jobs = [(f, s, kw) for f, s in patterns() if not args.only or f in args.only]
         with Pool(min(args.jobs, len(jobs))) as pool:
             res = dict(pool.imap_unordered(_run_one, jobs))
-        print("\n%-30s %-9s %8s %8s  %s" % ("pattern", "verdict", "bending", "stretch", ""))
+        print("\n%-30s %-9s %8s %8s %10s  %s" % ("pattern", "verdict", "bending", "stretch", "past limit", ""))
         for f, _, _ in jobs:
             r = res[f]
-            print("%-30s %-9s %7.1f%% %7.1f%%  %s" % (r["title"], r["code"], 100 * r["peak_bend"],
-                                                     100 * r["peak_stretch"], "; ".join(r["notes"])))
+            print("%-30s %-9s %7.1f%% %7.1f%% %9.2f%%  %s" % (r["title"], r["code"], 100 * r["peak_bend"], 100 * r["peak_stretch"],
+                                                              100 * r["over"], "; ".join(r["notes"])))
         return
     if not args.scad:
         ap.error("give a .scad file, or --all")

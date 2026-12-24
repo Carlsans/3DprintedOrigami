@@ -204,7 +204,7 @@ class Block:
         keep = np.array(sorted(keep))
         one = copy.copy(s)
         one.tris, one.Bm, one.area = s.tris[mine], s.Bm[mine], s.area[mine]
-        for k in ("hj", "hk", "hi", "hl", "hmv", "hlen", "kh", "crease", "full", "inv_full", "curv"):
+        for k in ("hj", "hk", "hi", "hl", "hmv", "hlen", "kh", "kp", "crease", "full", "inv_full", "curv"):
             setattr(one, k, getattr(s, k)[keep])
         index = -np.ones(len(s.tris), int)
         index[np.flatnonzero(mine)] = np.arange(mine.sum())

@@ -380,8 +380,31 @@ def kresling_tube(mesh, sides, panel, shift, rowheight):
 
 
 # ------------------------------------------------------------- diagnostics
+def really_cross(P, Q):
+    """Do two triangles meet? In fractions, so without any rounding. Two that lie
+    in exactly one plane don't count: they are pieces of the same flat panel."""
+    from fractions import Fraction
+    P, Q = ([[Fraction(float(c)) for c in v] for v in t] for t in (P, Q))
+    sub = lambda a, b: [x - y for x, y in zip(a, b)]
+    cross = lambda a, b: [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    dot = lambda a, b: sum(x * y for x, y in zip(a, b))
+    for A, B in ((P, Q), (Q, P)):                                  # an edge of B through A
+        n = cross(sub(A[1], A[0]), sub(A[2], A[0]))
+        h = [dot(n, sub(b, A[0])) for b in B]
+        for i in range(3):
+            u, v = h[i], h[(i + 1) % 3]
+            if u * v > 0 or u == v:
+                continue
+            t = u / (u - v)
+            x = [a + t * (b - a) for a, b in zip(B[i], B[(i + 1) % 3])]
+            if all(dot(cross(sub(A[(k + 1) % 3], A[k]), sub(x, A[k])), n) >= 0 for k in range(3)):
+                return True
+    return False
+
+
 def tri_intersections(X, tris, max_pairs=4_000_000):
-    """Pairs of triangles that share no vertex and cross each other."""
+    """Pairs of triangles that share no vertex and cross each other. Rounding can
+    make two level neighbours look crossed, so every pair found is worked out exactly."""
     T = X[tris]
     lo, hi = T.min(1), T.max(1)
     n = len(tris)
@@ -423,7 +446,10 @@ def tri_intersections(X, tris, max_pairs=4_000_000):
 
     A, B = T[I], T[J]
     hit = seg_hits(A, None, B) | seg_hits(B, None, A)
-    return list(zip(I[hit], J[hit]))
+    found = list(zip(I[hit], J[hit]))
+    if len(found) > 500:                                           # no doubt about so many
+        return found
+    return [(i, j) for i, j in found if really_cross(X[tris[i]], X[tris[j]])]
 
 
 def fold_report(mesh, model, X, fold):
