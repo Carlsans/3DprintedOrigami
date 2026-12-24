@@ -266,7 +266,7 @@ three wings make a pyramid on every triangle. **The wings always meet at a right
 |:-:|---|---|---|
 | 3 | double pyramid | 110°, a ridge | **passes** |
 | 6 | cube | flat, not folded | not with this version |
-| 12 | star on an octahedron, 139 mm | 141°, a valley | goes together and sits true; whether it holds is still being tested |
+| 12 | star on an octahedron, 139 mm | 141°, a valley | goes together by hand and sits true, but **doesn't hold**: after 5 N on one unit, corners of the wings stay 2 to 6 mm open |
 | 30 | star on an icosahedron, 198 mm | 112°, a valley | not with this version |
 
 What the simulator says about the 3 units: the last one goes in from outside with 6 N of pressing and 7 N on each

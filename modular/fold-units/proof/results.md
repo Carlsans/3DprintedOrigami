@@ -43,6 +43,39 @@ The two units that are there first settle by themselves, without friction, as th
 After the second unit the two joints are shut, but nothing keeps the two units from swinging on them: the pair has to be held.
 That is why it is turned down. The third unit closes the ring.
 
+## Twelve units: a star on an octahedron
+
+139 mm across. The units fold the other way here, towards the smooth face, to 141°. **It goes together and sits true, but it doesn't hold**, so it
+is not on the plate.
+
+### The finished model
+
+| Test | Edges gape (mm) | Corners off (mm) | Comes back after 5 N | Passes | Checker |
+|---|--:|--:|:-:|:-:|---|
+| creases right, knock 1, then all six pushes | 0.27 | 0.30 | 1 of 6 | **no** | ok |
+| knock 2 | 0.25 | 0.30 |  | yes | ok |
+| knock 3 | 0.20 | 0.24 |  | yes | ok |
+
+| One unit, 5 N | Edges gape while pushed (mm) | After letting go (mm) | Back within 1 mm | Had stopped moving |
+|---|--:|--:|:-:|:-:|
+| pull | 3.5 | 1.9 | **no** | yes |
+| push | 11.9 | 6.5 | **no** | no |
+| slide | 8.3 | 4.4 | **no** | yes |
+| twist | 10.1 | 4.8 | **no** | no |
+| twist back | 7.8 | 0.7 | yes | no |
+| lift a corner | 18.5 | 2.2 | **no** | yes |
+
+The hooks hold: apart from one that let go in the twist, they stay within 0.3 mm. What stays open are the corners of the wings: they
+spring past the small ears beside them and rest on the wrong side. That is the next thing to change in the drawing.
+
+### Putting a unit in
+
+The last unit with its four neighbours; the seven others are left out.
+
+| Test | Press (N) | Each hook (N) | Bending (%) | Edges gape after letting go (mm) | Goes home by hand | Checker (shapes, not forces) |
+|---|--:|--:|--:|--:|:-:|---|
+| **last unit, creases right** | 6.7 | 7.3 | 2.2 | 0.24 | yes | ok |
+
 ## What was tried before
 
 Only the last of these is the unit in `foldunit.scad`. Sizes as in the `.scad`; what isn't named had the value of that day. *Closing* and *opening*: the crease
