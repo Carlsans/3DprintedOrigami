@@ -18,6 +18,7 @@ import modshapes as sh
 import modsim as ms
 
 LIMIT = 2.5                                                                # %: PETG bends for good above this
+HAND = 10.0                                                                # N: what fingers do without effort
 TWIST = "../modular/twist-tiles/twisttiles.scad"
 
 
@@ -94,9 +95,12 @@ class Last:
         X = s.rest(X, steps=12, tol=.01, iters=40)
         self.frames.append(X)
         a = sh.seams(M, X, M.X)
-        r = dict(turn=turn, friction=self.mu, push=push, twist=twist, strain=bend, seams=float(a.max()), mean=float(a.mean()),
-                 left=self.bend(X), settled=bool(s.settled), home=bool(a.max() < 0.5))
-        self.say(f"in: push {push:.1f} N, twist {twist:.0f} N mm, bending {bend:.1f} %; let go without friction: seams up to {a.max():.2f} mm -> {'HOME' if r['home'] else 'not home'}")
+        # fingers can't twist a flat face; they push on two petals across from each other
+        grip = twist / (2 * (np.linalg.norm(self.P[0] + self.P[1]) / 2 + 2))
+        r = dict(turn=turn, friction=self.mu, push=push, twist=twist, grip=grip, strain=bend, seams=float(a.max()), mean=float(a.mean()),
+                 left=self.bend(X), settled=bool(s.settled), home=bool(a.max() < 0.5),
+                 by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
+        self.say(f"in: push {push:.1f} N, twist {twist:.0f} N mm ({grip:.1f} N on each of two petals), bending {bend:.1f} %; let go without friction: seams up to {a.max():.2f} mm -> {'HOME' if r['home'] else 'not home'}, {'by hand' if r['by_hand'] else 'TOO HARD by hand'}")
         return X, r
 
     def take_out(self, X, how, mu=0.0, most=None):
@@ -141,22 +145,97 @@ class Last:
         return float(np.sign((np.cross(a - self.C, b - self.C) @ self.N).sum()))
 
 
+def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0, mu=0.2, log=print, h=3.5, fine=1.0, save=None):
+    """The finished model. Every tile is knocked aside at random and must settle back with
+    no friction at all; then one tile is pulled, pushed, slid and twisted, and let go."""
+    t0 = time.time()
+    say = lambda *a: log(f"{time.time() - t0:5.0f}s", *a, flush=True)
+    folded = "snap" in scad or "covered" in scad                           # the printed models, for comparison
+    M = sh.snap(solid, L, scad, defines) if folded else sh.crossing(solid, L, scad, defines, keys=keys, key=key, h=h, fine=fine)
+    s = ms.Sim(M, mu=0.0, drag=1e-7)
+    at, X, rng = M.place, M.X, np.random.default_rng(seed)
+    if folded:
+        X = s.rest(s.inflate(X, M.t), steps=20, tol=5e-3)
+    res = dict(tiles=len(at.F), points=M.n, shake=shake, push=push)
+    frames = [X]
+    for k in range(len(at.F)):                                             # a knock: some newtons on a corner patch, any way
+        who = M.at[k] + np.flatnonzero(np.linalg.norm(M.pieces[k].V - sh.polygon(len(at.F[k]), L)[rng.integers(len(at.F[k]))], axis=1) < 7)
+        d = rng.normal(size=3)
+        s.load[who] = shake * d / np.linalg.norm(d) / len(who)
+    s.load -= s.load.sum(0) / M.n
+    X = s.rest(X, steps=4, tol=.02, iters=40)
+    frames.append(X)
+    a = sh.seams(M, X, M.X)
+    res["knocked"] = float(a.max())
+    s.load[:] = 0
+    X = s.rest(X, steps=25, tol=.005, iters=40)
+    frames.append(X)
+    a, d = sh.seams(M, X, M.X), sh.drift(M, X, M.X)
+    res.update(seams=float(a.max()), mean=float(a.mean()), drift=float(d.max()), settled=bool(s.settled), left=float(s.left),
+               strain=100 * float(np.percentile(s.strain(X), 99.8)), sits=bool(a.max() < 0.5 and d.max() < 0.5))
+    say(f"{len(at.F)} tiles knocked with {shake:g} N each: seams up to {res['knocked']:.2f} mm; let go without friction: {a.max():.2f} mm (mean {a.mean():.2f}), "
+        f"tiles out of place by {d.max():.2f} mm -> {'TRUE' if res['sits'] else 'not true'}")
+    if save:
+        save(M, frames, res)
+    if not push:
+        return M, frames, res
+    s.mu, home, res["pushes"] = mu, X, {}
+    far = max(range(1, len(at.F)), key=lambda k: np.linalg.norm(at.C[k] - at.C[0]))
+    patch = lambda k, r, c=0: M.at[k] + np.flatnonzero(np.linalg.norm(M.pieces[k].V - c, axis=1) < r)
+    corner = sh.polygon(len(at.F[0]), L)[0]
+    N, side = at.N[0], sh.unit(at.V[at.F[0][0]] - at.C[0])
+    s.pull[patch(far, 9)], s.goal[patch(far, 9)] = 0.01, X[patch(far, 9)]
+    for how, who, d in (("pull", patch(0, 9), N), ("push", patch(0, 9), -N), ("slide", patch(0, 9), side), ("twist", patch(0, 7, corner), np.cross(N, side)),
+                        ("twist back", patch(0, 7, corner), -np.cross(N, side)), ("lift a corner", patch(0, 7, corner), N)):
+        s.el.set(home)
+        X = home
+        for k in range(3):
+            s.load[who] = (k + 1) / 3 * push * d / len(who)
+            X = s.step(X, iters=40, tol=1e-3)
+        X = s.rest(X, steps=5, tol=.02, iters=40)
+        under = sh.seams(M, X, M.X).max()
+        frames.append(X)
+        s.load[:] = 0
+        X = s.rest(X, steps=8, tol=.01, iters=40)
+        after = sh.seams(M, X, M.X).max()
+        frames.append(X)
+        res["pushes"][how] = dict(under=float(under), after=float(after), back=bool(after < 1.0))
+        say(f"{how} with {push:g} N: up to {under:.2f} mm; let go: {after:.2f} mm -> {'back' if after < 1.0 else 'NOT back'}")
+    return M, frames, res
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("solid")
     ap.add_argument("--edge", type=float, default=60)
     ap.add_argument("--mu", type=float, default=0.2)
+    ap.add_argument("--E", type=float, help="stiffness of the plastic, MPa")
     ap.add_argument("--scad", default=TWIST)
     ap.add_argument("--set", nargs="*", default=[], help="sizes for the drawing, such as petal=4")
     ap.add_argument("--key", nargs="*", default=[], help="sizes of the key tiles, such as flap=8; the last piece is one")
     ap.add_argument("--keys", default="0", help="which pieces are keys")
+    ap.add_argument("--whole", action="store_true", help="the finished model instead of the last piece")
+    ap.add_argument("--push", type=float, default=5.0, help="N on one tile of the finished model; 0: none")
+    ap.add_argument("--shake", type=float, default=1.0, help="N on every tile, any way")
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--fine", type=float, default=1.0, help="size of the smallest triangles, mm")
     ap.add_argument("--tests", default="twist,pull", help="how it is taken out again")
     ap.add_argument("--out", help="where to write the result (.json) and the shapes (.npz)")
     a = ap.parse_args()
-    name = " ".join([a.solid, *a.set, *(["key", *a.key] if a.key else [])])
+    if a.E:
+        ms.PETG["E"] = a.E
+    name = " ".join([a.solid, *a.set, *(["key", *a.key] if a.key else []), *([f"E={a.E:g}"] if a.E else []), *([f"mu={a.mu:g}"] if a.mu != 0.2 else [])])
+    if a.whole:
+        def save(M, film, r):
+            if a.out:
+                json.dump(dict(solid=a.solid, edge=a.edge, sizes=a.set, key=a.key, whole=r), open(a.out + ".json", "w"), indent=1)
+                np.savez_compressed(a.out + ".npz", frames=np.array(film, np.float32), X0=M.X, part=M.part, tris=M.tris)
+        save(*whole(a.solid, a.edge, a.scad, a.set, [int(k) for k in a.keys.split(",")] if a.key else (), a.key, a.shake, a.seed, a.push,
+                           log=lambda *x, **k: print(f"[{name}]", *x, **k), fine=a.fine, h=3.5 * a.fine, save=save))
+        return
     L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k))
-    W = sh.WayIn(a.solid, a.edge, a.scad, a.set, key=[*a.key, *(["flap=0", "lock=-9"] if a.key else [])], turns=np.arange(-6, 61, 1.0))
-    tooth, _ = W.best()                                                    # the last piece's flaps are lifted, so they don't count
+    W = sh.WayIn(a.solid, a.edge, a.scad, a.set, key=a.key, turns=np.arange(-6, 61, 1.0))
+    tooth, _ = W.best()
     W.way[:, W.lifts < 0.6] *= 0.01                                        # the teeth are meant to be in the way
     least, _ = W.best()
     _, way = W.roomy()

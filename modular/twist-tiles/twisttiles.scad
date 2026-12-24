@@ -1,26 +1,24 @@
 // Being tested in the simulator (tools/modproof.py): not ready to print yet.
 // Twist tiles: flat polygons that lock into each other with a twist. No folds, no tabs.
 use <../../lib/interlock.scad>
-sides = 3;
-edge = 60;
+sides = 3;                 // of the tile
+edge = 60;                 // of the solid, mm
+angle = 70.5;              // between two faces: tetrahedron 70.5, cube 90, octahedron 109.5,
+                           // dodecahedron 116.6, cuboctahedron 125.3, icosahedron 138.2, icosidodecahedron 142.6
+sheetthickness = 0.6;
+fit = 0;                   // tiles too tight: -0.05 or -0.1; too loose: 0.05 (every line moves by this, mm)
 neck = 3;
-petal = 3;
-gap = 0.8;
-flare = 0.4;
+petal = 2.6;
+play = 0.1;                // of the slit
+flare = 0.2;
 lead = 1;
-lock = 0.35;
+bite = 0.7;
 ramp = 3;
-flap = 0;              // 8: a key tile
-slant = 3;
-wide = 7;
-tip = 1.5;
-slot = 0.6;
-deep = 2.6;
-play = 4;
-stop = 0.05;
-loose = 0.15;
-taper = 0;
-easy = 0.05;
-inset = 0.4;
-sheetthickness = 0.4;
-linear_extrude(height = sheetthickness) twist_shape(sides, edge, neck, petal, gap, flare, lead, lock, ramp, flap, slant, wide, tip, slot, deep, play, stop, loose, taper, easy, inset);
+loose = 0.08;
+stop = 0.04;
+room = 4;
+ear = 4;
+up = 1.5;
+near = 0.04;
+linear_extrude(height = sheetthickness) offset(delta = fit)
+  twist_shape(sides, edge, angle, sheetthickness, neck, petal, play, flare, lead, bite, ramp, loose, stop, room, ear, up, near);

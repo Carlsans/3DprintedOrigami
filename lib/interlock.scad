@@ -8,94 +8,82 @@
 // To put a tile in: lay it over its place, turned, press it down and twist it home, all
 // sides at once. Seen from the tile, a neighbour's neck then moves on an arc round the
 // middle of the tile. The tile is cut back along that arc (x^2 / 2r), so nothing is in
-// the way until home. There are two tiles, alike but for what locks them:
+// the way until the end, where the neck climbs over a low tooth: a click, and the lock.
 //
-//   plain   a low tooth at the end of the arc: a click, enough while you build
-//   key     a wide flap over the whole way in. The neighbours' petals come up under the
-//           flaps and lift them; at home they slide out from under them, and every flap
-//           drops flat behind a neck. The way in bends the flaps out of the sheet, which
-//           is easy; the way out would have to push them sideways in the sheet, which
-//           isn't. (Narrow flaps buckle: 3 x 10 mm gave way at 2 N.)
+// One side, its middle at 0 on the x axis, the tile below, the petal above:
 //
-// Keys go in last, and never side by side: a tile can't pass a flap that is in place
-// already. Every plain tile needs one key beside it.
+//        ___________________
+//       |       petal       |
+//       |        ________  /    lead: a corner cut off, a funnel for the neck
+//       |  neck |___slit_\/
+//   ____|               ____                      ______
+//                      |tooth\__                 |
+//             tile              \___  arc        |
+//                                   \____________|
+//                                       way in
 //
-// One side of a key, its middle at 0 on the x axis, the tile below, the petal above. The
-// neighbour's neck stands in the slit:
+// Joints in the middle of the sides alone leave the tiles of an octahedron or icosahedron
+// free to turn (3 to a tile are too few), so every side also has an ear near one corner: the
+// neighbour's edge leans against it. It stands where the neighbour's edge comes from inside
+// when that tile is twisted home, so it is never in the way.
 //
-//        ___________________  ________________
-//       |       petal       ||                |
-//       |        ___________||                |
-//       |  neck |___slit____ |                |
-//   ____|                   ||      flap      | |_________
-//                           ||                | |
-//             tile          ||                | |
-//                                             | |
+// Two sheets that cross at an angle need a wider slit than their thickness, the wider the
+// further the angle is from 90 degrees: tw_need(). The slit, the tooth, the way in and the
+// sides of the tile all follow from it, so one drawing serves every solid.
 //
 // The sizes are tested by tools/modproof.py: change them there first.
 
 tw_neck = 3;         // width of the neck, and length of the slit
-tw_petal = 3;        // how far the petal stands out
-tw_gap = 0.8;        // the slit, at its closed end
-tw_flare = 0.4;      // and this much wider at its mouth, so that the neck finds it
-tw_lead = 1;         // the corner cut off the petal at the mouth of the slit: it leads the neck in
-tw_lock = 0.35;      // plain: top of the tooth over the edge line; below -1: no tooth
+tw_petal = 2.6;      // width of the petal beyond the slit
+tw_play = 0.1;       // the slit is this much wider than the sheets need, at its closed end
+tw_flare = 0.2;      // and this much wider still at its mouth
+tw_lead = 1;         // the corner cut off the petal at the mouth of the slit
+tw_bite = 0.7;       // how far the tooth stands in the neighbour's way; 0: no tooth
 tw_ramp = 3;         // length of the tooth
-tw_flap = 0;         // key: length of the flap beside the neck; 0: a plain tile
-tw_slant = 3;        // and this much longer at its other side, where the petals come up
-tw_wide = 7;         // its width
-tw_tip = 1.5;        // how far it reaches past the edge of the solid: the petal of a neighbour
-                     // that leans out must still come up under it
-tw_slot = 0.6;       // the cuts beside it
-tw_deep = 0;         // the way in is this much deeper than the arc: on solids with wide
-                     // angles the neighbour's petal leans in, petal x -cos(angle)
-tw_play = 4;         // the way in is this much longer than the neighbour's petal
-tw_stop = 0.05;      // play between the two necks, each side of the middle
-tw_loose = 0.15;     // play between a neck and the flap behind it
-tw_taper = 0;        // the neck is this much wider at its foot than at its top, half of it each
-                     // way (tried: it wedges the flap, but pushes the tiles of an octahedron askew)
-tw_easy = 0.05;      // the tooth of a plain tile stands this much further away
-tw_inset = 0.4;      // the tile's sides stay this far inside the edges of the solid: the sheets need
-                     // 0.3 (0.5 on an icosahedron), and what is more than that lets tiles turn
+tw_loose = 0.08;     // play between the neighbour's neck and the tooth behind it
+tw_stop = 0.04;      // play between the two necks, each side of the middle
+tw_room = 4;         // the way in is this much longer than the neighbour's petal
+tw_ear = 4;          // width of the ear; 0: none
+tw_up = 1.5;         // how far it stands out over the neighbour's sheet
+tw_near = 0.04;      // the sides stay this much further inside the edges than the sheets need
 tw_round = 1;
 
 function tw_polygon(n, edge) = let(r = edge / 2 / sin(180 / n)) [for (k = [0:n - 1]) r * [cos(360 * k / n), sin(360 * k / n)]];
 
+// how much of a line across it a sheet t thick takes when it is met at this angle
+function tw_need(t, angle) = t * (1 + abs(cos(angle))) / sin(angle);
+
 module tw_side(P, i) let(a = P[i], b = P[(i + 1) % len(P)], d = b - a)
   translate((a + b) / 2) rotate(atan2(d[1], d[0])) mirror([0, 1]) children();
 
-module twist_shape(n, edge, neck = tw_neck, petal = tw_petal, gap = tw_gap, flare = tw_flare, lead = tw_lead, lock = tw_lock, ramp = tw_ramp,
-                   flap = tw_flap, slant = tw_slant, wide = tw_wide, tip = tw_tip, slot = tw_slot, deep = tw_deep, play = tw_play,
-                   stop = tw_stop, loose = tw_loose, taper = tw_taper, easy = tw_easy, inset = tw_inset, round = tw_round) {
+module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, play = tw_play, flare = tw_flare, lead = tw_lead,
+                   bite = tw_bite, ramp = tw_ramp, loose = tw_loose, stop = tw_stop, room = tw_room, ear = tw_ear, up = tw_up, near = tw_near, round = tw_round) {
   P = tw_polygon(n, edge);
   r = edge / 2 / tan(180 / n);                              // from the middle of the tile to its sides
-  key = flap > 0;
-  a = neck + loose + (key ? 0 : easy);                      // the tooth or the flap stands here
-  tooth = !key && lock > -1;
-  tail = tooth ? a + ramp : a;
-  end = key ? a + wide + slot : 3 * neck + play;
+  need = tw_need(t, angle);
+  gap = need + play;
+  inset = need / 2 + near;                                  // the sides stay this far inside the edges of the solid
+  top = gap / 2 + petal;                                    // how far the petal stands out
+  deep = angle > 90 ? 0.6 - top * cos(angle) : 0;           // the neighbour's petal leans in over the way in
+  a = neck + loose;                                         // the tooth stands here
+  tail = bite > 0 ? a + ramp : a;
+  end = 3 * neck + room;
+  lock = bite - need / 2;                                   // top of the tooth over the edge line
   function arc(x) = -gap / 2 - (x > 0 ? x * x / 2 / r : 0);
   function cut(x) = arc(x) - deep * max(0, min(1, x - tail));
   difference() {
     offset(delta = -inset) polygon(P);
-    for (i = [0:n - 1]) tw_side(P, i) {
-      polygon(concat([[-stop, 3], [-stop, arc(0)]], [for (k = [1:24]) let(x = (key ? a : end) * k / 24) [x, key ? arc(x) : cut(x)]], [[key ? a : end, 3]]));
-      if (key) polygon([[a - slot, 3], [a - slot, -flap], [a, -flap], [a + wide, -flap - slant], [end, -flap - slant], [end, 3]]);
-    }
+    for (i = [0:n - 1]) tw_side(P, i)
+      polygon(concat([[-stop, 3], [-stop, arc(0)]], [for (k = [1:24]) let(x = end * k / 24) [x, cut(x)]], [[end, 3]]));
   }
   for (i = [0:n - 1]) tw_side(P, i) {
-    foot = neck + taper / 2;
-    top = neck - taper / 2;
-    polygon([[-foot, -inset - 1], [-stop, -inset - 1], [-stop, gap], [-foot + taper * gap / petal, gap], [-foot, 0]]);
+    translate([-neck, -inset - 1]) square([neck - stop, inset + 1 + gap]);
     difference() {
-      offset(r = round) offset(delta = -round) polygon([[-foot, -gap / 2 - 2 * round], [-foot, 0], [-top, petal], [neck, petal], [neck, -gap / 2 - 2 * round]]);
-      polygon([[-stop, -9], [-stop, gap / 2], [neck - lead, gap / 2 + flare * (neck - lead) / neck], [neck + 1, gap / 2 + flare + lead + 1], [neck + 1, -9]]);
+      offset(r = round) offset(delta = -round) translate([-neck, -gap / 2 - 2 * round]) square([2 * neck, gap / 2 + top + 2 * round]);
+      polygon([[-stop, -9], [-stop, gap / 2], [neck - lead, gap / 2 + flare], [neck + 1, gap / 2 + flare + lead + 1], [neck + 1, -9]]);
       translate([-3 * neck, -9]) square([9 * neck, 9 - inset]);
     }
-    if (tooth) polygon([[a, arc(a) - 0.5], [a, lock], [a + 0.8, lock], [a + ramp, arc(a + ramp)], [a + ramp, arc(a + ramp) - 0.5]]);
-    if (key) {
-      polygon([[a, -flap - 0.1], [a + wide, -flap - slant - 0.1], [a + wide, 0], [a, 0]]);
-      offset(r = 0.5) offset(delta = -0.5) translate([a, -3]) square([wide, 3 + tip]);
-    }
+    if (ear > 0) offset(r = 0.6) offset(delta = -0.6) translate([(end + edge / 2) / 2 - ear / 2, -inset - 2]) square([ear, inset + 2 + need / 2 + up]);
+    if (bite > 0) polygon([[a, arc(a) - 0.5], [a, lock], [a + 0.8, lock], [a + ramp, arc(a + ramp)], [a + ramp, arc(a + ramp) - 0.5]]);
   }
 }

@@ -41,6 +41,10 @@ class Place:
         self.F, self.N, self.C = ([q[k] for k in keep] for q in (self.F, self.N, self.C))
         self.beside = {(f[i], f[(i + 1) % len(f)]): k for k, f in enumerate(self.F) for i in range(len(f))}
 
+    def angle(self):
+        """Between two faces, degrees (the same all over for the solids used here)."""
+        return 180 - math.degrees(math.acos(float(self.N[0] @ self.N[self.around(0)[0]])))
+
     def around(self, k):
         """The faces that share an edge with face k."""
         f = self.F[k]
@@ -99,8 +103,12 @@ def snap(solid, L, scad, defines=(), h=3.5, fine=0.9, thin=0.12):
 
 def seams(M, X, X0):
     """How far neighbouring pieces have parted or slid at the two ends of every edge,
-    beyond where they should be (X0), mm."""
-    out, at = [], M.place
+    beyond where they should be (X0), mm. However the model as a whole lies."""
+    import foldsim
+    c = np.concatenate(M.corner)
+    Y = np.array(X)
+    Y[c] = foldsim.kabsch(X[c], X0[c])
+    X, out, at = Y, [], M.place
     for k, f in enumerate(at.F):
         for i in range(len(f)):
             a, b = f[i], f[(i + 1) % len(f)]
@@ -122,26 +130,33 @@ def drift(M, X, X0, rigid=True):
     return np.linalg.norm(Y - X0[c], axis=1)
 
 
+def thickness(defines, usual=0.6):
+    """Sheet thickness among settings for a drawing."""
+    return float(next((d.split("=")[1] for d in defines if d.startswith("sheetthickness=")), usual))
+
+
 def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=False):
     """Flat pieces lying in the faces of the solid, crossing each other along its edges.
     The pieces keys are drawn with the sizes key as well. near: only piece 0 and those
     that share an edge with it."""
     at = Place(solid, L)
+    defines = [f"angle={at.angle():.3f}", *defines]
     if near:
         keep = [0, *at.around(0)]
         at.only(keep)
         keys = [keep.index(k) for k in keys if k in keep]
+    t = thickness(defines)
     flats, pieces = {}, []
     for k, f in enumerate(at.F):
         n = len(f)
         P = polygon(n, L)
         n = (n, k in keys)
         if n not in flats:
-            o = ms.outlines(scad, [f"sides={n[0]}", f"edge={L}", *defines, *(key if n[1] else ())], at=0.1, inset=0.2)
+            o = ms.outlines(scad, [f"sides={n[0]}", f"edge={L}", *defines, *(key if n[1] else ())], at=0.1, inset=t / 2)
             assert len(o) == 1, "the piece falls apart"
             U = (np.roll(P, -1, 0) - P) / L
             busy = [(p + q) / 2 + u * x + np.array([u[1], -u[0]]) * y for p, q, u in zip(P, np.roll(P, -1, 0), U) for x in np.arange(-10, 14, 2) for y in (-2, 0, 2)]
-            flats[n] = ms.meshed(*o[0], (), h=h, fine=fine, busy=busy)
+            flats[n] = ms.meshed(*o[0], (), h=h, fine=fine, t=t, busy=busy)
         m = flats[n]
         pieces.append((m, at.lay(k, m.V, P)))
     M = ms.Model(pieces)
@@ -159,9 +174,10 @@ class WayIn:
     edge (all edges are alike), then looks for the way in that needs the least: 0 means
     stiff pieces go in without bending at all."""
 
-    def __init__(self, solid, L, scad, defines=(), key=None, thick=0.4, turns=np.arange(-6, 46, 1.0), lifts=np.arange(-1.5, 9.01, 0.25)):
+    def __init__(self, solid, L, scad, defines=(), key=None, thick=None, turns=np.arange(-6, 46, 1.0), lifts=np.arange(-1.5, 9.01, 0.25)):
         from matplotlib.path import Path
         at = Place(solid, L)
+        defines = [f"angle={at.angle():.3f}", *defines]
         self.turns, self.lifts = turns, lifts
         shape = {}
         for n in [("last", len(at.F[0])), *{len(f) for f in at.F}]:
@@ -183,7 +199,7 @@ class WayIn:
         mid, d = (at.V[a] + at.V[b]) / 2, unit(at.V[b] - at.V[a])
         s = np.arange(-22, 22, 0.1)
         self.way = np.zeros((len(turns), len(lifts)))
-        half = thick / 2
+        half = (thick or thickness(defines)) / 2
         for i, turn in enumerate(turns):
             c, k = np.cos(-np.radians(turn)), np.sin(-np.radians(turn))
             for j, z in enumerate(lifts):
