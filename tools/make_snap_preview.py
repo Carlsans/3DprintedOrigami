@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def model(V, F, creases, two):
-    """Tiles, with slits and the visible part of the tongues as lines."""
+    """Tiles, with slits and the visible part of the tongues as lines (two None: under covers)."""
     X, tris, lines = [], [], []
     crease = {frozenset(c) for c in creases}
     side = {(f[i], f[(i + 1) % len(f)]) for f in F for i in range(len(f))}
@@ -32,7 +32,7 @@ def model(V, F, creases, two):
             tris.append((b + i, b + (i + 1) % m, b + m))
             lines.append((b + i, b + (i + 1) % m, 1))
             u = holds.unit(P[(i + 1) % m] - P[i])
-            if frozenset((f[i], f[(i + 1) % m])) in crease or (f[(i + 1) % m], f[i]) not in side:
+            if two is None or frozenset((f[i], f[(i + 1) % m])) in crease or (f[(i + 1) % m], f[i]) not in side:
                 continue
             L, d = np.linalg.norm(P[(i + 1) % m] - P[i]), np.cross(n, u)
             c = P[i] + u * L * (0.75 if two else 0.5) + 0.25 * n
@@ -62,6 +62,8 @@ def main():
     sheet(os.path.join(ROOT, "modular/snap-tiles/preview.png"), [(t, *S(n, 50), (), True) for t, n in tiles])
     sheet(os.path.join(ROOT, "modular/clip-tiles/preview.png"),
           [(t, *S(n, 40), (), False) for t, n in (("cube: 6 + 12 clips", "cube"), ("octahedron: 8 + 12 clips", "octahedron"), ("dodecahedron: 12 + 30 clips", "dodecahedron"))])
+    sheet(os.path.join(ROOT, "modular/covered-tiles/preview.png"),
+          [(t + " + " + t.split()[1] + " covers", *S(n, 60), (), None) for t, n in tiles])
     stars = []
     for t, n in (("on a cube: 6", "cube"), ("on an octahedron: 8", "octahedron"), ("on a dodecahedron: 12", "dodecahedron")):
         W, tri, crease, _ = holds.pyramids(*S(n, 50), 60.0)

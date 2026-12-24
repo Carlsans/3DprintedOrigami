@@ -5,9 +5,13 @@
 // vertices where many layers meet.
 //
 // A crease is [[x1, y1], [x2, y2], mv]
-//   mv =  1 : mountain fold, seen from the printed (top) face
-//   mv = -1 : valley fold, seen from the printed (top) face
+//   mv =  1 : mountain fold, seen from the front of the folded sheet
+//   mv = -1 : valley fold, seen from the front
 //   mv =  0 : not assigned
+// The front, the side meant to be shown, is the smooth face printed on the glass.
+// Holding the sheet with its grooves towards you, you see the back: there a
+// mountain (1) is folded as a valley, and a valley (-1) as a mountain. The
+// guides draw the creases that way.
 // The sheet spans [0, size.x] x [0, size.y]. Creases may run past the edges:
 // they are clipped to the sheet.
 //
@@ -87,22 +91,27 @@ module cs_holes(holes, d) {
 //   creasewidth     : groove width
 //   holes           : points that get a pressure-release hole of holediameter
 //   mvsides         : false = every groove on top (like the other files);
-//                     true  = mountain grooves on top, valley grooves on the bottom,
-//                     so each groove is on the outside of its fold and opens up
+//                     true  = each groove on the outside of its fold: the front's
+//                     valleys on top, its mountains on the bottom (the glass
+//                     side, which is then no longer smooth), so it opens up
 //                     instead of being crushed. Bottom grooves are
 //                     creasethickness deep and leave a hinge of
 //                     sheetthickness - creasethickness.
 //   verify          : echo the pattern for tools/verify_creases.py
 //   cutouts         : polygons cut out of the sheet (their edges are free paper edges)
+//   front           : the face the mountains and valleys are seen from: "glass"
+//                     (the smooth bottom), or "grooves" (the printed top) for the
+//                     modular units, which hide that face inside as they fold
 module crease_sheet(size, creases, holes = [], sheetthickness = 0.4, creasethickness = 0.2,
                     creasewidth = 0.5, holediameter = 3, mvsides = false, verify = false,
-                    cutouts = []) {
+                    cutouts = [], front = "glass") {
   cc = cs_clip_all(creases, size);
   hh = [for (h = holes) if (cs_inside(h, size)) h];
   if (verify) cs_echo(size, cc, hh, creasewidth, holediameter, cutouts, sheetthickness, creasethickness);
 
-  top = [for (c = cc) if (!mvsides || c[2] >= 0) c];
-  bottom = [for (c = cc) if (mvsides && c[2] < 0) c];
+  up = front == "glass" ? -1 : 1;          // the front's folds whose outside is the printed top
+  top = [for (c = cc) if (!mvsides || up * c[2] >= 0) c];
+  bottom = [for (c = cc) if (mvsides && up * c[2] < 0) c];
 
   // lower layer: the hinge under the top grooves
   linear_extrude(height = creasethickness)

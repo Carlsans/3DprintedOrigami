@@ -16,7 +16,7 @@ sheetthickness = 0.4;
 creasethickness = 0.2;
 creasewidth = 0.5;
 holediameter = 2.5;    // 0 = no holes
-mvsides = false;       // true = valley grooves printed on the bottom face
+mvsides = false;       // true = every groove on the outside of its fold: half of them on the glass side
 verify = false;        // set by tools/verify_creases.py
 
 columns = 6;           // triangles per row (base of a triangle = sheetwidth / columns)

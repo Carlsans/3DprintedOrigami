@@ -25,7 +25,9 @@ SNAP = {
     "snap-tiles": ("snaptiles.scad", [("triangle", 3), ("square", 4), ("pentagon", 5), ("hexagon", 6)]),
     "snap-pyramids": ("snappyramids.scad", [("3", 3), ("4", 4), ("5", 5)]),
     "clip-tiles": ("cliptiles.scad", [("triangle", 3), ("square", 4), ("pentagon", 5), ("hexagon", 6), ("clip", 0)]),
+    "covered-tiles": ("coveredtiles.scad", [(n + c, s) for c in ("", "-cover") for n, s in (("triangle", 3), ("square", 4), ("pentagon", 5), ("hexagon", 6))]),
 }
+TEST = ("snap-tiles", "covered-tiles")          # with a test piece: sides = 0
 
 
 def export(scad, stl, *defines):
@@ -41,8 +43,9 @@ def piece(job):
     base = SNAP[folder][0]
     d = os.path.join(ROOT, "modular", folder)
     scad, stem = os.path.join(d, base), base[:-5]
-    export(scad, os.path.join(d, f"{stem}-{name}.stl"), f"sides={sides}")
-    sheet, _, _ = vc.run_openscad(scad, [f"sides={sides}"])
+    defs = [f"sides={sides}"] + ["cover=true"] * name.endswith("-cover")
+    export(scad, os.path.join(d, f"{stem}-{name}.stl"), *defs)
+    sheet, _, _ = vc.run_openscad(scad, defs)
     p = sheet["params"]
     local = np.array(sheet["outline"]) + [p["ox"], p["oy"]]          # in the piece's own coordinates
     if sides == 0:                                                   # clips: rows are enough
@@ -61,7 +64,7 @@ def piece(job):
     with open(plate + ".scad", "w") as f:
         f.write(f"// Plate for a {BED:g} mm square bed, {MARGIN:g} mm kept free all round: {n} pieces, {GAP:g} mm apart.\n"
                 f"// Made by tools/make_snap_parts.py; the bed's corner is at [0, 0].\n"
-                f"include <{base}>\nsides = {sides};\nplacements = ["
+                f"include <{base}>\n" + "".join(f"{x.replace('=', ' = ')};\n" for x in defs) + "placements = ["
                 + ", ".join(f"[{x:.2f}, {y:.2f}, {a:.1f}]" for x, y, a in placed) + "];\n")
     placed = mp.export_units(plate + ".scad", plate + ".stl", placed)
     for s in (f"{stem}-{name}.stl", os.path.basename(plate) + ".stl"):
@@ -96,10 +99,10 @@ def main():
     ap.add_argument("--jobs", type=int, default=2, help="pieces worked on at the same time (a minute or more each)")
     a = ap.parse_args()
     folders = a.folders or list(SNAP)
-    if "snap-tiles" in folders:
-        d = os.path.join(ROOT, "modular", "snap-tiles")
-        export(os.path.join(d, "snaptiles.scad"), os.path.join(d, "snaptiles-test.stl"), "sides=0")
-        assert mp.stl_ok(os.path.join(d, "snaptiles-test.stl"))
+    for f in [f for f in folders if f in TEST]:
+        scad = os.path.join(ROOT, "modular", f, SNAP[f][0])
+        export(scad, scad[:-5] + "-test.stl", "sides=0")
+        assert mp.stl_ok(scad[:-5] + "-test.stl")
     with Pool(a.jobs) as pool:
         done = pool.map(piece, [(f, *q) for f in folders for q in SNAP[f][1]], chunksize=1)
     for f in folders:

@@ -8,7 +8,7 @@
 // tube (computed exactly by tools/fold3d.py, every triangle undistorted) the
 // horizontal creases bend inwards and both slanted families outwards, so the
 // horizontals are valleys and the slanted creases mountains, seen from the
-// printed face on the outside. By the big-little-big lemma that needs the
+// front (the smooth face), which is outside. By the big-little-big lemma that needs the
 // angle between the two slanted families not to be the smallest (asserted).
 // A flat sheet can't be pressed completely flat (its rows would wrap around
 // themselves); it is meant to be a tube.
@@ -23,7 +23,7 @@ sheetthickness = 0.4;
 creasethickness = 0.2;
 creasewidth = 0.5;
 holediameter = 2;      // 0 = no holes
-mvsides = false;       // true = valley grooves printed on the bottom face
+mvsides = false;       // true = every groove on the outside of its fold: half of them on the glass side
 verify = false;        // set by tools/verify_creases.py
 
 sides = 6;             // panels around the tube

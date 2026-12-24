@@ -57,7 +57,7 @@ function sonobe_holes() = [P(2, 1), P(2, 3), P(1, 2), P(3, 2)];
 module unit_sheet(echo_it)
   crease_sheet([side, side], sonobe_creases(), sonobe_holes(),
                  sheetthickness, creasethickness, creasewidth, holediameter, mvsides,
-                 echo_it);
+                 echo_it, front = "grooves");
 
 if (len(placements) == 0)
   for (k = [0:copies - 1])

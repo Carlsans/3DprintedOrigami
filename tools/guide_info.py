@@ -17,19 +17,19 @@ Each entry: the pattern's folder in patterns/, and
   tube                     : "kresling" = start from the exact rolled-up tube
 """
 
-PRECREASE = ("Pre-crease every line, one at a time, with the grooved face towards you: "
+PRECREASE = ("Pre-crease every line, one at a time, with the grooved face towards you (it becomes the back): "
              "fold mountains (solid lines) away from you and valleys (dashed lines) towards you, "
              "all the way, then open them again. Run a fingernail or a bone folder along each fold.")
 
 COMMON_TIPS = [
-    "Valley folds close their groove. For a hinge that lasts longer, set mvsides = true: "
-    "valley grooves are then printed on the back, so every groove opens as it folds.",
+    "Dashed folds close their groove. mvsides = true prints those grooves on the glass side, so every "
+    "groove opens as it folds, but the front is then no longer smooth.",
     "Holes at the vertices relieve the plastic where many layers meet; holediameter = 0 removes them.",
 ]
 
 FLAT_TWIST_TIPS = [
     "Fold the twists from the middle of the sheet outwards; each twist locks the pleats around it.",
-    "Held against a window, the layers show the pattern (the backlit view below).",
+    "Held against a window, the layers show the pattern (the backlit view above).",
 ]
 
 GRID_STEPS = [
@@ -59,7 +59,7 @@ LEVEL_INFO = {
              "clean?) and to learn both twists. The twists cut by the edge fold too: their pleats just run off the sheet.",
              ["Fold every pleat: two neighbouring parallel lines, one mountain and one valley, folded "
               "together so the strip between them lies flat against the sheet. Then open them halfway.",
-              "Start with the hexagon twist near the middle: push its three pleats round, all the same "
+              "Start with a hexagon twist near the middle: push its three pleats round, all the same "
               "way, until the small hexagon turns.",
               "Bring the triangle twists round it along, each one a little at a time: every twist "
               "depends on its neighbours. Then close from the sides and press flat.",
@@ -82,7 +82,7 @@ GUIDES = {
               "The whole sheet opens and closes in one motion, with the panels staying flat, "
               "which makes it ideal for printed sheets. Pull two opposite corners apart to open it, "
               "push them together to close it.",
-        steps=["Fold the zigzag rows as accordion pleats (alternating mountain and valley).",
+        steps=["Fold the zigzag rows as accordion pleats (alternating valley and mountain).",
                "Holding the pleated strip, push the straight creases in: each zigzag corner "
                "flips the straight crease segment next to it the other way.",
                "Squeeze from two opposite corners: the sheet collapses into a compact block."],
@@ -140,10 +140,10 @@ GUIDES = {
     "yoshimura": dict(
         title="Yoshimura pattern",
         tagline="Diamond buckling: a vault, or a collapsible tube",
-        about="Rows of triangles: horizontal valleys and diagonal mountains. Folded as a sheet it "
+        about="Rows of triangles: horizontal mountains and diagonal valleys. Folded as a sheet it "
               "curls into a barrel vault; rolled into a tube (tape the left and right edges together) "
               "it is the diamond pattern of a buckled drink can and collapses flat.",
-        steps=["Fold all horizontal valleys, then all diagonal mountains.",
+        steps=["Fold all horizontal mountains, then all diagonal valleys.",
                "Push neighbouring diamonds in together: the sheet curls into a vault.",
                "For a tube, tape the side edges edge to edge and collapse it ring by ring."],
         tips=["Triangles can't be taller than equilateral (the file asserts it)."],
@@ -152,12 +152,12 @@ GUIDES = {
     "kresling": dict(
         title="Kresling tube",
         tagline="The twisting, collapsible cylinder",
-        about="Horizontal valleys and two families of slanted mountains make a lattice of triangles. "
+        about="Horizontal mountains and two families of slanted valleys make a lattice of triangles. "
               "Taped into a tube, it is the Kresling cylinder: twist the ends and it collapses while "
               "rotating, then springs back. The open tube is computed exactly; collapsing it needs the "
               "triangles to flex a little, which is why it snaps between open and closed.",
-        steps=["Fold all creases on the flat sheet (horizontals valley, slanted lines mountain).",
-               "Roll the sheet into a tube, printed face outside, and tape the left and right "
+        steps=["Fold all creases on the flat sheet (horizontals mountain, slanted lines valley).",
+               "Roll the sheet into a tube, smooth (glass) face outside, and tape the left and right "
                "edges together edge to edge (they line up exactly).",
                "Hold both ends and twist while pushing them together: each storey collapses into a "
                "ring of triangles. Twist the other way to open it."],
@@ -171,10 +171,10 @@ GUIDES = {
     "waterbomb": dict(
         title="Waterbomb tessellation",
         tagline="Rows of waterbomb bases: the magic ball pattern",
-        about="Horizontal mountains and 45 degree valleys meet at waterbomb bases, with every other "
+        about="Horizontal valleys and 45 degree mountains meet at waterbomb bases, with every other "
               "row shifted by half a base. Folded, the sheet puffs into a bumpy surface and rolls "
               "itself into a tube; the whole sheet also collapses flat into a small stack.",
-        steps=["Fold all horizontal mountains, then all diagonal valleys.",
+        steps=["Fold all horizontal valleys, then all diagonal mountains.",
                "Collapse one waterbomb base (a six-crease star) at a time along a row, "
                "then the next row; the sheet curls into a tube as you go.",
                "Keep collapsing to close it into a flat stack."],
@@ -184,12 +184,12 @@ GUIDES = {
     "hypar": dict(
         title="Hypar",
         tagline="The pleated hyperbolic paraboloid",
-        about="Concentric squares alternating mountain and valley, joined along the diagonals. "
+        about="Concentric squares alternating valley and mountain, joined along the diagonals. "
               "Folded loosely it twists into a saddle. The central X can't fold (Maekawa's "
               "theorem), so the middle square is cut out. It is a 3D form: the layer check shows "
               "it can't be pressed flat.",
         steps=["Fold the concentric squares as pleats, from the outside in.",
-               "Fold the diagonals, which change from mountain to valley at every ring.",
+               "Fold the diagonals, which change from valley to mountain at every ring.",
                "Collapse all the pleats together, gently: the square pops into a saddle."],
         tips=["sides = 6 or 8 gives hexagonal or octagonal rosettes; rings sets the pleats."],
         kind="3d", folds=[0.25, 0.5, 0.75], hero=[(0.6, -60, 30), (0.6, 0, 8)],
@@ -201,7 +201,7 @@ GUIDES = {
               "The pleats leave the triangle at 60 degrees from its edge normals: the checker found "
               "that a triangle twist with less (the 30 degrees of a 60 degree grid) can't fold "
               "flat without the paper passing through itself.",
-        steps=["Fold the three pleats (one mountain and one valley each).",
+        steps=["Fold the three pleats (one valley and one mountain each).",
                "Fold the triangle's edges, then push the pleats round the triangle in the same "
                "direction: the triangle turns and the pleats lie flat under it."],
         tips=["side sets the triangle; twistangle (60 or more) the turn."],
@@ -227,14 +227,14 @@ GUIDES = {
     "rigid-square-twist": dict(
         title="Rigid square twists",
         tagline="Square twist tessellation that folds in one motion",
-        about="The creases of the square twist tessellation, with the mountains and valleys "
+        about="The creases of the square twist tessellation, with the valleys and mountains "
               "rearranged so that the whole sheet folds with every panel staying flat: pull two "
               "opposite edges and every twist turns at once, all the way to flat. Each square has "
-              "two mountain edges facing one side and two valley edges facing the other; the usual "
-              "all-mountain squares can only fold by bending their panels (tools/rigid.py, "
+              "two valley edges facing one side and two mountain edges facing the other; the usual "
+              "all-valley squares can only fold by bending their panels (tools/rigid.py, "
               "tools/foldsim.py: 0.3 % peak strain here, 16 % there).",
         steps=["Fold all pleats (pairs of parallel lines) across the whole sheet.",
-               "Fold the edges of every square: two mountains and two valleys each.",
+               "Fold the edges of every square: two valleys and two mountains each.",
                "Hold two opposite edges and push them slowly together: every twist turns at the "
                "same time. Keep going until the sheet lies flat, then press it."],
         tips=["twistangle (45 or more), twists and pleatwidth change the pattern; every variation "
@@ -642,15 +642,15 @@ GUIDES = {
     "rigid-flagstone-square": dict(
         title="Rigid square flagstones",
         tagline="Shrink-rotate flagstones that fold in one motion",
-        about="The square flagstone tessellation with the mountains and valleys rearranged so that "
+        about="The square flagstone tessellation with the valleys and mountains rearranged so that "
               "it folds rigidly: every flagstone, pleat and twist stays flat while the whole sheet "
               "turns and shrinks in one motion. Every tile is the same: top and left creases "
-              "mountains, bottom and right creases valleys. The usual assignment, with all edges of a "
+              "valleys, bottom and right creases mountains. The usual assignment, with all edges of a "
               "twist alike, can only fold by bending the panels (tools/rigid.py, tools/foldsim.py: "
               "0.4 % peak strain here, 16 % and a jam there).",
         steps=["Fold all pleat lines.",
-               "Fold the edges of every flagstone and every twist: mountains on the top and left "
-               "of each tile, valleys on the bottom and right.",
+               "Fold the edges of every flagstone and every twist: valleys on the top and left "
+               "of each tile, mountains on the bottom and right.",
                "Push two opposite edges together: all flagstones turn at once and the sheet "
                "shrinks evenly until it lies flat."],
         tips=["rotation, shrink, tiles and aspect change the pattern; every variation stays rigid.",
@@ -662,7 +662,7 @@ GUIDES = {
         tagline="Hexagon and triangle twists reshaped to fold in one motion",
         about="The twist tessellation of the trihexagonal tiling: a hexagon twist on every hexagon, "
               "a triangle twist on every triangle, pleats between them. In the regular pattern no "
-              "choice of mountains and valleys folds rigidly: round a triangle three alike corners "
+              "choice of valleys and mountains folds rigidly: round a triangle three alike corners "
               "can't balance the fold rates. Here every crease vertex has been moved a few degrees "
               "(tools/rigidify.py) until the rates balance round every panel, so the whole sheet "
               "folds with every panel flat, in one motion, from flat to flat (tools/rigid.py, "
@@ -684,7 +684,7 @@ GUIDES = {
         about="Square twists, triangle twists and hexagon twists together: the trihexagonal tiling "
               "with a row of squares along every horizontal line of edges, every tile a twist. The "
               "usual square-and-triangle tilings (snub square, elongated triangular, 3.4.6.4) can't "
-              "be made to fold rigidly whatever the mountains and valleys; this one can, once every "
+              "be made to fold rigidly whatever the valleys and mountains; this one can, once every "
               "crease vertex has been moved a few degrees (tools/rigidify.py). The whole sheet then "
               "folds with every panel flat, in one motion, from flat to flat (tools/rigid.py, "
               "tools/foldsim.py).",
@@ -720,13 +720,13 @@ GUIDES = {
     "resch-triangle": dict(
         title="Resch triangles",
         tagline="Ron Resch's triangle relief: tiles rise, stars tuck under",
-        about="A grid of triangles whose lines are mountains; one downward triangle in three is a "
-              "star of three mountains and three valleys. Folding closes every star into a "
+        about="A grid of triangles whose lines are valleys; one downward triangle in three is a "
+              "star of three valleys and three mountains. Folding closes every star into a "
               "three-bladed fin under the sheet, and the triangles around it rise into a relief of "
-              "tiles. It folds rigidly, in one motion, into its 3D shape: star valleys flat, star "
-              "mountains to 60 degrees, grid lines to 90 degrees. Not meant to be pressed flat.",
-        steps=["Fold the star valleys (dashed) all the way.",
-               "Fold the three short mountains of each star, and the grid lines, half way.",
+              "tiles. It folds rigidly, in one motion, into its 3D shape: star mountains flat, star "
+              "valleys to 60 degrees, grid lines to 90 degrees. Not meant to be pressed flat.",
+        steps=["Fold the star mountains (solid) all the way.",
+               "Fold the three short valleys of each star, and the grid lines, half way.",
                "Starting at the centre, pinch each star closed: push its centre under the sheet "
                "while its three neighbouring triangles tilt together. Work outwards, star by star, "
                "until the tiles meet."],

@@ -110,7 +110,7 @@ if (verify) {
 module unit_sheet(echo_it)
   crease_sheet([W, H], pyramid_creases(), pyramid_holes(),
                  sheetthickness, creasethickness, creasewidth, holediameter, mvsides,
-                 echo_it, cutouts = [upper, lower]);
+                 echo_it, cutouts = [upper, lower], front = "grooves");
 
 if (len(placements) == 0)
   for (k = [0:copies - 1])

@@ -1,16 +1,19 @@
 # 3D printed origami
 
 Origami tessellations and modular origami units printed as a thin plastic
-sheet (0.4 mm) with grooves on every crease (0.5 mm wide, leaving a 0.2 mm
-hinge) and pressure-release holes at the vertices where many layers meet.
-Print the sheet flat, then fold along the grooves. The tessellations are in
+sheet (0.4 or 0.5 mm) with grooves on every crease (0.5 mm wide, leaving a 0.2
+or 0.3 mm hinge) and pressure-release holes at the vertices where many layers
+meet. Print the sheet flat, then fold along the grooves. The smooth, glossy side
+from the glass is the side that shows; the grooves go to the back. The tessellations are in
 [`patterns/`](patterns), the modular units in [`modular/`](#modular-origami).
 
 Each pattern has its own folder in [`patterns/`](patterns) containing:
 
 * `<name>.scad`: the OpenSCAD source. Every size and angle is a parameter.
 * `<name>.stl`: the default model, ready to slice.
-* `<name>-test.stl`, `-easy`, `-medium`, `-hard` (eight grid patterns): a small
+* `<name>-thick.stl`: the same sheet, [0.5 mm thick instead of
+  0.4](#two-thicknesses). Every STL file below has one.
+* `<name>-test.stl`, `-easy`, `-medium`, `-hard` (the 28 grid patterns): a small
   test piece and three [difficulty levels](#test-pieces-and-difficulty-levels),
   each with its own guide.
 * `<name>-guide.pdf`: a black-and-white folding guide on one US-letter sheet,
@@ -22,6 +25,37 @@ Each pattern has its own folder in [`patterns/`](patterns) containing:
 * `preview.png`: the picture shown below.
 
 The print doesn't show which way each groove folds, so fold from the guide.
+
+### Which side shows
+
+The front of every folded sheet is the smooth face that was printed on the glass.
+You fold with the grooves towards you, so **you are looking at the back**, and
+the guides draw the creases as you see them there: fold the solid lines
+(mountains) away from you and the dashed lines (valleys) towards you, then turn
+the sheet over. The 3D views, films and stress maps show the front.
+
+Seen from the front every fold is the other way round. The `.scad` files and the
+rest of this page name mountains and valleys from the front. (Before 23 December
+2026 the grooved face was the front, so older copies of the guides have the two
+swapped. The STL files are the same.)
+
+The Sonobe and pyramid units already hid their grooves inside, so their guides
+haven't changed.
+
+### Two thicknesses
+
+| File | Smooth layer (first) | Grooved layer | Sheet | Hinge |
+|---|:-:|:-:|:-:|:-:|
+| `<name>.stl` | 0.2 mm | 0.2 mm | 0.4 mm | 0.2 mm |
+| `<name>-thick.stl` | 0.3 mm | 0.2 mm | 0.5 mm | 0.3 mm |
+
+The creases are the same, so the same guide serves both. In the slicer, set the
+first layer to 0.3 mm and the others to 0.2 mm for the `-thick` files. A 0.3 mm
+first layer sticks more easily to the glass, and the sheet is about twice as
+stiff. But its hinges resist folding up to three times more, and stretch more
+as they fold: try a test piece in both before a whole sheet. If the thick hinges
+crack, set `creasewidth = 0.75` in the `.scad` file. `python3 tools/make_thick.py`
+makes these files from the others.
 
 ## Patterns
 
@@ -53,33 +87,55 @@ exact settings are in [`tools/check_all.py`](tools/check_all.py).
 
 ### Test pieces and difficulty levels
 
-The eight newest grid patterns come in four more sizes, from the same creases.
-Only the grid unit and the piece of the pattern on the sheet change:
+All 28 grid patterns come in four more sizes, from the same creases. Only the
+grid unit and the piece of the pattern on the sheet change:
 
-* **Test, 80 x 80 mm, grid 10** (5 to 9 whole twists): one hexagon twist and
+* **Test, 80 x 80 mm, grid 10** (5 to 12 whole twists): a hexagon twist and
   the triangle twists round it. Print it first, to see whether the grooves fold
   without breaking and to learn both twists. Its creases are as large as on the
   medium sheet.
-* **Easy, 200 x 200 mm, grid 14** (23 to 34 twists): few, large twists; the easy slats
+* **Easy, 200 x 200 mm, grid 14** (16 to 43 twists): few, large twists; the easy slats
   have triangle twists only, which close furthest in the simulation.
-* **Medium, 200 x 200 mm, grid 10** (42 to 64 twists).
-* **Hard, 200 x 200 mm, grid 7** (80 to 130 twists): many small ones.
+* **Medium, 200 x 200 mm, grid 10** (27 to 88 twists).
+* **Hard, 200 x 200 mm, grid 7** (58 to 189 twists): many small ones.
 
 A larger grid makes the panels bend less, because bending goes with thickness
-divided by size: the peak in the PETG simulation is 10 to 16 % on the easy sheets
+divided by size: for the last eight patterns the peak in the PETG simulation is 10 to 16 % on the easy sheets
 and 13 to over 50 % on the hard ones. That is still past PETG's limit (about
 2.5 %), so expect marks at the twists at every level. A larger *sheet* with the
 same grid only adds twists.
 
-Every one passes `check_all.py`, and the whole fold of every one is proved,
-folded flat, for a thin sheet that bends like paper (see [the whole fold,
-proved](#the-whole-fold-proved)). The sheets are cut from the fold of one repeat;
-for the slats test piece that fold was relaxed further, because a tight spot
-beside the hexagon weighs more on so small a sheet. In the table: whole twists on the sheet; where
+The last eight patterns in the table are finished: they pass `check_all.py`, and
+the whole fold of every size is proved, folded flat, for a thin sheet that bends
+like paper (see [the whole fold, proved](#the-whole-fold-proved)). The sheets are
+cut from the fold of one repeat; for the slats test piece that fold was relaxed
+further, because a tight spot beside the hexagon weighs more on so small a sheet.
+**The other twenty are drawn, and fold flat with layers that stack; the proofs
+of their whole fold and their PETG simulations are still being computed.** In the table: whole twists on the sheet; where
 the PETG simulation jams (part of the fold) and its peak bending there.
 
 | Pattern | Test, 80 mm | Easy, 200 mm | Medium, 200 mm | Hard, 200 mm |
 |:--|:--|:--|:--|:--|
+| [Grid triangle twists](patterns/grid-triangle-twists) | 12 twists<br>[STL](patterns/grid-triangle-twists/gridtriangletwists-test.stl) · [guide](patterns/grid-triangle-twists/gridtriangletwists-test-guide.pdf) | 43 twists<br>[STL](patterns/grid-triangle-twists/gridtriangletwists-easy.stl) · [guide](patterns/grid-triangle-twists/gridtriangletwists-easy-guide.pdf) | 88 twists<br>[STL](patterns/grid-triangle-twists/gridtriangletwists-medium.stl) · [guide](patterns/grid-triangle-twists/gridtriangletwists-medium-guide.pdf) | 189 twists<br>[STL](patterns/grid-triangle-twists/gridtriangletwists-hard.stl) · [guide](patterns/grid-triangle-twists/gridtriangletwists-hard-guide.pdf) |
+| [Grid hexagon twists](patterns/grid-hexagon-twists) | 7 twists<br>[STL](patterns/grid-hexagon-twists/gridhexagontwists-test.stl) · [guide](patterns/grid-hexagon-twists/gridhexagontwists-test-guide.pdf) | 27 twists<br>[STL](patterns/grid-hexagon-twists/gridhexagontwists-easy.stl) · [guide](patterns/grid-hexagon-twists/gridhexagontwists-easy-guide.pdf) | 55 twists<br>[STL](patterns/grid-hexagon-twists/gridhexagontwists-medium.stl) · [guide](patterns/grid-hexagon-twists/gridhexagontwists-medium-guide.pdf) | 118 twists<br>[STL](patterns/grid-hexagon-twists/gridhexagontwists-hard.stl) · [guide](patterns/grid-hexagon-twists/gridhexagontwists-hard-guide.pdf) |
+| [Grid triangle and hexagon twists](patterns/grid-trihexagonal-twists) | 7 twists<br>[STL](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-test.stl) · [guide](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-test-guide.pdf) | 28 twists<br>[STL](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-easy.stl) · [guide](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-easy-guide.pdf) | 58 twists<br>[STL](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-medium.stl) · [guide](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-medium-guide.pdf) | 120 twists<br>[STL](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-hard.stl) · [guide](patterns/grid-trihexagonal-twists/gridtrihexagonaltwists-hard-guide.pdf) |
+| [Grid hexagon columns](patterns/grid-hexagon-columns) | 6 twists<br>[STL](patterns/grid-hexagon-columns/gridhexagoncolumns-test.stl) · [guide](patterns/grid-hexagon-columns/gridhexagoncolumns-test-guide.pdf) | 22 twists<br>[STL](patterns/grid-hexagon-columns/gridhexagoncolumns-easy.stl) · [guide](patterns/grid-hexagon-columns/gridhexagoncolumns-easy-guide.pdf) | 42 twists<br>[STL](patterns/grid-hexagon-columns/gridhexagoncolumns-medium.stl) · [guide](patterns/grid-hexagon-columns/gridhexagoncolumns-medium-guide.pdf) | 86 twists<br>[STL](patterns/grid-hexagon-columns/gridhexagoncolumns-hard.stl) · [guide](patterns/grid-hexagon-columns/gridhexagoncolumns-hard-guide.pdf) |
+| [Grid hexagon stairs](patterns/grid-hexagon-stairs) | 5 twists<br>[STL](patterns/grid-hexagon-stairs/gridhexagonstairs-test.stl) · [guide](patterns/grid-hexagon-stairs/gridhexagonstairs-test-guide.pdf) | 20 twists<br>[STL](patterns/grid-hexagon-stairs/gridhexagonstairs-easy.stl) · [guide](patterns/grid-hexagon-stairs/gridhexagonstairs-easy-guide.pdf) | 35 twists<br>[STL](patterns/grid-hexagon-stairs/gridhexagonstairs-medium.stl) · [guide](patterns/grid-hexagon-stairs/gridhexagonstairs-medium-guide.pdf) | 71 twists<br>[STL](patterns/grid-hexagon-stairs/gridhexagonstairs-hard.stl) · [guide](patterns/grid-hexagon-stairs/gridhexagonstairs-hard-guide.pdf) |
+| [Grid hexagon rows](patterns/grid-hexagon-rows) | 6 twists<br>[STL](patterns/grid-hexagon-rows/gridhexagonrows-test.stl) · [guide](patterns/grid-hexagon-rows/gridhexagonrows-test-guide.pdf) | 21 twists<br>[STL](patterns/grid-hexagon-rows/gridhexagonrows-easy.stl) · [guide](patterns/grid-hexagon-rows/gridhexagonrows-easy-guide.pdf) | 42 twists<br>[STL](patterns/grid-hexagon-rows/gridhexagonrows-medium.stl) · [guide](patterns/grid-hexagon-rows/gridhexagonrows-medium-guide.pdf) | 86 twists<br>[STL](patterns/grid-hexagon-rows/gridhexagonrows-hard.stl) · [guide](patterns/grid-hexagon-rows/gridhexagonrows-hard-guide.pdf) |
+| [Grid spaced hexagon columns](patterns/grid-hexagon-columns-spaced) | 8 twists<br>[STL](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-test.stl) · [guide](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-test-guide.pdf) | 20 twists<br>[STL](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-easy.stl) · [guide](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-easy-guide.pdf) | 36 twists<br>[STL](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-medium.stl) · [guide](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-medium-guide.pdf) | 80 twists<br>[STL](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-hard.stl) · [guide](patterns/grid-hexagon-columns-spaced/gridhexagoncolumnsspaced-hard-guide.pdf) |
+| [Grid hexagon diagonals](patterns/grid-hexagon-diagonals) | 5 twists<br>[STL](patterns/grid-hexagon-diagonals/gridhexagondiagonals-test.stl) · [guide](patterns/grid-hexagon-diagonals/gridhexagondiagonals-test-guide.pdf) | 21 twists<br>[STL](patterns/grid-hexagon-diagonals/gridhexagondiagonals-easy.stl) · [guide](patterns/grid-hexagon-diagonals/gridhexagondiagonals-easy-guide.pdf) | 43 twists<br>[STL](patterns/grid-hexagon-diagonals/gridhexagondiagonals-medium.stl) · [guide](patterns/grid-hexagon-diagonals/gridhexagondiagonals-medium-guide.pdf) | 87 twists<br>[STL](patterns/grid-hexagon-diagonals/gridhexagondiagonals-hard.stl) · [guide](patterns/grid-hexagon-diagonals/gridhexagondiagonals-hard-guide.pdf) |
+| [Grid snub hexagonal twists](patterns/grid-snub-hexagonal) | 7 twists<br>[STL](patterns/grid-snub-hexagonal/gridsnubhexagonal-test.stl) · [guide](patterns/grid-snub-hexagonal/gridsnubhexagonal-test-guide.pdf) | 25 twists<br>[STL](patterns/grid-snub-hexagonal/gridsnubhexagonal-easy.stl) · [guide](patterns/grid-snub-hexagonal/gridsnubhexagonal-easy-guide.pdf) | 51 twists<br>[STL](patterns/grid-snub-hexagonal/gridsnubhexagonal-medium.stl) · [guide](patterns/grid-snub-hexagonal/gridsnubhexagonal-medium-guide.pdf) | 103 twists<br>[STL](patterns/grid-snub-hexagonal/gridsnubhexagonal-hard.stl) · [guide](patterns/grid-snub-hexagonal/gridsnubhexagonal-hard-guide.pdf) |
+| [Grid hexagon zigzag](patterns/grid-hexagon-zigzag) | 6 twists<br>[STL](patterns/grid-hexagon-zigzag/gridhexagonzigzag-test.stl) · [guide](patterns/grid-hexagon-zigzag/gridhexagonzigzag-test-guide.pdf) | 18 twists<br>[STL](patterns/grid-hexagon-zigzag/gridhexagonzigzag-easy.stl) · [guide](patterns/grid-hexagon-zigzag/gridhexagonzigzag-easy-guide.pdf) | 33 twists<br>[STL](patterns/grid-hexagon-zigzag/gridhexagonzigzag-medium.stl) · [guide](patterns/grid-hexagon-zigzag/gridhexagonzigzag-medium-guide.pdf) | 68 twists<br>[STL](patterns/grid-hexagon-zigzag/gridhexagonzigzag-hard.stl) · [guide](patterns/grid-hexagon-zigzag/gridhexagonzigzag-hard-guide.pdf) |
+| [Grid spaced hexagon rows](patterns/grid-hexagon-rows-spaced) | 6 twists<br>[STL](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-test.stl) · [guide](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-test-guide.pdf) | 29 twists<br>[STL](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-easy.stl) · [guide](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-easy-guide.pdf) | 58 twists<br>[STL](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-medium.stl) · [guide](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-medium-guide.pdf) | 120 twists<br>[STL](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-hard.stl) · [guide](patterns/grid-hexagon-rows-spaced/gridhexagonrowsspaced-hard-guide.pdf) |
+| [Grid offset hexagon rows](patterns/grid-hexagon-rows-offset) | 6 twists<br>[STL](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-test.stl) · [guide](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-test-guide.pdf) | 24 twists<br>[STL](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-easy.stl) · [guide](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-easy-guide.pdf) | 50 twists<br>[STL](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-medium.stl) · [guide](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-medium-guide.pdf) | 100 twists<br>[STL](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-hard.stl) · [guide](patterns/grid-hexagon-rows-offset/gridhexagonrowsoffset-hard-guide.pdf) |
+| [Grid scattered hexagons](patterns/grid-hexagon-scatter) | 7 twists<br>[STL](patterns/grid-hexagon-scatter/gridhexagonscatter-test.stl) · [guide](patterns/grid-hexagon-scatter/gridhexagonscatter-test-guide.pdf) | 25 twists<br>[STL](patterns/grid-hexagon-scatter/gridhexagonscatter-easy.stl) · [guide](patterns/grid-hexagon-scatter/gridhexagonscatter-easy-guide.pdf) | 49 twists<br>[STL](patterns/grid-hexagon-scatter/gridhexagonscatter-medium.stl) · [guide](patterns/grid-hexagon-scatter/gridhexagonscatter-medium-guide.pdf) | 100 twists<br>[STL](patterns/grid-hexagon-scatter/gridhexagonscatter-hard.stl) · [guide](patterns/grid-hexagon-scatter/gridhexagonscatter-hard-guide.pdf) |
+| [Grid wide hexagon columns](patterns/grid-hexagon-columns-wide) | 8 twists<br>[STL](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-test.stl) · [guide](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-test-guide.pdf) | 24 twists<br>[STL](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-easy.stl) · [guide](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-easy-guide.pdf) | 43 twists<br>[STL](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-medium.stl) · [guide](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-medium-guide.pdf) | 87 twists<br>[STL](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-hard.stl) · [guide](patterns/grid-hexagon-columns-wide/gridhexagoncolumnswide-hard-guide.pdf) |
+| [Grid hexagon chains](patterns/grid-hexagon-chains) | 6 twists<br>[STL](patterns/grid-hexagon-chains/gridhexagonchains-test.stl) · [guide](patterns/grid-hexagon-chains/gridhexagonchains-test-guide.pdf) | 22 twists<br>[STL](patterns/grid-hexagon-chains/gridhexagonchains-easy.stl) · [guide](patterns/grid-hexagon-chains/gridhexagonchains-easy-guide.pdf) | 45 twists<br>[STL](patterns/grid-hexagon-chains/gridhexagonchains-medium.stl) · [guide](patterns/grid-hexagon-chains/gridhexagonchains-medium-guide.pdf) | 93 twists<br>[STL](patterns/grid-hexagon-chains/gridhexagonchains-hard.stl) · [guide](patterns/grid-hexagon-chains/gridhexagonchains-hard-guide.pdf) |
+| [Grid hexagon bands](patterns/grid-hexagon-bands) | 7 twists<br>[STL](patterns/grid-hexagon-bands/gridhexagonbands-test.stl) · [guide](patterns/grid-hexagon-bands/gridhexagonbands-test-guide.pdf) | 16 twists<br>[STL](patterns/grid-hexagon-bands/gridhexagonbands-easy.stl) · [guide](patterns/grid-hexagon-bands/gridhexagonbands-easy-guide.pdf) | 27 twists<br>[STL](patterns/grid-hexagon-bands/gridhexagonbands-medium.stl) · [guide](patterns/grid-hexagon-bands/gridhexagonbands-medium-guide.pdf) | 58 twists<br>[STL](patterns/grid-hexagon-bands/gridhexagonbands-hard.stl) · [guide](patterns/grid-hexagon-bands/gridhexagonbands-hard-guide.pdf) |
+| [Grid sparse hexagons](patterns/grid-hexagon-sparse) | 6 twists<br>[STL](patterns/grid-hexagon-sparse/gridhexagonsparse-test.stl) · [guide](patterns/grid-hexagon-sparse/gridhexagonsparse-test-guide.pdf) | 27 twists<br>[STL](patterns/grid-hexagon-sparse/gridhexagonsparse-easy.stl) · [guide](patterns/grid-hexagon-sparse/gridhexagonsparse-easy-guide.pdf) | 51 twists<br>[STL](patterns/grid-hexagon-sparse/gridhexagonsparse-medium.stl) · [guide](patterns/grid-hexagon-sparse/gridhexagonsparse-medium-guide.pdf) | 107 twists<br>[STL](patterns/grid-hexagon-sparse/gridhexagonsparse-hard.stl) · [guide](patterns/grid-hexagon-sparse/gridhexagonsparse-hard-guide.pdf) |
+| [Grid hexagon weave](patterns/grid-hexagon-weave) | 5 twists<br>[STL](patterns/grid-hexagon-weave/gridhexagonweave-test.stl) · [guide](patterns/grid-hexagon-weave/gridhexagonweave-test-guide.pdf) | 17 twists<br>[STL](patterns/grid-hexagon-weave/gridhexagonweave-easy.stl) · [guide](patterns/grid-hexagon-weave/gridhexagonweave-easy-guide.pdf) | 32 twists<br>[STL](patterns/grid-hexagon-weave/gridhexagonweave-medium.stl) · [guide](patterns/grid-hexagon-weave/gridhexagonweave-medium-guide.pdf) | 68 twists<br>[STL](patterns/grid-hexagon-weave/gridhexagonweave-hard.stl) · [guide](patterns/grid-hexagon-weave/gridhexagonweave-hard-guide.pdf) |
+| [Grid hexagon clusters](patterns/grid-hexagon-clusters) | 5 twists<br>[STL](patterns/grid-hexagon-clusters/gridhexagonclusters-test.stl) · [guide](patterns/grid-hexagon-clusters/gridhexagonclusters-test-guide.pdf) | 18 twists<br>[STL](patterns/grid-hexagon-clusters/gridhexagonclusters-easy.stl) · [guide](patterns/grid-hexagon-clusters/gridhexagonclusters-easy-guide.pdf) | 32 twists<br>[STL](patterns/grid-hexagon-clusters/gridhexagonclusters-medium.stl) · [guide](patterns/grid-hexagon-clusters/gridhexagonclusters-medium-guide.pdf) | 72 twists<br>[STL](patterns/grid-hexagon-clusters/gridhexagonclusters-hard.stl) · [guide](patterns/grid-hexagon-clusters/gridhexagonclusters-hard-guide.pdf) |
+| [Grid hexagon braid](patterns/grid-hexagon-braid) | 5 twists<br>[STL](patterns/grid-hexagon-braid/gridhexagonbraid-test.stl) · [guide](patterns/grid-hexagon-braid/gridhexagonbraid-test-guide.pdf) | 20 twists<br>[STL](patterns/grid-hexagon-braid/gridhexagonbraid-easy.stl) · [guide](patterns/grid-hexagon-braid/gridhexagonbraid-easy-guide.pdf) | 36 twists<br>[STL](patterns/grid-hexagon-braid/gridhexagonbraid-medium.stl) · [guide](patterns/grid-hexagon-braid/gridhexagonbraid-medium-guide.pdf) | 71 twists<br>[STL](patterns/grid-hexagon-braid/gridhexagonbraid-hard.stl) · [guide](patterns/grid-hexagon-braid/gridhexagonbraid-hard-guide.pdf) |
 | [Grid hexagon dots](patterns/grid-hexagon-dots) | 7 twists<br>53 %, 16 %<br>[STL](patterns/grid-hexagon-dots/gridhexagondots-test.stl) · [guide](patterns/grid-hexagon-dots/gridhexagondots-test-guide.pdf) · [video](patterns/grid-hexagon-dots/gridhexagondots-test-proof.mp4) | 23 twists<br>61 %, 11 %<br>[STL](patterns/grid-hexagon-dots/gridhexagondots-easy.stl) · [guide](patterns/grid-hexagon-dots/gridhexagondots-easy-guide.pdf) · [video](patterns/grid-hexagon-dots/gridhexagondots-easy-proof.mp4) | 46 twists<br>56 %, 18 %<br>[STL](patterns/grid-hexagon-dots/gridhexagondots-medium.stl) · [guide](patterns/grid-hexagon-dots/gridhexagondots-medium-guide.pdf) · [proof](patterns/grid-hexagon-dots/gridhexagondots-medium-proof.json) | 95 twists<br>41 %, over 50 %<br>[STL](patterns/grid-hexagon-dots/gridhexagondots-hard.stl) · [guide](patterns/grid-hexagon-dots/gridhexagondots-hard-guide.pdf) · [proof](patterns/grid-hexagon-dots/gridhexagondots-hard-proof.json) |
 | [Grid hexagon rosettes](patterns/grid-hexagon-rosettes) | 7 twists<br>61 %, 18 %<br>[STL](patterns/grid-hexagon-rosettes/gridhexagonrosettes-test.stl) · [guide](patterns/grid-hexagon-rosettes/gridhexagonrosettes-test-guide.pdf) · [video](patterns/grid-hexagon-rosettes/gridhexagonrosettes-test-proof.mp4) | 29 twists<br>58 %, 15 %<br>[STL](patterns/grid-hexagon-rosettes/gridhexagonrosettes-easy.stl) · [guide](patterns/grid-hexagon-rosettes/gridhexagonrosettes-easy-guide.pdf) · [video](patterns/grid-hexagon-rosettes/gridhexagonrosettes-easy-proof.mp4) | 58 twists<br>58 %, 23 %<br>[STL](patterns/grid-hexagon-rosettes/gridhexagonrosettes-medium.stl) · [guide](patterns/grid-hexagon-rosettes/gridhexagonrosettes-medium-guide.pdf) · [proof](patterns/grid-hexagon-rosettes/gridhexagonrosettes-medium-proof.json) | 107 twists<br>39 %, 29 %<br>[STL](patterns/grid-hexagon-rosettes/gridhexagonrosettes-hard.stl) · [guide](patterns/grid-hexagon-rosettes/gridhexagonrosettes-hard-guide.pdf) · [proof](patterns/grid-hexagon-rosettes/gridhexagonrosettes-hard-proof.json) |
 | [Grid hexagon islands](patterns/grid-hexagon-islands) | 7 twists<br>56 %, 15 %<br>[STL](patterns/grid-hexagon-islands/gridhexagonislands-test.stl) · [guide](patterns/grid-hexagon-islands/gridhexagonislands-test-guide.pdf) · [video](patterns/grid-hexagon-islands/gridhexagonislands-test-proof.mp4) | 25 twists<br>61 %, 13 %<br>[STL](patterns/grid-hexagon-islands/gridhexagonislands-easy.stl) · [guide](patterns/grid-hexagon-islands/gridhexagonislands-easy-guide.pdf) · [video](patterns/grid-hexagon-islands/gridhexagonislands-easy-proof.mp4) | 44 twists<br>61 %, 17 %<br>[STL](patterns/grid-hexagon-islands/gridhexagonislands-medium.stl) · [guide](patterns/grid-hexagon-islands/gridhexagonislands-medium-guide.pdf) · [proof](patterns/grid-hexagon-islands/gridhexagonislands-medium-proof.json) | 93 twists<br>39 %, 22 %<br>[STL](patterns/grid-hexagon-islands/gridhexagonislands-hard.stl) · [guide](patterns/grid-hexagon-islands/gridhexagonislands-hard-guide.pdf) · [proof](patterns/grid-hexagon-islands/gridhexagonislands-hard-proof.json) |
@@ -106,8 +162,12 @@ come apart again. The snap pieces were designed to stay together, and
 | | |
 |---|---|
 | [![](modular/snap-tiles/preview.png)](modular/snap-tiles) | **[Snap tiles](modular/snap-tiles)** (`edge` = 50 mm)<br>Triangle, square, pentagon and hexagon. Every side is the same, so any tile fits any other at any angle. |
+| [![](modular/covered-tiles/preview.png)](modular/covered-tiles) | **[Covered tiles](modular/covered-tiles)** (`edge` = 60 mm)<br>Snap tiles whose tabs don't show: a smooth cover snaps onto every face. Two pieces per face. |
 | [![](modular/snap-pyramids/preview.png)](modular/snap-pyramids) | **[Snap pyramids](modular/snap-pyramids)** (`edge` = 50 mm)<br>A pyramid on 3, 4 or 5 sides, folded from one piece. It replaces a snap tile on any face, to make stars. |
 | [![](modular/clip-tiles/preview.png)](modular/clip-tiles) | **[Clip tiles](modular/clip-tiles)** (`edge` = 40 mm)<br>Smaller tiles joined by loose clips, one per edge. They hold far less than the snap tiles: for small models only (not the icosahedron or the cuboctahedron). A worn clip is easy to replace. |
+
+The triangle snap tiles have been printed: they go together well and stay in
+place. The other snap pieces use the same joint, but have only been simulated.
 
 **Print the test first:** `modular/snap-tiles/snaptiles-test.stl`, two strips
 with one joint. If the tongue is hard to push in, set `loose=0.2` in the
@@ -116,8 +176,10 @@ with one joint. If the tongue is hard to push in, set `loose=0.2` in the
 ![](modular/snap-tiles/joint.png)
 
 To assemble:
-1. The grooves are on the outside. Fold every tongue down, away from the
-   grooves, and fold the ridges of the pyramids the same way.
+1. The smooth face is the outside, the grooves are inside. Hold a piece with the
+   grooves towards you: fold every tongue towards you, and the ridges of the
+   pyramids too. Do every piece the same way round, or their tongues won't meet
+   the slits.
 2. Hold a tongue at a right angle to the other tile and push it through the
    slit **from outside**, over the tile's edge. Bow it a little between two
    fingers to start it.
@@ -126,6 +188,30 @@ To assemble:
 
 Everything is pushed in from outside, so the last tile closes like the first.
 To take a model apart, bow the head again and slide it back out.
+
+#### Covered tiles: no tabs in sight
+
+On snap tiles the tongues and slits are visible. Covered tiles hide them: the
+model is built from tiles as above, then every face gets a smooth cover that
+snaps on **from outside**, so the last face is no harder than the first.
+
+![](modular/covered-tiles/joint.png)
+
+1. Print `coveredtiles-test.stl` first: two strips to join, and a cover for one.
+2. Build the whole model from the tiles (`coveredtiles-triangle`, `-square`,
+   `-pentagon`, `-hexagon`). Every side has one tongue and two slits. The
+   neighbour's tongue goes into the slit **farther from this side's own
+   tongue**; the slit in the middle stays free for the cover.
+3. Fold a cover's tongues all the way under it, towards the grooves, crease
+   them hard and let them open again to about 60°.
+4. Lay the cover on its tile, smooth face up, and turn it until its tongues
+   stand over the free slits. Set them in one side at a time, then press each
+   edge down until it clicks. In the simulation each tongue needs about 1 N.
+
+A cover can lift by about 1 mm before its tongues catch; then each holds 13 N
+or more. At the model's edges a narrow groove stays open between the covers.
+The covers only fit covered tiles: the 50 mm snap tiles have no slit for them.
+A model takes twice the plastic of plain snap tiles.
 
 | Model | Pieces |
 |---|---|
@@ -158,6 +244,7 @@ each: `<file>-plate220-<piece>.stl`. Single pieces are `<file>-<piece>.stl`.
 
 ```
 python3 tools/jointtest.py --save        # one joint: does it go in, does it come out?
+python3 tools/jointtest.py --cover       # the joint between a cover and its tile
 python3 tools/holds.py                   # whole models, every design
 python3 tools/holds.py snap-tiles cube   # one model
 ```
@@ -177,6 +264,7 @@ lifted by a corner. A design passes if it carries 5 N **without friction**.
 | Design | Weakest load, by shape alone | Stays |
 |---|---|:-:|
 | Snap tiles (6 solids) | 42 N (octahedron) to 127 N (dodecahedron) | yes |
+| Covered tiles (the same 6 solids) | 40 N (octahedron) to 126 N (dodecahedron) on the tiles; covers: 13 N per tongue | yes |
 | Snap pyramids (4 stars) | 15 N (octahedron) to 37 N (cube) | yes |
 | Clip tiles: tetrahedron, cube, octahedron, dodecahedron | 5.0 N (dodecahedron) to 7.3 N (tetrahedron) | yes, just |
 | Clip tiles: icosahedron, cuboctahedron | 3.9 N, 4.6 N | no |
@@ -190,8 +278,8 @@ PETG folds push open. In the simulated cube, folds that stay
 where they are put, like paper's, would hold about 14 N with some friction.
 
 What it doesn't know: panels are taken as stiff, while a real 0.4 mm tile
-bends, so read the large forces as "far more than needed". The snap
-pieces have been simulated, not printed yet.
+bends, so read the large forces as "far more than needed". Only the
+triangle snap tiles have been checked in print so far.
 
 ### Sonobe and pyramid units
 
@@ -311,7 +399,8 @@ most units. The 120° plate was made at a fixed edge (`--only 120 --size 35`):
 
 * [`lib/`](lib): the shared OpenSCAD library.
   * `creasesheet.scad`: `crease_sheet()` turns a list of
-    `[[x1, y1], [x2, y2], mv]` creases (1 = mountain, -1 = valley) into the
+    `[[x1, y1], [x2, y2], mv]` creases (1 = mountain, -1 = valley, seen from the
+    smooth front) into the
     printable sheet, with holes and cut-outs.
   * `twists.scad`: polygon twists with their pleats.
   * `flagstones.scad`: shrink-rotate tessellations of a tiling.
@@ -330,13 +419,13 @@ Every pattern file starts with the same parameters:
 
 | Parameter | Default | |
 |---|---|---|
-| `sheetthickness` | 0.4 | total thickness |
-| `creasethickness` | 0.2 | hinge left under a groove |
+| `sheetthickness` | 0.4 | total thickness (0.5 in the `-thick` files) |
+| `creasethickness` | 0.2 | hinge left under a groove (0.3 in the `-thick` files) |
 | `creasewidth` | 0.5 | groove width |
 | `holediameter` | 2–3 | pressure-release holes at the vertices (0 = none) |
-| `mvsides` | false | true = valley grooves on the bottom face, so every groove opens as it folds instead of being crushed |
+| `mvsides` | false | true = each groove on the outside of its fold, so it opens instead of being crushed; half the grooves are then on the smooth side that shows |
 
-Print flat, grooved face up. To change a pattern, open its `.scad` file,
+Print flat, grooved face up (`-thick` files: first layer 0.3 mm). To change a pattern, open its `.scad` file,
 change the parameters, render (F6) and export the STL. Most render in under a
 minute; the octagon and dodecagon flagstones take a few minutes.
 
@@ -366,6 +455,7 @@ python3 tools/make_modular_guides.py [folder] # the modular units' guides, previ
 python3 tools/make_plates.py [folder]         # print plates of units for a 110 mm bed
 python3 tools/make_snap_parts.py [folder]     # the snap pieces' STLs and plates (220 mm bed)
 python3 tools/make_snap_preview.py            # their previews
+python3 tools/make_thick.py [part of a path]   # the 0.3 + 0.2 mm version of the STL files
 python3 tools/holds.py [design] [solid]       # does a modular model stay in place?
 python3 tools/foldsim.py --all                # fold every pattern: video and stress map
 python3 tools/rigid.py patterns/rigid-square-twist/rigidsquaretwist.scad   # folds rigidly?

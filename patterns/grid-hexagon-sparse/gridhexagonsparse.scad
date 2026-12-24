@@ -24,6 +24,11 @@
 //   grid = 7, shift = [0.3121, 0.3293]            default
 //   grid = 6, shift = [0.3121, 0.3293]            smaller twists
 //   sheetwidth = sheetheight = 200, shift = [0.3121, 0.2579]
+// Levels (tools/levels.py: their STL files and guides are here too):
+//   grid = 10, sheetwidth = sheetheight = 80, shift = [0.9738, 0.6921]           test
+//   grid = 14, sheetwidth = sheetheight = 200, shift = [0.0154, 0.1504]          easy
+//   grid = 10, sheetwidth = sheetheight = 200, shift = [0.3904, 0.9004]          medium
+//   grid = 7, sheetwidth = sheetheight = 200, shift = [0.0154, 0.4837]           hard
 
 use <../../lib/creasesheet.scad>
 use <../../lib/periodic.scad>
@@ -34,7 +39,7 @@ sheetthickness = 0.4;
 creasethickness = 0.2;
 creasewidth = 0.5;
 holediameter = 2;      // 0 = no holes
-mvsides = false;       // true = valley grooves printed on the bottom face
+mvsides = false;       // true = every groove on the outside of its fold: half of them on the glass side
 verify = false;        // set by tools/verify_creases.py
 
 grid = 7;             // grid unit (mm)

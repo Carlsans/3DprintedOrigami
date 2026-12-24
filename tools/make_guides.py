@@ -108,11 +108,13 @@ def simulate(d, info):
 
 
 def image(states, mesh, f, az, el, size):
-    """A simulated state (fold amount) or the folded-flat stack ("stack", "stack-back")."""
+    """A simulated state (fold amount) or the folded-flat stack ("stack", "stack-back").
+    The models have the front on the grooved face; it is the smooth one, under it, so
+    the real sheet is their mirror image, and so are the pictures."""
     if isinstance(f, str):
         X, m = states[f]
-        return render3d.render(X, m, az=az, el=el, size=size, line_tol=2e-4)
-    return render3d.render(states[f], mesh, az=az, el=el, size=size)
+        return render3d.render(X, m, az=az, el=el, size=size, line_tol=2e-4)[:, ::-1].copy()
+    return render3d.render(states[f], mesh, az=az, el=el, size=size)[:, ::-1].copy()
 
 
 def caption(f, el):
@@ -144,9 +146,12 @@ def axes_in(fig, x, y, w, h):
 
 
 def draw_cp(ax, d):
+    """The creases as seen while folding, with the grooved face towards you. That
+    is the back of the folded sheet, so the file's valleys are mountains here."""
     sheet = d["sheet"]
     w, h = sheet["w"], sheet["h"]
     for (p, q, mv) in d["creases"]:
+        mv = -mv
         if mv == 1:
             ax.plot([p[0], q[0]], [p[1], q[1]], color="black", lw=0.8, solid_capstyle="butt")
         elif mv == -1:
@@ -203,7 +208,7 @@ def page_front(pdf, d, info):
         lax.add_patch(Rectangle((xx, 0.15), 0.3, 0.7, facecolor="white", edgecolor="black", hatch="////", lw=0.8))
         lax.text(xx + 0.4, 0.5, "cut out", fontsize=8.5, va="center")
         xx += 1.2
-    scale_txt = ("Lines seen from the printed (grooved) face. "
+    scale_txt = ("Seen from the grooved face, the back. "
                  + (f"Actual size ({w:g} x {h:g} mm) at 100 % print scale: lay the print on it to check."
                     if scale >= 0.999 else f"Scale 1:{1 / scale:.2f} (the sheet is {w:g} x {h:g} mm)."))
     fig.text(min(lx, 1.3) / W_IN, (ly - 0.2) / H_IN, scale_txt, fontsize=7.8, color="0.25", va="top")
@@ -212,15 +217,15 @@ def page_front(pdf, d, info):
     sh = sheet
     params = sheet.get("params", {})
     stl = d["name"] + ".stl"
-    left = [f"Sheet {w:g} x {h:g} mm, 0.4 mm thick. Grooves 0.5 mm wide on every crease leave a "
-            f"0.2 mm hinge"
+    left = [f"Sheet {w:g} x {h:g} mm, {sh['sheetthickness']:g} mm thick. Grooves {sh['creasewidth']:g} mm wide on every crease leave a "
+            f"{sh['creasethickness']:g} mm hinge"
             + (f"; {len(d['holes'])} holes of {sh['holediameter']:g} mm at the crease vertices."
                if sh["holediameter"] > 0 and d["holes"] else "."),
             f"{len(d['creases'])} crease lines, {d['vertices']} vertices, {len(d['inner'])} panels; "
             f"narrowest panel {d['narrowest']:.1f} mm.",
             f"Files: {os.path.basename(d['scad'])} (OpenSCAD source, every size is a parameter), {stl} (ready to "
-            "print).",
-            "Print flat, grooved face up, 0.2 mm layers, in PETG (ASA breaks instead of folding) on "
+            f"print), {d['name']}-thick.stl (0.3 mm smooth layer + 0.2 mm grooved layer).",
+            "Print flat, grooved face up, 0.2 mm layers (-thick: first layer 0.3), in PETG, not ASA, on "
             "hairsprayed glass. The first layer is half the sheet: fine Z offset, level bed; cancel if it "
             "lifts (README). Let the bed cool before peeling."]
     res = d["layers"]
@@ -293,11 +298,12 @@ def page_back(pdf, d, info, mesh, states):
     if info["kind"] == "flat" and folded_views(d):
         res = d["layers"]
         bw = 2.35
-        for x, (view, light, cap) in zip(xs, (("front", False, "folded flat: front"),
-                                             ("back", False, "back"),
+        for x, (view, light, cap) in zip(xs, (("front", False, "folded flat: front (smooth side)"),
+                                             ("back", False, "back (grooved side)"),
                                              ("front", True, "held against the light"))):
             ax = axes_in(fig, x, yB + 0.3, bw, 2.95)
             layers.draw_folded(res, ax, view, light=light, lw=0.35)
+            ax.invert_xaxis()                             # as in image()
             fig.text((x + bw / 2) / W_IN, (yB + 0.17) / H_IN, cap, fontsize=8.5, ha="center", va="center")
     else:
         hw, hh = 3.6, 3.2
@@ -306,7 +312,7 @@ def page_back(pdf, d, info, mesh, states):
             img = image(states, mesh, f, az, el, (int(hw * DPI), int((hh - 0.2) * DPI)))
             show(fig, x, yB + 0.05, hw, hh, img, view[3] if len(view) > 3 else caption(f, el))
     text_block(fig, 0.6, 0.66, 7.3, [
-             "Light = printed face, grey = back. Part-folded views: bar-and-hinge simulation (tools/fold3d.py), "
+             "Light = smooth face (the front), grey = grooved face. Part-folded views: bar-and-hinge simulation (tools/fold3d.py), "
              "the model of Origami Simulator. Folded-flat views: the layer order found by tools/layers.py, "
              "layers spread apart."], size=6.8, color="0.35")
     # text
@@ -325,7 +331,15 @@ def make(folder, level=None):
     if level:
         _, hexes, triangles = levels_of.LEVELS[folder][level]
         tag, about, steps = LEVEL_INFO[level]
-        n = f"{hexes or 'no'} whole hexagon twist{'s' if hexes > 1 else ''} and {triangles} whole triangle twists"
+        count = lambda k, what: f"{k or 'no'} whole {what} twist{'' if k == 1 else 's'}"
+        only = {"grid-triangle-twists": "triangle", "grid-hexagon-twists": "hexagon"}.get(folder)      # one kind of twist
+        n = count(hexes or triangles, only) if only else f"{count(hexes, 'hexagon')} and {count(triangles, 'triangle')}"
+        if only and steps:
+            about = about.replace("learn both twists", "learn the twist")
+            steps = [s for s in steps if "Bring the triangle" not in s and "Start with" not in s]
+            steps[1:1] = [f"Start with a {only} twist near the middle: turn it a little, all its pleats the same way. Bring the twists "
+                          "round it along, each one a little at a time: every twist depends on its neighbours.",
+                          "Then close from the sides and press flat."]
         info = dict(info, title=f"{info['title']}: {level}", tagline=tag, about=about.format(twists=n, title=info["title"]),
                     steps=steps or info["steps"])
     print(f"{folder}" + (f" ({level})" if level else ""), flush=True)

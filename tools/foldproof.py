@@ -1317,7 +1317,8 @@ def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720), forwa
     for l in lines:
         l.set_animated(True)
         axf.add_collection(l)
-    axf.set_xlim(-1, sh.V[:, 0].max() + 1)
+    axf.set_xlim(sh.V[:, 0].max() + 1, -1)                # seen from the front: the smooth face, under the drawing
+    fig.text(0.015, 0.012, "seen from the front: the smooth face printed on the glass   (red: mountain, blue dashed: valley)", fontsize=8.5)
     axf.set_ylim(-1, sh.V[:, 1].max() + 1)
     axf.set_title("which twist is being folded", fontsize=10, loc="left")
     for x, c, t in ((0.66, PAPER, "flat"), (0.745, NOW, "folding"), (0.845, DONE, "folded" if v["closed"] else "at its end angle")):
@@ -1359,7 +1360,7 @@ def film(sh, K, C, v, path, title, seconds=16.0, fps=30, size=(1280, 720), forwa
         area = (T[:, 1, 0] - T[:, 0, 0]) * (T[:, 2, 1] - T[:, 0, 1]) - (T[:, 1, 1] - T[:, 0, 1]) * (T[:, 2, 0] - T[:, 0, 0])
         face = tc * np.where(area < 0, 1.0, 0.74)[:, None]
         im.set_data(render3d.render(X, view, az=az, el=52, size=(rw, rh), ss=2, fit=cen[f] + r[f] * foldsim.SPHERE, colors=face,
-                                    crease_px=0.8, edge_px=1.3))
+                                    crease_px=0.8, edge_px=1.3)[:, ::-1])
         pc.set_facecolors(tc)
         ph = (1 - a) * v["folded"][k] + a * v["folded"][k + 1]
         live.set_text(f"{'twists folded ' if v['closed'] else 'twists in place'} {int((q >= done_at).sum()):3d} of {len(used)}\n"

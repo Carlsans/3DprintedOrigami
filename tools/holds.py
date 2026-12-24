@@ -4,6 +4,7 @@
     python3 tools/holds.py                          # every design, on its usual solids
     python3 tools/holds.py pyramid-unit cube        # one design on one solid
     python3 tools/holds.py snap-tiles icosahedron --friction 0.2
+    python3 tools/holds.py snap-tiles --thick       # the 0.3 + 0.2 mm version
 
 Three questions, in this order:
 
@@ -26,7 +27,8 @@ unique): that is not counted as holding.
 Panels are taken as stiff. Real ones bend, so read large forces as "far more than
 needed", not as measurements.
 
-The strength of a snap joint comes from tools/jointtest.py --save (joint.json).
+The strength of a snap joint comes from tools/jointtest.py --save (joint.json;
+joint-thick.json for --thick).
 """
 import argparse
 import json
@@ -46,6 +48,9 @@ import polyhedra as ph  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 E, YIELD = 2000.0, 50.0                     # PETG, MPa
 SHEET, HINGE, GROOVE = 0.4, 0.2, 0.5        # mm
+JOINT_FILE = "joint.json"
+COVER_AT = 13.0                             # mm: a cover's tongue, past a quarter of the side (sj_cover_at)
+COVER_HINGE = 2.4                           # mm (sj_cover_hinge)
 ENOUGH = 5.0                                # N: a firm pull with two fingers on one piece
 
 unit = lambda v: v / np.linalg.norm(v)
@@ -151,12 +156,16 @@ class Assembly:
                 return None
         raise ArithmeticError("the linear program could not be solved")      # never reported as "0 N"
 
-    def loads(self, most=6):
-        """(name, load) of 1 N on some of the pieces, the piece opposite held."""
+    def loads(self, most=6, kind=None):
+        """(name, load) of 1 N on some of the pieces, the piece opposite held.
+        kind "cover": on the covers; otherwise on everything else."""
         X = np.vstack(self.body)
         mid = X.mean(0)
         main = {}
-        for k, p in enumerate(self.piece):               # a piece is handled by its largest panel
+        for k, p in enumerate(self.piece):
+            if (p[0] == "cover") != (kind == "cover"):
+                continue
+            # a piece is handled by its largest panel
             size = np.linalg.norm(np.ptp(self.body[k], axis=0))
             if p not in main or size > main[p][1] + 1e-6:
                 main[p] = (k, size)
@@ -172,9 +181,9 @@ class Assembly:
             d = unit(v - co)
             yield "lifted by a corner", [(k, d, v), (o, -d, co)]
 
-    def worst(self, friction, folded=False, most=6):
+    def worst(self, friction, folded=False, most=6, kind=None):
         w = {}
-        for name, load in self.loads(most):
+        for name, load in self.loads(most, kind):
             w[name] = min(w.get(name, np.inf), self.solve(load, friction, folded) or 0.0)
         return w
 
@@ -242,17 +251,21 @@ def pyramid_unit(solid="cube", edge=40.0, apex=None):
 
 
 # ---------------------------------------------------------------- snap joints
-def joint():
+def joint(cover=False):
     """The tested joint. The pieces must be drawn with the same sizes."""
-    with open(os.path.join(HERE, "joint.json")) as f:
+    with open(os.path.join(HERE, JOINT_FILE.replace("joint", "joint-cover") if cover else JOINT_FILE)) as f:
         J = json.load(f)
     with open(os.path.join(HERE, "..", "lib", "snapjoint.scad")) as f:
         text = f.read()
     drawn = {k: float(v) for k, v in re.findall(r"^sj_(\w+) = ([\d.]+);", text, re.M)}
     drawn["slit"] = float(re.search(r"sj_slit_length\(\) = ([\d.]+)", text).group(1))
+    if cover:
+        for k in ("slit", "gap"):
+            drawn[k] += drawn["cover_loose"]
+        drawn.update({k: drawn["cover_" + k] for k in ("rim", "necklen")})
     for k, v in J["joint"].items():
         if abs(drawn[k] - v) > 1e-9:
-            raise SystemExit(f"lib/snapjoint.scad draws {k} = {drawn[k]:g}, but the joint tested has {v:g}: run tools/jointtest.py --save")
+            raise SystemExit(f"lib/snapjoint.scad draws {k} = {drawn[k]:g}, but the joint tested has {v:g}: run tools/jointtest.py --save" + (" --cover" if cover else ""))
     return J
 
 
@@ -267,13 +280,15 @@ def tongue_at(P, i, where, j, grow=0.0):
     return a + u * where - Q[:, :1] * u + Q[:, 1:] * n
 
 
-def fit(P, joined, j, two=True):
+def fit(P, joined, j, two=True, covers=False):
     """Tongues under one tile: smallest distance to each other and to the
     tile's other sides (mm, negative: they stick out)."""
     n, tongues = len(P), []
     for i in joined:
         L = np.linalg.norm(P[(i + 1) % n] - P[i])
         tongues.append((i, tongue_at(P, i, L * (0.75 if two else 0.5), j)))
+        if covers:
+            tongues.append((i, tongue_at(P, i, L / 4 + COVER_AT, j)))
     gap = np.inf
     dense = lambda Q: np.vstack([a + (b - a) * np.linspace(0, 1, 30, endpoint=False)[:, None] for a, b in zip(Q, np.roll(Q, -1, 0))])
     for k, (i, Q) in enumerate(tongues):
@@ -289,9 +304,10 @@ def fit(P, joined, j, two=True):
     return gap
 
 
-def snap(V, F, name, creases=(), two=True, J=None, pieces=None):
+def snap(V, F, name, creases=(), two=True, J=None, pieces=None, covers=False):
     """Flat tiles F joined along their sides: folded (creases) or snapped, by
-    a tongue of each tile into the other (two) or by one loose clip."""
+    a tongue of each tile into the other (two) or by one loose clip. covers:
+    with a smooth cover snapped onto every tile, one tongue per side."""
     J = J or joint()
     j, hold = J["joint"], J["hold"]
     A = Assembly(name)
@@ -318,8 +334,9 @@ def snap(V, F, name, creases=(), two=True, J=None, pieces=None):
             continue
         m = V[a] + e * L * (0.75 if two else 0.5)
 
-        def lock(tongue, g, d, m=m, e=e):                 # a tongue in the slit of tile g
-            n = out[g]
+        def lock(tongue, g, d, m=m, e=e, J=J):            # a tongue in the slit of tile g
+            n, j, hold = out[g], J["joint"], J["hold"]
+            k2, y1, ys, h2 = j["neck"] / 2, j["rim"] - j["gap"] / 2, j["rim"] + j["sag"], j["slit"] / 2
             for s in (-1, 1):
                 A.contact(tongue, tile[g], m + s * k2 * e + 0.3 * d, n)                     # over the rim
                 A.contact(tongue, tile[g], m + s * k2 * e + y1 * d, n)
@@ -336,12 +353,27 @@ def snap(V, F, name, creases=(), two=True, J=None, pieces=None):
             A.hinge(t1, t2, m - k2 * e, m + k2 * e)
             lock(t1, g, dg)
             lock(t2, f, df)
+    if covers:
+        C = joint(True)
+        ct = C["joint"]["necklen"] + C["joint"]["headlen"]
+        lift = 2 * SHEET                                  # on its tile and on the necks that pass over it
+        for g, f in enumerate(F):
+            up = lift * out[g]
+            top = A.panel(V[f] + up, ("cover", g))
+            for x in V[f]:
+                A.contact(top, tile[g], 0.97 * x + 0.03 * V[f].mean(0), out[g])
+            for a, b in zip(f, np.roll(f, -1)):
+                e, L = unit(V[b] - V[a]), np.linalg.norm(V[b] - V[a])
+                d, m = np.cross(out[g], e), V[a] + e * (L / 4 + COVER_AT)
+                t = A.panel(np.array([m - k2 * e + up, m + k2 * e + up, m + k2 * e + ct * d - SHEET * out[g], m - k2 * e + ct * d - SHEET * out[g]]), ("cover", g))
+                A.hinge(top, t, m - COVER_HINGE / 2 * e + up, m + COVER_HINGE / 2 * e + up)
+                lock(t, g, d, m, e, C)
     gaps = []
     for k, f in enumerate(F):
         P3 = V[f]
         u = unit(P3[1] - P3[0]); w = np.cross(out[k], u)
         P = np.column_stack([(P3 - P3[0]) @ u, (P3 - P3[0]) @ w])
-        gaps.append(fit(P, [i for i in range(len(f)) if frozenset((f[i], f[(i + 1) % len(f)])) not in creases], j, two))
+        gaps.append(fit(P, [i for i in range(len(f)) if frozenset((f[i], f[(i + 1) % len(f)])) not in creases], j, two, covers))
     return A, dict(kind="snap", gap=min(gaps))
 
 
@@ -365,6 +397,9 @@ def build(design, solid):
     if design == "snap-tiles":
         V, F = ph.solid(solid, 50.0)
         return snap(V, F, f"snap tiles, {solid}")
+    if design == "covered-tiles":
+        V, F = ph.solid(solid, 60.0)
+        return snap(V, F, f"covered tiles, {solid}", covers=True)
     if design == "plain-tabs":                            # control: the same tiles, nothing that locks
         V, F = ph.solid(solid, 50.0)
         J = joint()
@@ -382,6 +417,7 @@ def build(design, solid):
 DESIGNS = {"pyramid-unit": ("octahedron", "cube", "icosahedron"),
            "plain-tabs": ("cube", "octahedron"),
            "snap-tiles": ("tetrahedron", "cube", "octahedron", "dodecahedron", "icosahedron", "cuboctahedron"),
+           "covered-tiles": ("tetrahedron", "cube", "octahedron", "dodecahedron", "icosahedron", "cuboctahedron"),
            "clip-tiles": ("tetrahedron", "cube", "octahedron", "dodecahedron", "icosahedron", "cuboctahedron"),
            "snap-pyramids": ("tetrahedron", "cube", "octahedron", "dodecahedron")}
 
@@ -400,6 +436,10 @@ def judge(design, solid, friction, log=print):
     free = r[friction[0]].get("loads", {})
     worst = min(free.values()) if free else 0.0
     good = ok and worst >= ENOUGH
+    if free and any(p[0] == "cover" for p in A.piece):    # a cover carries nothing: it may lift a little before it is caught
+        w, C = A.worst(friction[0], kind="cover"), joint(True)
+        good = good and C["hold"]["up"] >= ENOUGH
+        log(f"    a cover: lifts at {min(w['pulled out'], w['lifted by a corner']):.1f} N, up to {C['play']:.1f} mm; then each tongue holds {C['hold']['up']:.1f} N")
     log(f"    => {'STAYS IN PLACE' if good else 'DOES NOT STAY'} (by shape alone: {worst:.1f} N; asked: {ENOUGH:g} N)")
     return dict(design=design, solid=solid, fit=bool(ok), worst=worst, holds=bool(good))
 
@@ -414,18 +454,26 @@ def told(job):
     return "\n".join(lines), r
 
 
+def thicker(thick):
+    """In every worker process too: they don't inherit what main() sets."""
+    global SHEET, HINGE, JOINT_FILE
+    if thick:
+        SHEET, HINGE, JOINT_FILE = 0.5, 0.3, "joint-thick.json"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("design", nargs="?", choices=list(DESIGNS))
     ap.add_argument("solid", nargs="?")
     ap.add_argument("--friction", type=float, action="append", help="also with this friction (default 0.2 and 0.4)")
     ap.add_argument("--jobs", type=int, default=2, help="cases worked on at the same time")
+    ap.add_argument("--thick", action="store_true", help="the thicker version: 0.3 mm smooth layer, 0.2 mm grooved layer")
     a = ap.parse_args()
     mus = [0.0] + (a.friction or [0.2, 0.4])
     jobs = [(d, s, mus) for d in ([a.design] if a.design else DESIGNS) for s in ([a.solid] if a.solid else DESIGNS[d])]
     from multiprocessing import Pool
     res = []
-    with Pool(min(a.jobs, len(jobs))) as pool:
+    with Pool(min(a.jobs, len(jobs)), thicker, (a.thick,)) as pool:
         for text, r in pool.imap(told, jobs):
             print(text, flush=True)
             res.append(r)

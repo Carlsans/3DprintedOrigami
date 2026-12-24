@@ -22,7 +22,7 @@ sheetthickness = 0.4;
 creasethickness = 0.2;
 creasewidth = 0.5;
 holediameter = 3;      // 0 = no holes
-mvsides = false;       // true = valley grooves printed on the bottom face
+mvsides = false;       // true = every groove on the outside of its fold: half of them on the glass side
 verify = false;        // set by tools/verify_creases.py
 
 twists = 4;                        // twists per side

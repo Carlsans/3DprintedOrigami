@@ -5,6 +5,7 @@ plastic's real stiffness and thickness.
 
     python3 tools/jointtest.py                       # the joint of the snap tiles
     python3 tools/jointtest.py --set head=15 --set slit=11.5 --error 0.2
+    python3 tools/jointtest.py --cover               # a cover pressed onto its tile
 
 Both parts are thin sheets (triangles that resist stretching, hinges that
 resist bending: tools/foldsim.py) kept a full sheet thickness apart by contact
@@ -42,6 +43,8 @@ import foldsim  # noqa: E402
 # (negative: further); rim: from the tile's edge to the slit's middle; gap: how
 # wide it is cut; tongue: neck and head widths, neck and head lengths, tip width
 JOINT = dict(slit=14.0, sag=2.0, rim=3.0, gap=1.4, neck=7.0, head=14.2, necklen=4.0, headlen=4.0, tip=6.3, shoulder=1.0)
+# the same between a tile and its cover
+COVER = dict(JOINT, slit=14.4, gap=1.8, rim=2.0, necklen=2.4)
 E = foldsim.PETG["E"]
 PLASTIC = 0.05                # surface strain where a bent sheet is mostly past its yield point
 
@@ -274,11 +277,77 @@ def test(j, t=0.4, log=print, steps=(24, 12, 36), h=1.6, fine=0.7):
     return p, rec
 
 
+def cover(j, t=0.4, log=print, h=1.6, fine=0.7, steps=36):
+    """A cover: its edge comes straight down onto the tile's edge, the tongue
+    slanting in under it, until it lies on the tile and on a neck between them."""
+    p = Pair(j, t, h, fine)
+    L, ym = j["necklen"] + j["headlen"], j["rim"] + 0.35 * j["sag"]
+    a0 = math.acos(ym / L)
+    z0, z1 = L * math.sin(a0) + 0.6, 2 * t + 0.1
+    a1 = math.atan2(z1 + 0.3, ym)
+    pose = lambda s: (0.0, z0 + (z1 - z0) * s, a0 + (a1 - a0) * s ** 2, 0, 0)
+    X, r = p.place(pose(0)), []
+    for k in range(steps):
+        X, c = p.go(X, pose(k / steps), pose((k + 1) / steps), 1)
+        r += c
+    ok = p.through(X) > 0.98
+    push = max(0.0, max(-q[1][2] for q in r))
+    log(f"  pressed on: {'through' if ok else 'NOT through (' + format(p.through(X), '.0%') + ')'}, {push:.1f} N, strain {100 * max(q[2] for q in r):.1f} %")
+    rec = dict(inserted=ok, laid=ok, push=push, strain_in=max(q[2] for q in r), frames=[q[3] for q in r])
+    if not ok:
+        return p, rec
+    rec["pull"], lay = {}, pose(1)
+    p.root = p.line
+    for name, d in {"up": (0, 9, 0, 0, 0), "sideways": (0, 0, 0, 8, 0), "straight out": (-9, 0, 0, 0, 0)}.items():
+        p.el.ref = p.el.phi(X)
+        Y, c = p.go(X, lay, tuple(np.array(lay) + d), 36, stop=lambda Z, f: p.through(Z) < 0.4)
+        F = [float(np.linalg.norm(q[1])) for q in c]
+        safe = max([f for f, q in zip(F, c) if q[2] <= PLASTIC] or [0.0])
+        rec["pull"][name] = dict(force=max(F), out=p.through(Y) < 0.6, safe=safe, at=c[int(np.argmax(F))][0], strain=max(q[2] for q in c), curve=F, frames=[q[3] for q in c])
+        log(f"  pulled {name}: {safe:.1f} N before it bends for good, {max(F):.1f} N at most (elastic)")
+    F = rec["pull"]["up"]["curve"]
+    rec["play"] = 9 / 36 * (1 + next((i for i, f in enumerate(F) if f >= 2.0), len(F)))
+    log(f"  lifts {rec['play']:.2f} mm before a tongue holds 2 N")
+    return p, rec
+
+
+def picture(path, j, t=0.4):
+    """How a cover goes on: a cut through the middle of the slit at three moments
+    of the simulation. Under the tile, the far ends of the head as well."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    p, r = cover(j, t, log=lambda s: None)
+    F = r["frames"]
+    tongue = np.flatnonzero((p.part == 1) & (np.abs(p.flat[:, 0]) < 0.8))
+    tongue = tongue[np.argsort(p.flat[tongue, 1])]
+    ends = np.flatnonzero((p.part == 1) & (np.abs(p.flat[:, 0]) > j["head"] / 2 - 0.9))
+    fig, ax = plt.subplots(1, 3, figsize=(11, 3.6))
+    w = 11 / 3 * 72 / 19 * t                              # points: the sheet's thickness
+    for x, k, title in zip(ax, (2, len(F) // 2, -1), ("1. tongues folded under, set in the slits", "2. press down", "3. on: only the smooth cover shows")):
+        X = F[k]
+        for a, b in ((0.3, j["rim"] - j["gap"] / 2), (j["rim"] + j["gap"] / 2, 14)):
+            x.plot((a, b), (0, 0), color="#5b94c8", lw=w * 1.3, solid_capstyle="butt", zorder=2)
+        s = np.polyfit(p.flat[tongue, 1], X[tongue], 4)   # smooth: the points zigzag a little across the cut
+        y = np.linspace(0, p.flat[tongue, 1].max(), 40)
+        Q = np.column_stack([np.polyval(s[:, c], y) for c in (1, 2)])
+        z = max(Q[0, 1], t)
+        x.plot(np.r_[14, 0, Q[:, 0]], np.r_[z + 0.1, z + 0.1, Q[:, 1]], color="#e08a28", lw=w * 1.3, solid_joinstyle="round", zorder=3)
+        x.plot(X[ends, 1], X[ends, 2], "o", ms=3.5, color="#8a4b08", zorder=4)
+        x.set_xlim(-3, 15); x.set_ylim(-7, 9); x.set_aspect("equal"); x.axis("off"); x.set_title(title, fontsize=12)
+        x.text(14, -0.7, "tile", color="#2f6496", ha="right", va="top"); x.text(14, z + 0.8, "cover (smooth side up)", color="#a05a10", ha="right", va="bottom")
+        x.text(-2.8, -6.6, "inside the model", fontsize=9, color="#777")
+    fig.text(0.5, 0.02, "cut through the middle of a slit; brown dots: the wide ends of the tongue's head, which keep it from coming back", ha="center", fontsize=10)
+    fig.tight_layout(rect=(0, 0.05, 1, 0.94))
+    fig.savefig(path, dpi=100)
+
+
 def one(job):
-    j, t, e, fine = job
+    j, t, e, fine, over = job
     j = dict(j, slit=j["slit"] - e, head=j["head"] + e, gap=j["gap"] - e / 2)
     lines = [f"printed {abs(e):g} mm " + ("tighter" if e > 0 else "looser") if e else "as drawn"]
-    _, r = test(j, t, log=lines.append, **(dict(h=1.0, fine=0.42) if fine else {}))
+    mesh = dict(h=1.0, fine=0.42) if fine else {}
+    _, r = (cover if over else test)(j, t, log=lines.append, **mesh)
     return e, r, "\n".join(lines)
 
 
@@ -287,31 +356,35 @@ def main():
     ap.add_argument("--set", action="append", default=[], help="a size of the joint, e.g. head=15")
     ap.add_argument("--thickness", type=float, default=0.4)
     ap.add_argument("--error", type=float, default=0.3, help="also tried with the slit this much shorter and the head this much wider, and the other way (mm)")
-    ap.add_argument("--save", action="store_true", help="write the joint and its strength to tools/joint.json, for tools/holds.py (finer triangles, about two minutes)")
+    ap.add_argument("--save", action="store_true", help="write the joint and its strength to tools/joint.json (joint-thick.json with --thickness 0.5), for tools/holds.py (finer triangles, about two minutes)")
+    ap.add_argument("--cover", action="store_true", help="the tongue belongs to a cover lying on the tile: pressed straight down, its tongue folded under it, then pulled straight up")
+    ap.add_argument("--picture", metavar="FILE", help="only draw how a cover goes on")
     a = ap.parse_args()
-    j = dict(JOINT)
+    j = dict(COVER if a.cover else JOINT)
     for s in a.set:
         k, v = s.split("=")
         if k not in j:
             ap.error(f"no size {k}: " + ", ".join(j))
         j[k] = float(v)
     print(", ".join(f"{k} {v:g}" for k, v in j.items()))
+    if a.picture:
+        return picture(a.picture, dict(COVER), a.thickness)
     from multiprocessing import Pool
     with Pool(3) as pool:
-        R = pool.map(one, [(j, a.thickness, e, a.save) for e in (-a.error, 0.0, a.error)])
+        R = pool.map(one, [(j, a.thickness, e, a.save, a.cover) for e in (-a.error, 0.0, a.error)])
     for _, _, text in R:
         print(text)
     good = all(r["inserted"] and r.get("laid") for _, r, _ in R)
     if not good:
         print("=> the tongue doesn't stay in: not a joint")
         return 1
-    least = lambda *names: min(r["pull"][n]["safe"] for _, r, _ in R for n in names)
+    least = lambda *names: min(r["pull"][n]["safe"] for _, r, _ in R for n in names if n in r["pull"])
     hold = dict(up=least("up", "up, root first", "out and up"), out=least("straight out", "out, turning"), side=least("sideways"))
     push = [r["push"] for _, r, _ in R]
     print(f"=> goes in with {min(push):.1f} to {max(push):.1f} N; holds " + ", ".join(f"{k} {v:.1f} N" for k, v in hold.items()))
     if a.save:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "joint.json"), "w") as f:
-            json.dump(dict(joint=j, push=push, strain=[r["strain_in"] for _, r, _ in R], hold=hold,
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "joint" + ("-cover" if a.cover else "") + ("-thick" if a.thickness == 0.5 else "") + ".json"), "w") as f:
+            json.dump(dict(joint=j, thickness=a.thickness, push=push, strain=[r["strain_in"] for _, r, _ in R], hold=hold, **(dict(play=max(r["play"] for _, r, _ in R)) if a.cover else {}),
                            most={n: min(r["pull"][n]["force"] for _, r, _ in R) for n in R[0][1]["pull"]}), f, indent=1)
     return 0
 

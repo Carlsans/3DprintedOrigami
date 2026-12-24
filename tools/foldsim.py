@@ -456,10 +456,12 @@ class _View:
 
 
 def render_3d(sh, X, values, az, el, size, fit=None, ss=2):
+    """Seen from the front, the smooth face printed on the glass: the model has
+    the front on the grooved face, so the real sheet is its mirror image."""
     import render3d
     return render3d.render(X, _View(sh.tris, sh.draw_edges), az=az, el=el, size=size, ss=ss, fit=fit,
                            colors=stress_colors(values, sh.material["yield_strain"]), crease_px=0.7,
-                           edge_px=1.1)
+                           edge_px=1.1)[:, ::-1]
 
 
 def flat_map(ax, sh, values):
@@ -480,7 +482,7 @@ def flat_map(ax, sh, values):
     for lc in lines:
         ax.add_collection(lc)
     pc.lines = lines
-    ax.set_xlim(sh.flat_V2[:, 0].min(), sh.flat_V2[:, 0].max())
+    ax.set_xlim(sh.flat_V2[:, 0].max(), sh.flat_V2[:, 0].min())      # as render_3d()
     ax.set_ylim(sh.flat_V2[:, 1].min(), sh.flat_V2[:, 1].max())
     ax.set_aspect("equal")
     ax.axis("off")
@@ -537,6 +539,9 @@ def header(sh, title):
             f" {sh.w:g} mm wide)")
 
 
+FRONT = "seen from the front: the smooth face printed on the glass"
+
+
 def film(sh, states, an, path, title, fps=30, seconds=9.0, size=(1280, 720), az=-60.0, orbit=50.0, el=32.0):
     """The fold as a video (H.264): the sheet in 3D coloured by strain, the
     same colours on the flat sheet (the hot spots), and the peak strains."""
@@ -547,6 +552,7 @@ def film(sh, states, an, path, title, fps=30, seconds=9.0, size=(1280, 720), az=
     W, H = size
     fig = plt.figure(figsize=(W / 100, H / 100), dpi=100)
     fig.text(0.015, 0.965, header(sh, title), fontsize=11, weight="bold", va="top")
+    fig.text(0.015, 0.935, FRONT, fontsize=8.5, va="top")
     ax3 = fig.add_axes([0.0, 0.11, 0.6, 0.8])
     ax3.axis("off")
     rw, rh = int(0.6 * W), int(0.8 * H)
@@ -632,6 +638,7 @@ def summary(sh, states, an, path, title):
         ax.imshow(img)
         ax.axis("off")
         ax.set_title(cap, fontsize=10)
+    fig.text(0.3, 0.375, FRONT, fontsize=9.5, ha="center")
     for i, (key, cap) in enumerate((("max_bend", "most panel bending"), ("max_stretch", "most stretch (tension)"))):
         ax = fig.add_axes([0.62 + 0.19 * i, 0.46, 0.18, 0.36])
         flat_map(ax, sh, an[key])
