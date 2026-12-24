@@ -14,21 +14,37 @@ import argparse, json, sys, time
 
 import numpy as np
 
+import foldlive
 import modshapes as sh
 import modsim as ms
 
 LIMIT = 2.5                                                                # %: PETG bends for good above this
+SOFT, SIDE = 5.0, 5.0                                                      # N/mm, N: how fingers on a flat face give way sideways
+PRESS = 8.0                                                                # N: how hard they press at most
 HAND = 10.0                                                                # N: what fingers do without effort
 TWIST = "../modular/twist-tiles/twisttiles.scad"
+
+
+def live(s, M, stage):
+    """Every step also goes to the live window (tools/foldlive.py), if it is on."""
+    foldlive.share.pieces(M.X, M.tris, M.part)
+    step = s.step
+
+    def shown(*a, **k):
+        X = step(*a, **k)
+        foldlive.share.show(X, stage)
+        return X
+    s.step = shown
 
 
 class Last:
     """A model whose piece 0 comes last."""
 
-    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print):
+    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None):
         self.t0, self.log = time.time(), log
-        self.M = M = sh.crossing(solid, L, scad, defines, keys=keys, key=key, near=True)
+        self.M = M = sh.crossing(solid, L, scad, defines, keys=keys, key=key, near=have or True)
         self.s = ms.Sim(M, mu=mu, drag=1e-7)
+        live(self.s, M, "the last piece goes in")
         self.mu, at = mu, M.place
         self.f, self.P = M.pieces[0], sh.polygon(len(at.F[0]), L)
         self.N, self.C, self.at = at.N[0], at.C[0], at
@@ -51,6 +67,11 @@ class Last:
         """Force out of the face (N) and twist about it (N mm) of the fingers."""
         F = self.s.pull[self.mid] * (self.s.goal[self.mid] - X[self.mid]) * ms.PETG["E"]
         return float(F.sum(0) @ self.N), float(np.cross(X[self.mid] - self.C, F).sum(0) @ self.N), float(np.linalg.norm(F.sum(0)))
+
+    def turned(self, X):
+        """Degrees the middle of the piece still has to go home."""
+        p, q = X[self.mid] - X[self.mid].mean(0), self.pose(0, 0, self.mid) - self.C
+        return float(self.back * np.degrees(np.arctan2(np.cross(q, p).sum(0) @ self.N, (q * p).sum())))
 
     def bend(self, X):
         return 100 * float(np.percentile(self.s.strain(X), 99.8))
@@ -78,18 +99,28 @@ class Last:
         s.pull[self.others], s.goal[self.others] = 0.01, X[self.others]
         s.pull[self.mid] = 0.01
         push = twist = bend = 0.0
+        grip = s.pull[self.mid].sum() * ms.PETG["E"]                       # N/mm
         aside = np.zeros(3)
         self.frames = [X]
-        for a, z in path[1:]:
-            s.goal[self.mid] = self.pose(a, z, self.mid) + aside
-            X = s.step(X, iters=40, tol=1e-3, lag=1)
-            _, t, f = self.fingers(X)
-            off = X[self.mid].mean(0) - self.pose(a, z, self.mid).mean(0)
-            aside = 0.8 * (off - (off @ self.N) * self.N)                  # the hand lets the piece find its own middle
+        for i, (a, z) in enumerate(path[1:], 1):
+            for again in range(5):                                         # fingers give way sideways, so the piece finds its own middle,
+                s.goal[self.mid] = self.pose(a, z, self.mid) + aside       # and never press harder than PRESS
+                X = s.step(X, iters=40, tol=1e-3, lag=1)
+                n, t, f = self.fingers(X)
+                side = np.sqrt(max(f * f - n * n, 0))
+                off = X[self.mid].mean(0) - self.pose(a, z, self.mid).mean(0)
+                up = off @ self.N
+                aside = (off - up * self.N) * (1 - SOFT / grip)
+                if abs(n) > PRESS:
+                    aside = aside + (up + np.sign(n) * PRESS / grip) * self.N
+                if side < SIDE and abs(n) < 1.1 * PRESS:
+                    break
             push, bend = max(push, f), max(bend, self.bend(X))
-            if a >= 0:                                                     # past home the hand only leans on the stop
-                twist = max(twist, abs(t))
             self.frames.append(X)
+            if a >= 0:
+                twist = max(twist, abs(t))
+            elif i > len(path) - 4 and self.turned(X) < 0.05:                                  # it sits: nobody twists on against the stop
+                break
         s.pull[:] = 0
         s.mu = 0.0                                                         # nothing rubs from here on
         X = s.rest(X, steps=12, tol=.01, iters=40)
@@ -123,6 +154,7 @@ class Last:
                 d = start - c
                 goal = c + d * np.cos(w) + np.cross(self.N, d) * np.sin(w) * self.back + np.outer(d @ self.N, self.N) * (1 - np.cos(w))
             s.goal[self.mid] = goal
+            foldlive.share.detail = f"{how} out: {best:.0f}"
             X = s.step(X, iters=40, tol=1e-3, lag=1)
             F = abs(self.fingers(X)[0 if how == "pull" else 1])
             film.append(X)
@@ -153,6 +185,7 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
     folded = "snap" in scad or "covered" in scad                           # the printed models, for comparison
     M = sh.snap(solid, L, scad, defines) if folded else sh.crossing(solid, L, scad, defines, keys=keys, key=key, h=h, fine=fine)
     s = ms.Sim(M, mu=0.0, drag=1e-7)
+    live(s, M, "finished model, knocked and let go")
     at, X, rng = M.place, M.X, np.random.default_rng(seed)
     if folded:
         X = s.rest(s.inflate(X, M.t), steps=20, tol=5e-3)
@@ -214,6 +247,7 @@ def main():
     ap.add_argument("--set", nargs="*", default=[], help="sizes for the drawing, such as petal=4")
     ap.add_argument("--key", nargs="*", default=[], help="sizes of the key tiles, such as flap=8; the last piece is one")
     ap.add_argument("--keys", default="0", help="which pieces are keys")
+    ap.add_argument("--have", type=int, help="how many neighbours are already there; without it: all, the last piece")
     ap.add_argument("--whole", action="store_true", help="the finished model instead of the last piece")
     ap.add_argument("--push", type=float, default=5.0, help="N on one tile of the finished model; 0: none")
     ap.add_argument("--shake", type=float, default=1.0, help="N on every tile, any way")
@@ -233,7 +267,7 @@ def main():
         save(*whole(a.solid, a.edge, a.scad, a.set, [int(k) for k in a.keys.split(",")] if a.key else (), a.key, a.shake, a.seed, a.push,
                            log=lambda *x, **k: print(f"[{name}]", *x, **k), fine=a.fine, h=3.5 * a.fine, save=save))
         return
-    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k))
+    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have)
     W = sh.WayIn(a.solid, a.edge, a.scad, a.set, key=a.key, turns=np.arange(-6, 61, 1.0))
     tooth, _ = W.best()
     W.way[:, W.lifts < 0.6] *= 0.01                                        # the teeth are meant to be in the way
@@ -242,8 +276,9 @@ def main():
     L.say(f"stiff pieces: {least:.1f} mm in the way coming in, {tooth:.1f} at the teeth; turned by {max(q[0] for q in way):.0f} degrees")
     X, r = L.put_in(way)
     r.update(in_the_way=least, teeth=tooth)
-    res = dict(solid=a.solid, edge=a.edge, sizes=a.set, key=a.key, last=r)
+    res = dict(solid=a.solid, edge=a.edge, sizes=a.set, key=a.key, have=len(L.at.F) - 1, last=r)
     film = L.frames
+    res["home_frame"] = len(film) - 1                                      # let go: what comes after is taking it out again
     save = lambda: (json.dump(res, open(a.out + ".json", "w"), indent=1), np.savez_compressed(a.out + ".npz", frames=np.array(film, np.float32), X0=L.M.X, part=L.M.part, tris=L.M.tris)) if a.out else None
     save()
     if r["home"]:

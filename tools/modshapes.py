@@ -138,11 +138,11 @@ def thickness(defines, usual=0.6):
 def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=False):
     """Flat pieces lying in the faces of the solid, crossing each other along its edges.
     The pieces keys are drawn with the sizes key as well. near: only piece 0 and those
-    that share an edge with it."""
+    that share an edge with it, or only so many of them."""
     at = Place(solid, L)
     defines = [f"angle={at.angle():.3f}", *defines]
     if near:
-        keep = [0, *at.around(0)]
+        keep = [0, *at.around(0)[:None if near is True else near]]
         at.only(keep)
         keys = [keep.index(k) for k in keys if k in keep]
     t = thickness(defines)

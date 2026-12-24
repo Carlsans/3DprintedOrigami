@@ -6,7 +6,8 @@ every job side by side.
 
 A job shows up when it runs with FOLDLIVE=FOLDER (default /dev/shm/foldlive)
 and, if several processes work on the same sheet, FOLDLIVE_NAME=a name for it.
-tools/foldproof.py then shares the shape it is working on, at most twice a second.
+tools/foldproof.py then shares the shape it is working on, at most twice a second,
+and tools/modproof.py the modular model it is testing, one colour for each piece.
 
 Colours: white flat, orange folding, blue folded, red: a crease there is going
 the wrong way. Escape or Q closes the window; the jobs go on."""
@@ -50,6 +51,20 @@ class Share:
             print("live view off:", e, file=sys.stderr)
             self.folder = None
 
+    def pieces(self, X, tris, part):
+        """A model of several flat pieces (tools/modproof.py) instead of a sheet."""
+        if not self.folder:
+            return
+        try:
+            os.makedirs(self.folder, exist_ok=True)
+            e = np.sort(np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]]), 1)
+            e, times = np.unique(e, axis=0, return_counts=True)
+            self._write("mesh", V=X, tris=tris, edges=e[times == 1], part=part)
+            self.n = len(X)
+        except OSError as err:
+            print("live view off:", err, file=sys.stderr)
+            self.folder = None
+
     def show(self, X, stage=None):
         if stage is not None:
             self.stage = stage
@@ -85,6 +100,7 @@ def window(folder):
 
     BACK, TEXT, SOFT, BAD = (24, 26, 30), (236, 236, 232), (150, 154, 160), (255, 110, 95)
     RED = np.array([0.90, 0.16, 0.12])
+    TILES = np.array([(.95, .60, .25), (.35, .62, .85), (.45, .75, .45), (.85, .45, .50), (.68, .55, .82), (.88, .80, .40), (.45, .78, .76), (.70, .62, .55)])
 
     def font(size, bold=False):
         for p in ("/usr/share/fonts/TTF/DejaVuSans%s.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf"):
@@ -107,6 +123,11 @@ def window(folder):
             t = os.path.getmtime(m)
             if t != self.meshed:
                 d = np.load(m)
+                self.part = d["part"][d["tris"][:, 0]] if "part" in d else None
+                if self.part is not None:
+                    self.sh, self.view = SimpleNamespace(n=len(d["V"])), foldsim._View(d["tris"], [(u, v, fold3d.BOUNDARY) for u, v in d["edges"].tolist()])
+                    self.meshed, self.X, self.centre = t, None, None
+                    return self.shape(s)
                 self.sh = SimpleNamespace(V=d["V"], tris=d["tris"], flat=d["flat"], n=len(d["V"]))
                 self.C, self.hv, self.full, self.view = d["C"], d["hv"], d["full"], foldsim._View(d["tris"], d["edges"])
                 self.want = fp.turns(self.sh, self.C)
@@ -115,6 +136,9 @@ def window(folder):
                 far = np.linalg.norm(c[:, None] - mid[None], axis=2)
                 self.near = np.argsort(far, 1)[:, :3]     # the creases that colour a triangle
                 self.meshed, self.X, self.centre, self.ref = t, None, None, None
+            return self.shape(s)
+
+        def shape(self, s):
             t = os.path.getmtime(s)
             if t == self.seen:
                 return False
@@ -129,6 +153,8 @@ def window(folder):
 
         def draw(self, w, h):
             X = self.X
+            if self.part is not None:
+                return self.draw_pieces(w, h)
             a = fold3d.dihedral_and_grad(X, *self.hv.T)[0] * np.sign(self.full)
             # near 180 degrees an angle can come out as -180: folded, not the wrong way
             a = np.where(a < -2.4, a + 2 * np.pi, a)
@@ -158,6 +184,23 @@ def window(folder):
             if wrong.any():
                 t = f"{int(wrong.sum())} wrong way"
                 D.text((w - 8 - D.textlength(t, font=font(12)), 42), t, font=font(12), fill=BAD)
+            self.size, self.image = (w, h), im
+
+        def draw_pieces(self, w, h):
+            X, top = self.X, 46
+            c = 0.5 * (X.min(0) + X.max(0))
+            r = np.linalg.norm(X - c, axis=1).max()
+            k = 1.0 if self.centre is None else 0.3
+            self.centre = c if self.centre is None else self.centre + k * (c - self.centre)
+            self.radius = r if self.radius is None else self.radius + k * (r - self.radius)
+            pic = render3d.render(X, self.view, az=-65, el=35, size=(w, h - top), ss=1, fit=self.centre + 1.02 * self.radius * foldsim.SPHERE,
+                                  colors=TILES[self.part % len(TILES)], crease_px=0.8, edge_px=1.2)
+            im = Image.new("RGB", (w, h), (255, 255, 255))
+            im.paste(Image.fromarray(np.asarray(pic, np.uint8)), (0, top))
+            D = ImageDraw.Draw(im)
+            D.rectangle((0, 0, w, top), fill=(40, 43, 49))
+            D.text((8, 5), self.name.replace("_", "  "), font=font(15, True), fill=TEXT)
+            D.text((8, 25), f"{self.note.get('stage', '')}  {self.note.get('detail', '')}"[:int(w / 6.3)], font=font(11), fill=SOFT)
             self.size, self.image = (w, h), im
 
     root = tk.Tk(className="foldlive")
