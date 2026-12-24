@@ -1,0 +1,52 @@
+{
+ "solid": "tetrahedron",
+ "edge": 60,
+ "sizes": [],
+ "key": [],
+ "whole": {
+  "tiles": 4,
+  "points": 1440,
+  "shake": 1.0,
+  "push": 5.0,
+  "knocked": 8.478287905411182,
+  "seams": 0.42340772847681674,
+  "mean": 0.20099567590446152,
+  "drift": 0.24673455154307336,
+  "settled": true,
+  "left": 7.192936031048828e-05,
+  "strain": 1.1018634331196348e-05,
+  "sits": true,
+  "pushes": {
+   "pull": {
+    "under": 2.6539119896062506,
+    "after": 0.41409831606645475,
+    "back": true
+   },
+   "push": {
+    "under": 1.5056972442994514,
+    "after": 0.34887218134688014,
+    "back": true
+   },
+   "slide": {
+    "under": 0.4803786289636533,
+    "after": 0.37965307542600835,
+    "back": true
+   },
+   "twist": {
+    "under": 11.53464072500793,
+    "after": 0.42763105819095715,
+    "back": true
+   },
+   "twist back": {
+    "under": 6.227603892638542,
+    "after": 0.3462144201739289,
+    "back": true
+   },
+   "lift a corner": {
+    "under": 27.47911626423958,
+    "after": 0.41372369696356703,
+    "back": true
+   }
+  }
+ }
+}

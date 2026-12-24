@@ -14,6 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fold3d, foldsim, render3d  # noqa: E402
+import polyhedra as ph  # noqa: E402
 
 COL = np.array([(.96, .58, .20), (.40, .64, .86), (.52, .78, .50), (.80, .55, .75), (.90, .82, .45), (.50, .78, .78), (.72, .66, .60), (.85, .50, .50),
                 (.60, .60, .85), (.70, .80, .60), (.85, .70, .60), (.60, .75, .70)])
@@ -27,7 +28,8 @@ class Shot:
         self.X0, self.part, self.T = d["X0"].astype(float), d["part"], d["tris"]
         F = d["frames"].astype(float)
         self.last = "last" in self.r
-        self.F = F[:self.r["home_frame"] + 1] if self.last else F
+        # a finished model floats free: every picture is turned back to how it started
+        self.F = F[:self.r["home_frame"] + 1] if self.last else [foldsim.kabsch(X, self.X0) for X in F]
         me = self.part == 0
         c = self.X0[me].mean(0)
         N = np.linalg.svd(self.X0[me] - c)[2][2]
@@ -73,10 +75,14 @@ def story(names):
     """[(shot, shape, title, text), ...], one for every picture of the film."""
     for q in names:
         s = Shot(q)
-        n = s.part.max() + 1
+        n = int(s.part.max()) + 1
         if s.last:
             l = s.r["last"]
-            title = f"Tile {n}: " + ("the last one, all sides at once" if "last" in os.path.basename(q) else f"{n - 1} side{'s' * (n > 2)}")
+            faces = len(ph.solid(s.r["solid"], 1.0)[1])
+            if "last" in os.path.basename(q):
+                title = "The last tile: all sides at once" + ("" if n == faces else f"   ({faces - n} tile{'s' * (faces - n > 1)} it doesn't touch left out)")
+            else:
+                title = f"Next tile: {n - 1} side{'s' * (n > 2)}"
             text = f"laid on, pressed down with at most {l['push']:.0f} N, twisted with {l['grip']:.0f} N on each of two petals; friction {l['friction']:g}"
             for _ in range(20):
                 yield s, s.F[0], title, text

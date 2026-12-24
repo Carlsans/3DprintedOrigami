@@ -213,18 +213,26 @@ what to look at. There are no other files until that print has shown what is rig
 
 What the [simulator](#simulating-whole-modular-models) says, for 60 mm edges:
 
-| Solid | Last tile goes in by hand | Finished model, no friction | |
+| Solid | Last tile goes in by hand | Finished model, no friction | Passes |
 |---|---|---|:-:|
-| Tetrahedron | 5 N to press, 5 N on each hook | edges within 0.25 to 0.51 mm, depending on how it was knocked | just |
-| Cube | 4 N, 9 N | within 0.10 to 0.12 mm | yes |
-| Dodecahedron | 1 N, 4 N | within 0.35 mm | yes |
-| Octahedron | no: 12 N on each hook, and it stays 0.8 mm open | 0.54 mm | no |
-| Icosahedron | no: it stays 1.2 mm open | tiles turn 2.5 mm out of place | no |
+| Cube | 4 N to press, 9 N on each hook | edges within 0.10 to 0.14 mm; comes back after 5 N on a tile, any way | yes |
+| Tetrahedron | 5 N, 5 N | within 0.25 to 0.51 mm: one knock of four misses the 0.5 mm limit; comes back after 5 N | just |
+| Dodecahedron | 1 N, 4 N | within 0.35 mm, but a tile has 2 mm of room to move in its slits (limit 1.5) | no |
+| Octahedron, icosahedron, cuboctahedron, icosidodecahedron | mostly | a knock leaves tiles 1 to 3 mm out of true | no |
 
-The slits have to come out right: with slits 0.05 mm looser the edges of the tetrahedron
-gape 0.6 mm, with 0.15 mm looser 1.5 mm. That is why the test plate has three fits.
+On the octahedron neighbouring tiles can turn a little against each other, like gears, and
+none of the tooth heights tried cures that. All four solids with more than three tiles at a
+corner fail; so far this shape suits the cube and the tetrahedron.
+
+Films: [tetrahedron](modular/twist-tiles/proof/tetrahedron.mp4), [cube](modular/twist-tiles/proof/cube.mp4).
+Every test, failures included: [results](modular/twist-tiles/proof/results.md).
+
+The slits have to come out right. Slits 0.05 mm too wide: the edges of the tetrahedron gape
+0.6 mm, those of the cube 0.3 mm. Slits 0.05 mm too narrow, or stiffer plastic with more
+friction: the last tile of the cube gets too hard to turn (17 to 20 N on each hook). That is
+why the test plate has three fits, and why it is a tetrahedron.
 The tooth that clicks differs per solid: `bite` 0.7 for the tetrahedron, 0.45 for the cube,
-0.6 for the dodecahedron. `angle` in the `.scad` is the angle between two faces.
+0.6 for the others. `angle` in the `.scad` is the angle between two faces.
 
 #### Click tiles (on hold, don't print)
 
@@ -339,7 +347,8 @@ thickness. `modproof.py` asks what matters for a model:
   **without friction**. It passes if no edge gapes and no corner is out of place by 0.5 mm.
 * **Is it stable?** One tile is pulled, pushed, slid and twisted with 5 N and must come back.
 
-`modcheck.py` works it all out again from the shapes, without the simulator. The simulator
+`modcheck.py` works out the shapes' side of it again, without the simulator: distances, bending,
+gaps, and how far a stiff tile could move in the slits. It doesn't check the forces. The simulator
 agrees with the three modular designs that were printed: snap tiles hold and sit within
 0.3 mm, covered tiles don't line up (0.8 to 3.2 mm), and pyramid units open by themselves.
 
