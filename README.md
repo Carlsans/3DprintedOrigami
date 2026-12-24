@@ -159,8 +159,9 @@ python3 tools/levels.py slats --level test           # make its STL file again
 
 **Start with the [snap pieces](#snap-pieces).** The Sonobe and pyramid units
 below are paper designs: printed in PETG they are hard to slot together and
-come apart again. The snap pieces were designed to stay together, and
-[tested for it](#does-it-stay-in-place).
+come apart again. The triangle snap tiles are the only modular pieces confirmed
+in print. The newest design, the [twist tiles](#twist-tiles-first-test-print),
+is ready for a first test print.
 
 ### Snap pieces
 
@@ -194,6 +195,36 @@ To assemble:
 
 Everything is pushed in from outside, so the last tile closes like the first.
 To take a model apart, bow the head again and slide it back out.
+
+#### Twist tiles (first test print)
+
+[![](modular/twist-tiles/preview.png)](modular/twist-tiles)
+
+Flat polygons, 0.6 mm thick, without folds, tabs, glue or loose parts. Every side has a
+hook with a slit. A tile is held over its place, turned a little to the left, pressed down
+and twisted to the right like a jar lid: all its sides catch at once and click. The last
+tile goes in from outside, exactly like the others.
+
+**Not printed yet: this works in the simulator only.** Print
+[`twisttiles-first-print.stl`](modular/twist-tiles/twisttiles-first-print.stl) (PETG, one
+plate, 200 x 200 mm): three tetrahedra that differ only in how loose they are.
+[`first-print.pdf`](modular/twist-tiles/first-print.pdf) shows how to put one together and
+what to look at. There are no other files until that print has shown what is right.
+
+What the [simulator](#simulating-whole-modular-models) says, for 60 mm edges:
+
+| Solid | Last tile goes in by hand | Finished model, no friction | |
+|---|---|---|:-:|
+| Tetrahedron | 5 N to press, 5 N on each hook | edges within 0.25 to 0.51 mm, depending on how it was knocked | just |
+| Cube | 4 N, 9 N | within 0.10 to 0.12 mm | yes |
+| Dodecahedron | 1 N, 4 N | within 0.35 mm | yes |
+| Octahedron | no: 12 N on each hook, and it stays 0.8 mm open | 0.54 mm | no |
+| Icosahedron | no: it stays 1.2 mm open | tiles turn 2.5 mm out of place | no |
+
+The slits have to come out right: with slits 0.05 mm looser the edges of the tetrahedron
+gape 0.6 mm, with 0.15 mm looser 1.5 mm. That is why the test plate has three fits.
+The tooth that clicks differs per solid: `bite` 0.7 for the tetrahedron, 0.45 for the cube,
+0.6 for the dodecahedron. `angle` in the `.scad` is the angle between two faces.
 
 #### Click tiles (on hold, don't print)
 
@@ -287,7 +318,38 @@ each: `<file>-plate220-<piece>.stl`. Single pieces are `<file>-<piece>.stl`.
 | `cliptiles-plate220-triangle`, `-square`, `-pentagon`, `-hexagon` | 38, 16, 8, 5 |
 | `cliptiles-plate220-clip` | 110 |
 
+### Simulating whole modular models
+
+```
+python3 tools/modsim.py --selftest                      # textbook cases: is the simulator right?
+python3 tools/modproof.py tetrahedron --out last        # the last tile: goes in, holds, comes out
+python3 tools/modproof.py tetrahedron --have 1 --out second     # an earlier step: 1 neighbour is there
+python3 tools/modproof.py tetrahedron --whole --out whole       # the finished model, knocked, pulled, twisted
+python3 tools/modcheck.py last whole                    # checks the results without the simulator
+python3 tools/modcheck.py --break whole                 # must turn down spoilt models
+python3 tools/modfilm.py film.mp4 second last whole     # what it looked like
+```
+
+`modsim.py` moves several printed pieces at once: they bend, touch, rub and keep their
+thickness. `modproof.py` asks what matters for a model:
+
+* **Can it be put together?** Every step, the last piece included, with fingers on the
+  outside only: at most 8 N of pressing, 10 N on a hook, high friction, nothing bent for good.
+* **Does each piece sit?** Every tile gets a knock of 1 N in any direction and is let go
+  **without friction**. It passes if no edge gapes and no corner is out of place by 0.5 mm.
+* **Is it stable?** One tile is pulled, pushed, slid and twisted with 5 N and must come back.
+
+`modcheck.py` works it all out again from the shapes, without the simulator. The simulator
+agrees with the three modular designs that were printed: snap tiles hold and sit within
+0.3 mm, covered tiles don't line up (0.8 to 3.2 mm), and pyramid units open by themselves.
+
+Still open: the numbers for the plastic (stiffness, friction, springback) are guesses until
+the [calibration sheet](modular/calibration) has been printed and measured.
+
 ### Does it stay in place?
+
+**Older checks, don't rely on them.** They take the tiles as perfectly stiff and never ask
+whether the last piece can go in: they passed the covered tiles, which failed in print.
 
 ```
 python3 tools/jointtest.py --save        # one joint: does it go in, does it come out?
@@ -503,7 +565,8 @@ python3 tools/make_plates.py [folder]         # print plates of units for a 110 
 python3 tools/make_snap_parts.py [folder]     # the snap pieces' STLs and plates (220 mm bed)
 python3 tools/make_snap_preview.py            # their previews
 python3 tools/make_thick.py [part of a path]   # the 0.3 + 0.2 mm version of the STL files
-python3 tools/holds.py [design] [solid]       # does a modular model stay in place?
+python3 tools/modproof.py cube --whole --out cube   # does a modular model sit, hold and go together?
+python3 tools/holds.py [design] [solid]       # the older check, with stiff tiles
 python3 tools/foldsim.py --all                # fold every pattern: video and stress map
 python3 tools/rigid.py patterns/rigid-square-twist/rigidsquaretwist.scad   # folds rigidly?
 python3 tools/rigid.py patterns/flagstone-square/flagstonesquare.scad --search --period 60 60
