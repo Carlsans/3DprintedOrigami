@@ -31,6 +31,7 @@ import foldproof as fp  # noqa: E402
 import foldsim  # noqa: E402
 
 F = np.asfortranarray
+SET = os.environ.get('SET', 'IPC')
 PETG = dict(E=2000.0, yield_=50.0, density=1.27e-6, mu=0.3, limit=0.025)      # MPa, MPa, kg/mm3, -, surface strain
 GRAVITY = 9.81
 try:
@@ -118,7 +119,89 @@ class Elastic(fp.Elastic):
         self.ref = phi
 
 
+# ------------------------------------------------- pieces from the printed file
+def outlines(scad, defines=(), at=0.1, inset=0.0):
+    """The shape of a printed piece at a height, from the .scad (or .stl) that is printed:
+    [(outline, [holes])], every line moved inwards by inset."""
+    import re
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        stl = scad
+        if scad.endswith(".scad"):
+            stl = os.path.join(d, "a.stl")
+            subprocess.run(["openscad", "-o", stl, *[x for q in defines for x in ("-D", q)], scad], check=True, capture_output=True)
+        with open(os.path.join(d, "b.scad"), "w") as f:
+            f.write(f'offset(delta={-inset}) projection(cut=true) translate([0,0,{-at}]) import("{os.path.abspath(stl)}");')
+        svg = os.path.join(d, "b.svg")
+        subprocess.run(["openscad", "-o", svg, f.name], check=True, capture_output=True)
+        paths = re.findall(r'\bd="([^"]*)"', open(svg).read())
+    loops = []
+    for ring in "".join(paths).replace("\n", " ").split("z"):
+        P = np.array([[float(a), -float(b)] for a, b in re.findall(r"(-?[\d.e+-]+),(-?[\d.e+-]+)", ring)])
+        if len(P) > 2:
+            keep = np.linalg.norm(P - np.roll(P, 1, 0), axis=1) > 1e-6
+            loops.append(P[keep])
+    area = lambda P: 0.5 * np.sum(P[:, 0] * np.roll(P[:, 1], -1) - P[:, 1] * np.roll(P[:, 0], -1))
+    from matplotlib.path import Path as Poly
+    loops.sort(key=lambda P: -abs(area(P)))
+    out = []
+    for P in loops:
+        home = next((o for o in out if Poly(o[0]).contains_point(P[0]) or Poly(o[0]).contains_point(P.mean(0))), None)
+        if home is None:
+            out.append((P if area(P) > 0 else P[::-1], []))
+        else:
+            home[1].append(P if area(P) < 0 else P[::-1])
+    return out
+
+
+def thinned(P, d):
+    """An outline with no two corners closer than d (rounded corners become a few points)."""
+    keep = [0]
+    for i in range(1, len(P)):
+        if np.linalg.norm(P[i] - P[keep[-1]]) >= d and (i == len(P) - 1 or True):
+            keep.append(i)
+    if len(keep) > 3 and np.linalg.norm(P[keep[-1]] - P[0]) < d:
+        keep.pop()
+    return P[keep]
+
+
+def meshed(outline, holes=(), folds=(), h=3.0, fine=0.9, t=0.4, crease=0.2, groove=0.5, busy=()):
+    """A flat piece as triangles, small ones near the holes and the points busy. folds: [(p, q), ...] crease lines."""
+    from jointtest import fill
+    outline, holes = thinned(outline, 0.3), [thinned(q, 0.3) for q in holes]
+    near = [*holes, *([busy] if len(busy) else [])]
+    near = np.vstack(near) if near else None
+    pts = []
+    for p, q in folds:
+        p, q = np.asarray(p, float), np.asarray(q, float)
+        k = max(2, int(round(np.linalg.norm(q - p) / min(h, 1.2))))
+        pts += [p + (q - p) * i / k for i in range(k + 1)]
+    V, T = fill(outline, holes, h, fine if near is not None else None, near if near is not None else (), extra=pts)
+    on = []
+    for p, q in folds:
+        p, q = np.asarray(p, float), np.asarray(q, float)
+        u = (q - p) / np.linalg.norm(q - p)
+        off, along = np.abs((V - p) @ np.array([-u[1], u[0]])), (V - p) @ u
+        on.append(set(np.flatnonzero((off < 1e-3) & (along > -0.3) & (along < np.linalg.norm(q - p) + 0.3)).tolist()))
+    edges = {tuple(sorted((a[i], a[(i + 1) % 3]))) for a in T.tolist() for i in range(3)}
+    return Flat(V, T, [e for e in edges if any(e[0] in o and e[1] in o for o in on)], t, crease, groove)
+
+
 # ------------------------------------------------------------------ solver
+def solve(H, b):
+    """H x = b. A model floating free has directions nothing resists: they get a trace of stiffness."""
+    H, top = sp.csc_matrix(H), None
+    for k in range(-1, 6):
+        try:
+            return fp.solve(H if k < 0 else H + sp.identity(H.shape[0], format="csc") * (top * 10.0 ** (k - 12)), b)
+        except Exception as e:                                      # cholmod: not positive definite
+            if "ositive" not in str(e) + type(e).__name__:
+                raise
+            top = abs(H.diagonal()).max() if top is None else top
+    raise RuntimeError("the model cannot be balanced")
+
+
 class Sim:
     """Moves a model slowly: every step ends in balance, with friction from the
     step before to this one. mu 0: nothing rubs."""
@@ -143,13 +226,13 @@ class Sim:
 
     def contacts(self, X):
         c = self.ip.NormalCollisions()
-        c.collision_set_type = self.ip.NormalCollisions.CollisionSetType.IMPROVED_MAX_APPROX
+        c.collision_set_type = getattr(self.ip.NormalCollisions.CollisionSetType, SET)
         c.build(self.mesh, F(X), self.dhat, self.t)
         return c
 
     def reach(self, X, Y):
         a = self.ip.compute_collision_free_stepsize(self.mesh, F(X), F(Y), self.t, None, self.ccd)
-        return 1.0 if a >= 1 else 0.9 * a
+        return 1.0 if a >= 1 else 0.8 * a
 
     def rub(self, X, c):
         if not self.mu or not len(c):
@@ -182,7 +265,7 @@ class Sim:
                     H = H + self.FR.hessian(r, self.mesh, F(X - X0), self.ip.PSDProjectionMethod.CLAMP)
                 free = np.flatnonzero(np.repeat(~self.held, 3))
                 dx = np.zeros(X.size)
-                dx[free] = fp.solve(sp.csc_matrix(sp.csr_matrix(H)[free][:, free]) if self.held.any() else sp.csc_matrix(H), -G[free])
+                dx[free] = solve(sp.csr_matrix(H)[free][:, free] if self.held.any() else H, -G[free])
                 self.newton += 1
                 D = dx.reshape(-1, 3)
                 big = np.abs(D).max()
@@ -203,6 +286,38 @@ class Sim:
                 break
         self.left = float(np.abs(np.where(np.repeat(self.held, 3), 0, G)).max() * PETG["E"])      # N, unbalanced force at a point
         self.el.set(X)
+        return X
+
+    def least(self, X):
+        """Smallest distance between two pieces, mm."""
+        c = self.ip.NormalCollisions()
+        c.build(self.mesh, F(X), 2.0)
+        return float(np.sqrt(c.compute_minimum_distance(self.mesh, F(X)))) if len(c) else 9.0
+
+    def inflate(self, X, t, dhat=0.15, steps=80, log=None):
+        """From paper-thin to t thick, the pieces making room for each other. X must be
+        free of crossings. Contact is far stiffer than the plastic meanwhile, because the
+        start shape is only roughly bent; it comes down to its own value at the end."""
+        keep, kappa = self.dhat, self.kappa
+        self.set_dhat(dhat)
+        self.t = min(0.6 * self.least(X), t)
+        for k in range(steps):
+            self.kappa = kappa * max(20, 1000 / 3 ** k)                    # the roughest bends are gone after a few rounds
+            self.set_dhat(dhat)
+            X = self.step(X, iters=15, tol=3e-3)
+            d = self.least(X)
+            if log:
+                log(f"    thickness {self.t:.3f}, nearest {d:.3f}, {self.newton} rounds")
+            if self.t >= t:
+                break
+            self.t = min(t, self.t + 0.5 * (d - self.t))
+        self.thick = self.t >= t
+        for f in (5, 1):
+            self.kappa = f * kappa
+            self.set_dhat(max(keep, 0.05 * (1 + math.log10(f))))
+            X = self.step(X, iters=25, tol=1e-3)
+        self.kappa = kappa
+        self.set_dhat(keep)
         return X
 
     def rest(self, X, steps=20, tol=2e-3, **kw):

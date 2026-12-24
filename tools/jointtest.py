@@ -86,9 +86,9 @@ def tongue_outline(j, shrink=0.0):
     return np.array(out)
 
 
-def fill(outline, holes=(), h=1.0, fine=None, near=()):
+def fill(outline, holes=(), h=1.0, fine=None, near=(), extra=()):
     """Triangles of a flat part: points on its outlines every h (fine near the
-    points near), a triangular grid inside."""
+    points near), a triangular grid inside. extra: points that must be there."""
     size = lambda p: h if fine is None else min(h, fine + 0.35 * np.linalg.norm(np.asarray(near) - p, axis=1).min())
     rim = []
     for Q in (outline, *holes):
@@ -96,6 +96,8 @@ def fill(outline, holes=(), h=1.0, fine=None, near=()):
             L = np.linalg.norm(b - a)
             k = max(1, int(math.ceil(L / size((a + b) / 2))))
             rim += [a + (b - a) * i / k for i in range(k)]
+    far = lambda p, q: all(np.linalg.norm(p - r) > 0.45 * size(p) for r in q)
+    rim = [p for p in rim if far(p, extra)] + [np.asarray(p) for p in extra]     # crease points take the place of those beside them
     rim = np.array(rim)
     lo, hi = outline.min(0), outline.max(0)
     inside = lambda P: Poly(outline).contains_points(P) & ~np.any([Poly(q).contains_points(P) for q in holes] or [np.zeros(len(P), bool)], axis=0)
