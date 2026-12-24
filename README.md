@@ -257,7 +257,7 @@ The sizes differ per solid: see `next-print.scad` for the cube, `twisttiles.scad
 
 [![](modular/fold-units/proof/fold3-last-3.png)](modular/fold-units)
 
-For the solids the flat tiles can't do. One square, folded once from corner to corner like a Sonobe unit, with
+Meant for the solids the flat tiles can't do; so far only the smallest model passes. One square, folded once from corner to corner like a Sonobe unit, with
 the hooks and teeth of the twist tiles on its four sides. One unit stands on every edge of a solid, and
 three wings make a pyramid on every triangle. **The wings always meet at a right angle**, so
 [one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ:
@@ -266,7 +266,7 @@ three wings make a pyramid on every triangle. **The wings always meet at a right
 |:-:|---|---|---|
 | 3 | double pyramid | 110°, a ridge | **passes** |
 | 6 | cube | flat, not folded | not with this version |
-| 12 | star on an octahedron, 139 mm | 141°, a valley | goes together and sits true; push tests still running |
+| 12 | star on an octahedron, 139 mm | 141°, a valley | goes together and sits true; whether it holds is still being tested |
 | 30 | star on an icosahedron, 198 mm | 112°, a valley | not with this version |
 
 What the simulator says about the 3 units: the last one goes in from outside with 6 N of pressing and 7 N on each

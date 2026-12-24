@@ -316,11 +316,11 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
         under = sh.seams(M, X, M.X).max()
         frames.append(X)
         s.load[:] = 0
-        X = s.rest(X, steps=8, tol=.01, iters=40)
+        X = s.rest(X, steps=60, tol=.01, iters=40)
         after = sh.seams(M, X, M.X).max()
         frames.append(X)
-        res["pushes"][how] = dict(under=float(under), after=float(after), back=bool(after < 1.0))
-        say(f"{how} with {push:g} N: up to {under:.2f} mm; let go: {after:.2f} mm -> {'back' if after < 1.0 else 'NOT back'}")
+        res["pushes"][how] = dict(under=float(under), after=float(after), back=bool(after < 1.0), settled=bool(s.settled))
+        say(f"{how} with {push:g} N: up to {under:.2f} mm; let go: {after:.2f} mm -> {'back' if after < 1.0 else 'NOT back'}{'' if s.settled else ', still moving'}")
     return M, frames, res
 
 
@@ -355,6 +355,7 @@ def main():
     if a.whole:
         def save(M, film, r):
             if a.out:
+                r["spring"], r["fine"] = a.spring, a.fine
                 json.dump(dict(solid=a.solid, edge=a.edge, sizes=a.set, key=a.key, whole=r), open(a.out + ".json", "w"), indent=1)
                 np.savez_compressed(a.out + ".npz", frames=np.array(film, np.float32), X0=M.X, part=M.part, tris=M.tris)
         save(*whole(a.solid, a.edge, a.scad, a.set, [int(k) for k in a.keys.split(",")] if a.key else (), a.key, a.shake, a.seed, a.push,
@@ -373,6 +374,7 @@ def main():
     L.force, L.rested = a.force, a.rested
     X, r = L.put_in(way)
     r.update(in_the_way=least, teeth=tooth)
+    r["spring"], r["fine"] = a.spring, a.fine
     res = dict(solid=a.solid, edge=a.edge, sizes=a.set, key=a.key, have=len(L.at.F) - 1, last=r)
     film = L.frames
     res["home_frame"] = len(film) - 1                                      # let go: what comes after is taking it out again
