@@ -57,6 +57,81 @@ class Place:
         return np.column_stack([p, np.ones(len(p))]) @ M
 
 
+# One square with a fold from corner to corner, a unit on every edge of these. As in every
+# Sonobe model, a pyramid of three wings stands on each triangle, and wings meet at 90 degrees.
+FOLDED = {"fold3": "dihedron", "fold6": "tetrahedron", "fold12": "octahedron", "fold30": "icosahedron"}
+
+
+class Wings(Place):
+    """Where folded squares go: corner 0 and 2 on an edge of the base, 1 and 3 the tips of
+    the pyramids left and right of it. L: side of the square."""
+
+    def __init__(self, name, L):
+        V, F = ph.solid(FOLDED[name], L * math.sqrt(2))
+        T = ph.tips(V, F, 90)
+        self.V, self.F = np.vstack([V, T]), []
+        left = {(f[i], f[(i + 1) % 3]): len(V) + k for k, f in enumerate(F) for i in range(3)}
+        for (a, b), tip in left.items():
+            if a < b:
+                self.F.append([a, tip, b, left[b, a]])               # counter-clockwise seen from inside
+        self._sides()
+
+    def _sides(self):
+        V = self.V
+        self.W = [[unit(np.cross(V[f[i]] - V[f[0]], V[f[j]] - V[f[0]])) for i, j in ((2, 1), (3, 2))] for f in self.F]      # normals of the two wings, outwards
+        self.N = [unit(a + b) for a, b in self.W]
+        self.C = [(V[f[0]] + V[f[2]]) / 2 for f in self.F]
+        self.beside = {(f[i], f[(i + 1) % 4]): k for k, f in enumerate(self.F) for i in range(4)}
+
+    def only(self, keep):
+        self.F = [self.F[k] for k in keep]
+        self._sides()
+
+    def angle(self):
+        return 90.0
+
+    def fold(self, k=0):
+        """Degrees the unit is folded; + : a ridge seen from outside, - : a valley."""
+        a, b = self.W[k]
+        f = self.F[k]
+        way = np.sign((self.V[f[1]] - self.C[k]) @ b)
+        return -float(way * math.degrees(math.acos(np.clip(a @ b, -1, 1))))
+
+    def lay(self, k, p, P):
+        p = np.asarray(p, float)
+        out = np.zeros((len(p), 3))
+        for wing, c in ((p[:, 1] >= 0, (0, 1, 2)), (p[:, 1] < 0, (0, 3, 2))):
+            M = np.linalg.solve(np.column_stack([P[list(c)], np.ones(3)]), self.V[[self.F[k][i] for i in c]])
+            out[wing] = np.column_stack([p[wing], np.ones(wing.sum())]) @ M
+        return out
+
+    def held(self, k, p, P, turn=0.0, up=0.0, lift=0.0, own=False):
+        """Unit k in the hand: both wings swung outwards about the crease, their edges up mm
+        above their place, then the whole of it turned about the middle and lifted. own: every
+        wing turned in its own plane instead, as it has to go through the slits (the sheet
+        can't do that without twisting a little)."""
+        p = np.asarray(p, float)
+        a = np.arcsin(np.clip(2 * up / (P[0] @ P[0]) ** 0.5, -0.9, 0.9))
+        C, N = self.C[k], self.N[k]
+        c = unit(self.V[self.F[k][0]] - C)
+        d = np.outer(p[:, 0], c)
+        for i, wing in enumerate((p[:, 1] >= 0, p[:, 1] < 0)):
+            away = unit(self.V[self.F[k][1 + 2 * i]] - C)
+            d[wing] += np.abs(p[wing, 1])[:, None] * (away * math.cos(a) + self.W[k][i] * math.sin(a))
+        ex, ey = c, self.V[self.F[k][1]] - self.V[self.F[k][3]]
+        w = -np.radians(turn) * np.sign(np.cross(ex, ey) @ N)
+        n = np.tile(N, (len(p), 1))
+        if own:
+            for i, wing in enumerate((p[:, 1] >= 0, p[:, 1] < 0)):
+                away = unit(self.V[self.F[k][1 + 2 * i]] - C)
+                n[wing] = self.W[k][i] * math.cos(a) - away * math.sin(a)
+        return C + d * np.cos(w) + np.cross(n, d) * np.sin(w) + (d * n).sum(1)[:, None] * n * (1 - np.cos(w)) + lift * N
+
+
+def place(solid, L):
+    return Wings(solid, L) if solid in FOLDED else Place(solid, L)
+
+
 def along(profile, s):
     """Points at lengths s along a bent line [(y, z), ...]."""
     Q = np.array(profile, float)
@@ -135,14 +210,17 @@ def thickness(defines, usual=0.6):
     return float(next((d.split("=")[1] for d in defines if d.startswith("sheetthickness=")), usual))
 
 
+GROOVE = 0.8                                                         # width of a crease in folded units, mm
+
+
 def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=False):
     """Flat pieces lying in the faces of the solid, crossing each other along its edges.
     The pieces keys are drawn with the sizes key as well. near: only piece 0 and those
     that share an edge with it, or only so many of them."""
-    at = Place(solid, L)
+    at = place(solid, L)
     defines = [f"angle={at.angle():.3f}", *defines]
     if near:
-        keep = [0, *at.around(0)[:None if near is True else near]]
+        keep = [0, *list(dict.fromkeys(at.around(0)))[:None if near is True else near]]      # a neighbour may share two edges
         at.only(keep)
         keys = [keep.index(k) for k in keys if k in keep]
     t = thickness(defines)
@@ -156,7 +234,19 @@ def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=
             assert len(o) == 1, "the piece falls apart"
             U = (np.roll(P, -1, 0) - P) / L
             busy = [(p + q) / 2 + u * x + np.array([u[1], -u[0]]) * y for p, q, u in zip(P, np.roll(P, -1, 0), U) for x in np.arange(-10, 14, 2) for y in (-2, 0, 2)]
-            flats[n] = ms.meshed(*o[0], (), h=h, fine=fine, t=t, busy=busy)
+            folds = ()
+            if solid in FOLDED:                                          # the crease: one layer left of the two
+                cuts = []
+                for ring in (o[0][0], *o[0][1]):
+                    for p, q in zip(ring, np.roll(ring, -1, 0)):
+                        if (p[1] > 0) != (q[1] > 0):
+                            cuts.append(p[0] + (q[0] - p[0]) * p[1] / (p[1] - q[1]))
+                cuts = sorted(cuts)
+                folds = [((a + 0.02, 0.0), (b - 0.02, 0.0)) for a, b in zip(cuts[::2], cuts[1::2])]      # from slot to slot
+            flats[n] = ms.meshed(*o[0], folds, h=h, fine=fine, t=t, crease=t / 2, groove=GROOVE, busy=busy)
+            if solid in FOLDED:                                          # no triangle may reach over the crease
+                y = flats[n].V[flats[n].T][:, :, 1]
+                assert not ((y.min(1) < -0.06) & (y.max(1) > 0.06)).any(), "triangles across the crease"
         m = flats[n]
         pieces.append((m, at.lay(k, m.V, P)))
     M = ms.Model(pieces)
@@ -176,7 +266,7 @@ class WayIn:
 
     def __init__(self, solid, L, scad, defines=(), key=None, thick=None, turns=np.arange(-6, 46, 1.0), lifts=np.arange(-1.5, 9.01, 0.25)):
         from matplotlib.path import Path
-        at = Place(solid, L)
+        at = place(solid, L)
         defines = [f"angle={at.angle():.3f}", *defines]
         self.turns, self.lifts = turns, lifts
         shape = {}
@@ -186,38 +276,46 @@ class WayIn:
             assert len(o) == 1, "the piece falls apart"
             shape[n if not last else "last"] = [Path(np.vstack([c, c[:1]])) for c in (o[0][0], *o[0][1])]
         inside = lambda n, q: shape[n][0].contains_points(q) & ~np.any([h.contains_points(q) for h in shape[n][1:]], axis=0) if len(shape[n]) > 1 else shape[n][0].contains_points(q)
-        f = at.F[0]
-        n = len(f)
-        P = polygon(n, L)
-        frame = lambda k: self._frame(at, k, polygon(len(at.F[k]), L))
-        o0, a0, b0 = frame(0)
-        N0 = at.N[0]
-        a, b = f[0], f[1]
-        g = at.beside[(b, a)]
-        o1, a1, b1 = frame(g)
-        N1 = at.N[g]
-        mid, d = (at.V[a] + at.V[b]) / 2, unit(at.V[b] - at.V[a])
+        folded, f = solid in FOLDED, at.F[0]
         s = np.arange(-22, 22, 0.1)
         self.way = np.zeros((len(turns), len(lifts)))
         half = (thick or thickness(defines)) / 2
-        for i, turn in enumerate(turns):
-            c, k = np.cos(-np.radians(turn)), np.sin(-np.radians(turn))
-            for j, z in enumerate(lifts):
-                worst = 0.0
-                for p in (-half, half):                                    # the two faces of each sheet
-                    for q in (-half, half):
-                        A = np.array([N0, N1, d])
-                        x0 = np.linalg.solve(A, [N0 @ o0 + z + p, N1 @ o1 + q, d @ mid])
-                        X = x0 + s[:, None] * d
-                        u = np.column_stack([(X - o0) @ a0, (X - o0) @ b0]) @ np.array([[c, -k], [k, c]])
-                        v = np.column_stack([(X - o1) @ a1, (X - o1) @ b1])
-                        worst = max(worst, 0.1 * (inside("last", u) & inside(len(at.F[g]), v)).sum())
-                self.way[i, j] = worst
+        # a folded unit: its wings are swung out about the crease instead of lifted, and each edge
+        # turns in the plane of its wing (the wings are limp enough to twist that far). The two edges
+        # of one wing differ, the other wing is the same turned round
+        for e in ((0, 1) if folded else (0,)):
+            a, b = f[e], f[(e + 1) % len(f)]
+            g = at.beside[(b, a)]
+            j = at.F[g].index(b)
+            o1, a1, b1 = self._frame(lambda p: at.lay(g, p, polygon(len(at.F[g]), L)), 1 if j < 2 else -1)
+            N1 = at.W[g][j // 2] if folded else at.N[g]
+            mid, d = (at.V[a] + at.V[b]) / 2, unit(at.V[b] - at.V[a])
+            P = polygon(len(f), L)
+            for i, turn in enumerate(turns):
+                c, k = np.cos(-np.radians(turn)), np.sin(-np.radians(turn))
+                for l, z in enumerate(lifts):
+                    if folded:
+                        o0, a0, b0 = self._frame(lambda p: at.held(0, p, P, 0, z), 1)
+                        N0 = np.cross(a0, b0) * np.sign(np.cross(a0, b0) @ at.N[0])
+                        d = unit(np.cross(N0, N1)) * np.sign(np.cross(N0, N1) @ d)
+                    else:
+                        o0, a0, b0 = self._frame(lambda p: at.lay(0, p, P), 1)
+                        N0, o0 = at.N[0], o0 + z * at.N[0]
+                    A = np.array([N0, N1, d])
+                    for h0 in (-half, half):                               # the two faces of each sheet
+                        for h1 in (-half, half):
+                            X = np.linalg.solve(A, [N0 @ o0 + h0, N1 @ o1 + h1, d @ mid]) + s[:, None] * d
+                            u = np.column_stack([(X - o0) @ a0, (X - o0) @ b0]) @ np.array([[c, -k], [k, c]])
+                            v = np.column_stack([(X - o1) @ a1, (X - o1) @ b1])
+                            hit = inside("last", u) & inside(len(at.F[g]), v)
+                            if folded:                                     # only as far as the crease
+                                hit &= (u[:, 1] > 0) & (v[:, 1] * (1 if j < 2 else -1) > 0)
+                            self.way[i, l] = max(self.way[i, l], 0.1 * hit.sum())
 
     @staticmethod
-    def _frame(at, k, P):
-        o, ex, ey = (at.lay(k, np.array(p, float)[None], P)[0] for p in ((0, 0), (1, 0), (0, 1)))
-        return o, ex - o, ey - o
+    def _frame(lay, wing=1):
+        o, ex, ey = (lay(np.array(p, float)[None])[0] for p in ((0, 0), (1, 0), (0, wing)))
+        return o, ex - o, (ey - o) * wing
 
     def roomy(self, turn=2, lift=2):
         """The way for a hand, which isn't exact: what is in the way within so many steps of

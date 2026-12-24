@@ -44,9 +44,11 @@ tw_loose = 0.08;     // play between the neighbour's neck and the tooth behind i
 tw_stop = 0.04;      // play between the two necks, each side of the middle
 tw_room = 4;         // the way in is this much longer than the neighbour's petal
 tw_ear = 4;          // width of the ear; 0: none
+tw_out = 0;          // how much nearer to the corner it stands than halfway from the way in
 tw_up = 1.5;         // how far it stands out over the neighbour's sheet
 tw_near = 0.04;      // the sides stay this much further inside the edges than the sheets need
 tw_round = 1;
+tw_blunt = 0;        // cut off every corner, so that thin points can't slip past each other
 
 function tw_polygon(n, edge) = let(r = edge / 2 / sin(180 / n)) [for (k = [0:n - 1]) r * [cos(360 * k / n), sin(360 * k / n)]];
 
@@ -57,7 +59,7 @@ module tw_side(P, i) let(a = P[i], b = P[(i + 1) % len(P)], d = b - a)
   translate((a + b) / 2) rotate(atan2(d[1], d[0])) mirror([0, 1]) children();
 
 module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, play = tw_play, flare = tw_flare, lead = tw_lead,
-                   bite = tw_bite, ramp = tw_ramp, loose = tw_loose, stop = tw_stop, room = tw_room, ear = tw_ear, up = tw_up, near = tw_near, round = tw_round) {
+                   bite = tw_bite, ramp = tw_ramp, loose = tw_loose, stop = tw_stop, room = tw_room, ear = tw_ear, up = tw_up, near = tw_near, round = tw_round, out = tw_out, blunt = tw_blunt) {
   P = tw_polygon(n, edge);
   r = edge / 2 / tan(180 / n);                              // from the middle of the tile to its sides
   need = tw_need(t, angle);
@@ -73,6 +75,7 @@ module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, pl
   function cut(x) = arc(x) - deep * max(0, min(1, x - tail));
   difference() {
     offset(delta = -inset) polygon(P);
+    if (blunt > 0) for (k = [0:n - 1]) rotate(360 * k / n) translate([edge / 2 / sin(180 / n) - blunt, -edge]) square([2 * edge, 2 * edge]);
     for (i = [0:n - 1]) tw_side(P, i)
       polygon(concat([[-stop, 3], [-stop, arc(0)]], [for (k = [1:24]) let(x = end * k / 24) [x, cut(x)]], [[end, 3]]));
   }
@@ -83,7 +86,7 @@ module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, pl
       polygon([[-stop, -9], [-stop, gap / 2], [neck - lead, gap / 2 + flare], [neck + 1, gap / 2 + flare + lead + 1], [neck + 1, -9]]);
       translate([-3 * neck, -9]) square([9 * neck, 9 - inset]);
     }
-    if (ear > 0) offset(r = 0.6) offset(delta = -0.6) translate([(end + edge / 2) / 2 - ear / 2, -inset - 2]) square([ear, inset + 2 + need / 2 + up]);
+    if (ear > 0) offset(r = 0.6) offset(delta = -0.6) translate([(end + edge / 2) / 2 + out - ear / 2, -inset - 2]) square([ear, inset + 2 + need / 2 + up]);
     if (bite > 0) polygon([[a, arc(a) - 0.5], [a, lock], [a + 0.8, lock], [a + ramp, arc(a + ramp)], [a + ramp, arc(a + ramp) - 0.5]]);
   }
 }

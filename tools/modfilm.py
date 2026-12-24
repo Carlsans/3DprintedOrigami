@@ -20,6 +20,8 @@ COL = np.array([(.96, .58, .20), (.40, .64, .86), (.52, .78, .50), (.80, .55, .7
                 (.60, .60, .85), (.70, .80, .60), (.85, .70, .60), (.60, .75, .70)])
 WORD = {"pull": "pulled", "push": "pushed in", "slide": "pushed sideways", "twist": "twisted by a corner", "twist back": "twisted the other way", "lift a corner": "one corner lifted"}
 
+UNITS = {"fold3": 3, "fold6": 6, "fold12": 12, "fold30": 30}                # folded units in a model
+
 
 class Shot:
     def __init__(self, name):
@@ -28,6 +30,8 @@ class Shot:
         self.X0, self.part, self.T = d["X0"].astype(float), d["part"], d["tris"]
         F = d["frames"].astype(float)
         self.last = "last" in self.r
+        self.all = UNITS.get(self.r["solid"]) or len(ph.solid(self.r["solid"], 1.0)[1])
+        self.word = "unit" if self.r["solid"] in UNITS else "tile"
         # a finished model floats free: every picture is turned back to how it started
         self.F = F[:self.r["home_frame"] + 1] if self.last else [foldsim.kabsch(X, self.X0) for X in F]
         me = self.part == 0
@@ -53,6 +57,10 @@ class Shot:
             return render3d.render(X, self.view, az=-62, el=24, size=size, ss=ss, fit=self.joint + 13 * foldsim.SPHERE, colors=col, crease_px=1, edge_px=1.6)
         c = 0.5 * (self.X0.min(0) + self.X0.max(0)) + (0, 0, 3)
         r = np.linalg.norm(self.X0 - c, axis=1).max()
+        if self.word == "unit":
+            fit = np.vstack([self.F[0], self.F[-1]])
+            m = 0.5 * (fit.min(0) + fit.max(0))
+            return render3d.render(X, self.view, az=-62, el=el, size=size, ss=ss, fit=m + room * (fit - m), colors=col, crease_px=1, edge_px=1.6)
         return render3d.render(X, self.view, az=-62, el=el, size=size, ss=ss, fit=c + room * r * foldsim.SPHERE, colors=col, crease_px=1, edge_px=1.6)
 
 
@@ -78,12 +86,12 @@ def story(names):
         n = int(s.part.max()) + 1
         if s.last:
             l = s.r["last"]
-            faces = len(ph.solid(s.r["solid"], 1.0)[1])
+            faces, w = s.all, s.word
             if "last" in os.path.basename(q):
-                title = "The last tile: all sides at once" + ("" if n == faces else f"   ({faces - n} tile{'s' * (faces - n > 1)} it doesn't touch left out)")
+                title = f"The last {w}: all sides at once" + ("" if n == faces else f"   ({faces - n} {w}{'s' * (faces - n > 1)} it doesn't touch left out)")
             else:
-                title = f"Next tile: {n - 1} side{'s' * (n > 2)}"
-            text = f"laid on, pressed down with at most {l['push']:.0f} N, twisted with {l['grip']:.0f} N on each of two petals; friction {l['friction']:g}"
+                title = f"Next {w}: " + (f"{n - 1} side{'s' * (n > 2)}" if w == "tile" else f"joined to {n - 1}")
+            text = f"laid on, pressed down with at most {l['push']:.0f} N{' a finger' if w == 'unit' else ''}, twisted with {l['grip']:.0f} N on each of two petals; friction {l['friction']:g}"
             for _ in range(20):
                 yield s, s.F[0], title, text
             for A, B in zip(s.F[:-2], s.F[1:-1]):
@@ -93,10 +101,10 @@ def story(names):
                 yield s, (1 - a) * s.F[-2] + a * s.F[-1], title, f"let go, no friction any more: edges within {l['seams']:.2f} mm"
         else:
             w = s.r["whole"]
-            title = f"All {n} tiles"
-            steps = [(1, f"every tile knocked with {w['shake']:g} N, any way"), (2, f"let go, without any friction: edges within {w['seams']:.2f} mm, tiles within {w['drift']:.2f} mm")]
+            title = f"All {n} {s.word}s"
+            steps = [(1, f"every {s.word} knocked with {w['shake']:g} N, any way"), (2, f"let go, without any friction: edges within {w['seams']:.2f} mm, {s.word}s within {w['drift']:.2f} mm")]
             for k, (how, p) in enumerate(w.get("pushes", {}).items()):
-                steps += [(3 + 2 * k, f"one tile {WORD[how]} with {w['push']:g} N"), (4 + 2 * k, f"let go: edges within {p['after']:.2f} mm")]
+                steps += [(3 + 2 * k, f"one {s.word} {WORD[how]} with {w['push']:g} N"), (4 + 2 * k, f"let go: edges within {p['after']:.2f} mm")]
             for _ in range(20):
                 yield s, s.F[0], title, "the finished model"
             for k, text in steps:
@@ -128,7 +136,7 @@ def stills(out, name):
     for i, k in enumerate((0, low, len(s.F) - 1)):
         from PIL import Image
         for tag, close in (("", False), ("-joint", True)):
-            Image.fromarray(np.asarray(s.draw(s.F[k], (700, 600), close, ss=2, el=52, room=0.9), np.uint8)).save(f"{out}-{i + 1}{tag}.png")
+            Image.fromarray(np.asarray(s.draw(s.F[k], (700, 600), close, ss=2, el=52, room=1.02), np.uint8)).save(f"{out}-{i + 1}{tag}.png")
 
 
 if __name__ == "__main__":

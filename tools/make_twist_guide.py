@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""The one-page guide of the first twist tile print: modular/twist-tiles/first-print.pdf (and .png).
+"""The guides of the test prints: modular/twist-tiles/first-print.pdf and modular/next-print/next-print.pdf (and .png).
 
-    python3 tools/make_twist_guide.py        # pictures: tools/modfilm.py --stills, in modular/twist-tiles/proof
+    python3 tools/make_twist_guide.py        # pictures: tools/modfilm.py --stills, in the proof folders
 """
+import math
 import os
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "modular", "twist-tiles")
+MOD = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "modular")
+DIR = os.path.join(MOD, "twist-tiles")
 INK, SOFT = "#222", "#666"
 
 
-def picture(fig, box, name, crop=0.0):
+def picture(fig, box, name, crop=0.0, of="twist-tiles"):
     ax = fig.add_axes(box); ax.axis("off")
-    im = plt.imread(os.path.join(DIR, "proof", name))
+    im = plt.imread(os.path.join(MOD, of, "proof", name))
     h, w = im.shape[:2]
     ax.imshow(im[int(crop * h):int((1 - crop) * h)])
 
@@ -26,7 +28,7 @@ def main():
     say(.06, .972, "Twist tiles: first test print", 17, weight="bold")
     say(.06, .943, "twisttiles-first-print.stl: three tetrahedra of 4 flat tiles, no folds, no glue. It works in the simulator;\nthis print is to find out whether it works in your hands.", color=SOFT)
     say(.06, .902, "1.  Print", 12, weight="bold")
-    say(.06, .880, "PETG, 0.2 mm layers, 3 layers (0.6 mm), 100 % infill, no brim. The face on the glass goes outside.\n"
+    say(.06, .880, "PETG, 0.6 mm thick (2 layers of 0.3 mm, or 3 of 0.2), 100 % infill, no brim. The face on the glass goes outside.\n"
                    "The joints are only 0.1 mm loose, so set elephant foot compensation as you normally do, and cut off strings.")
     say(.06, .838, "2.  Choose the row that fits", 12, weight="bold")
     say(.06, .816, "The rows are the same tile, a little smaller each time: one hole: as drawn. Two holes: every line\n"
@@ -55,5 +57,89 @@ def main():
     fig.savefig(os.path.join(DIR, "first-print.pdf")); fig.savefig(os.path.join(DIR, "first-print.png"), dpi=110)
 
 
+def page(title, sub):
+    fig = plt.figure(figsize=(8.27, 11.69))
+    say = lambda x, y, s, size=9.5, **k: fig.text(x, y, s, fontsize=size, color=k.pop("color", INK), va="top", linespacing=1.45, **k)
+    say(.06, .972, title, 17, weight="bold"); say(.06, .943, sub, 10, color=SOFT)
+    return fig, say
+
+
+def rows(fig, say, y0, w, h, steps, heads, of):
+    for r, (name, text) in enumerate(steps):
+        y = y0 - r * (h + .002)
+        say(.06, y + .100, text, 10)
+        for i, what in enumerate(heads):
+            picture(fig, [.27 + i * (w + .005), y, w, h], f"{name}-{i + 1}.png", of=of)
+            if r == 0:
+                fig.text(.27 + i * (w + .005) + w / 2, y0 + h + .004, what, fontsize=9, color=SOFT, ha="center")
+
+
+def following():
+    from matplotlib.backends.backend_pdf import PdfPages
+    out = os.path.join(MOD, "next-print", "next-print")
+    with PdfPages(out + ".pdf") as pdf:
+        fig, say = page("Next test: a cube", "next-print.stl, page 1: the 6 flat square tiles, in the fit you liked best (two holes)")
+        say(.06, .912, "1.  Print the plate", 12, weight="bold")
+        say(.06, .890, "PETG, 2 layers of 0.3 mm, no brim, 200 x 200 mm. The face on the glass goes outside.\n"
+                       "The 6 plain tiles are the cube, the 3 with a dashed line across are for page 2.")
+        say(.06, .846, "2.  Put the cube together", 12, weight="bold")
+        say(.06, .824, "The same move as the tetrahedra, smooth faces outside: hold the new tile over its place, turn it\n"
+                       "about 20° to the left and press it down flat. Then twist it right until it clicks. Push on the hooks.")
+        rows(fig, say, .628, .225, .143, (("cube-tile2", "Second tile:\none side catches."), ("cube-tile3", "Third and fourth tile:\ntwo sides at once."),
+                                          ("cube-tile4", "Fifth tile:\nthree sides at once."), ("cube-last", "Last tile: all four\nsides at once, from\noutside only.")),
+             ("over its place", "turned left, pressed flat", "twisted right: home"), "twist-tiles")
+        say(.06, .175, "To open it again: twist a tile to the left.")
+        say(.06, .148, "3.  Tell me what happened", 12, weight="bold")
+        say(.06, .126, "Does the last tile go in from outside?  ______     Is it harder than the tetrahedron?  ______\n"
+                       "Widest gap along an edge:  ______ mm     Does it stay together when you shake it?  ______")
+        say(.06, .046, CUBE, 8, color=SOFT)
+        pdf.savefig(fig); fig.savefig(out + "-1.png", dpi=110)
+
+        fig, say = page("Next test: the folded unit", "next-print.stl, page 2: 3 squares with a crease and the same twist lock. They make a double pyramid.")
+        say(.06, .912, "1.  Fold", 12, weight="bold")
+        say(.06, .890, "The crease is the dashed line. The smooth face stays outside and the\n"
+                       "groove goes inside, so the crease is a ridge. Fold each unit well past\n"
+                       "the angle on the right, let it spring back, and correct it until it\n"
+                       "stays at that angle when nobody holds it.\n"
+                       "This matters. Up to 3° too open is fine, too closed pulls the joints apart;\n"
+                       "6° off either way, the last unit gets very stiff to turn.\n"
+                       "To check: print this page at 100 %, stand the unit on the drawing with its\n"
+                       "crease on the point, and look down along the crease.")
+        gauge(fig, .80, .858)
+        say(.06, .735, "2.  Put it together", 12, weight="bold")
+        say(.06, .713, UNITS)
+        rows(fig, say, .440, .225, .17, (("fold3-unit2", "Second unit:\ntwo sides catch. The two\nstay loose: hold them."), ("fold3-last", "Last unit: all four\nsides at once, from\noutside only.")),
+             ("open, over its place", "turned left, pressed down", "twisted right: home"), "fold-units")
+        say(.06, .262, "To open it again: twist a unit to the left.")
+        say(.06, .235, "3.  Tell me what happened", 12, weight="bold")
+        say(.06, .213, "Does the last unit go in from outside?  ______     Do all four sides click?  ______\n"
+                       "Widest gap along an edge:  ______ mm     Does it stay together when you shake it?  ______\n"
+                       "Did a crease break or go white?  ______     Did the creases keep their angle?  ______")
+        say(.06, .062, FOLD, 8, color=SOFT)
+        pdf.savefig(fig); fig.savefig(out + "-2.png", dpi=110)
+
+
+def gauge(fig, x, y, long=32, angle=109.5):
+    """The angle between the two wings, at true size on A4: sides of 32 mm, and 3 degrees either way in grey."""
+    ax = fig.add_axes([x - 34 / 210, y - 12 / 297, 68 / 210, 36 / 297]); ax.set_xlim(-34, 34); ax.set_ylim(-24, 12); ax.axis("off")
+    at = lambda half, r: (r * math.sin(math.radians(half)), -r * math.cos(math.radians(half)))
+    for side in (-1, 1):
+        x1, y1 = at((angle - 3) / 2, long); x2, y2 = at((angle + 3) / 2, long)
+        ax.fill([0, side * x1, side * x2], [0, y1, y2], color="#c4c4c4", lw=0)
+        x1, y1 = at(angle / 2, long); ax.plot([0, side * x1], [0, y1], color=INK, lw=1.0, solid_capstyle="round")
+    ax.text(0, -11, "110°", ha="center", fontsize=10); ax.text(0, 3, "crease", ha="center", fontsize=8, color=SOFT); ax.text(0, -22, "each line is 32 mm long", ha="center", fontsize=7, color=SOFT)
+
+
+UNITS = ("Hold the new unit over the gap with its two wings opened out a little, turn it about 20° to the left\n"
+         "and let it down until the hooks are through. Press with fingertips beside the hooks, not on the crease.\n"
+         "Then twist it to the right until it clicks, and stop there. For the last unit, your other hand keeps\n"
+         "the two others at their angle.")
+CUBE = ("Simulated for this plate: about 6 N to press and 8 N on each hook to twist (the tetrahedron: 5 N); 11 N if the plastic is rougher\n"
+        "than I think. Edges closed to 0.5 mm without any friction, and it comes back after 5 N on a tile, any way.")
+FOLD = ("Simulated for this plate, creases at the right angle: about 6 N to press and 7 N on each hook to twist, 10 N if the plastic is rougher\n"
+        "than I think. Edges closed to 0.2 mm without any friction, and it comes back after 5 N on a unit, any way.")
+
+
 if __name__ == "__main__":
     main()
+    following()

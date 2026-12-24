@@ -12,6 +12,9 @@ For every result it works out again, from the shapes alone:
   sits      at the end no edge gapes and no corner is out of place by 0.5 mm or more
   wobble    how far a corner of a stiff tile can go in the play of the slits, without
             friction, whatever pushes it (linear programme): the shape alone holds it
+
+Folded units (fold3, fold6, fold12, fold30) are two stiff wings and a hinge here; only
+their crease may bend further than the limit.
 """
 import argparse, json, os, sys
 
@@ -24,6 +27,8 @@ import polyhedra as ph  # noqa: E402
 
 MOST, LIMIT = 0.5, 2.5                                                     # mm, %
 SCAD = os.path.join(HERE, "../modular/twist-tiles/twisttiles.scad")
+FOLD = os.path.join(HERE, "../modular/fold-units/foldunit.scad")
+BASE = {"fold3": "dihedron", "fold6": "tetrahedron", "fold12": "octahedron", "fold30": "icosahedron"}
 
 
 def fitted(X, Y):
@@ -118,8 +123,8 @@ class Shape:
         v, u = (np.cross(w, c - a) * n).sum(1) / nn, (np.cross(b - a, w) * n).sum(1) / nn
         return int(((s > 0) & (s < 1) & (v > 0) & (u > 0) & (u + v < 1)).sum())
 
-    def strain(self, X, X0, t):
-        """Stretch of the edges, and bending strain at the surface, %."""
+    def strain(self, X, X0, t, crease=None):
+        """Stretch of the edges, and bending strain at the surface, %. crease: the hinges that are one."""
         L0, L = (np.linalg.norm(Y[self.E[:, 0]] - Y[self.E[:, 1]], axis=1) for Y in (X0, X))
         i, j, k, l = self.H.T
         e = X[j] - X[i]
@@ -127,23 +132,53 @@ class Shape:
         le = np.linalg.norm(e, axis=1)
         A1, A2 = np.linalg.norm(n1, axis=1), np.linalg.norm(n2, axis=1)
         th = np.arctan2((np.cross(n1, n2) * e).sum(1) / le, (n1 * n2).sum(1))
-        return 100 * float(np.percentile(abs(L / L0 - 1), 99.5)), 100 * float(np.percentile(abs(th) * 3 * le / (A1 + A2) * t / 2, 99.5))
+        return 100 * float(np.percentile(abs(L / L0 - 1), 99.5)), 100 * float(np.percentile((abs(th) * 3 * le / (A1 + A2) * t / 2)[slice(None) if crease is None else ~crease], 99.5))
 
 
 class Solid:
     """Where the corners belong, from tools/polyhedra.py alone."""
 
     def __init__(self, X0, part, solid, L):
-        V, F = ph.solid(solid, L)
-        self.V, self.face, self.corner = V, [], []
+        self.folded = solid in BASE
+        if self.folded:                                                    # a corner of a cube stands on every triangle, the units over its sides
+            a = L * 2 ** 0.5
+            V, B = ph.solid(BASE[solid], a)
+            T = [V[f].mean(0) + a / 6 ** 0.5 * ph.face_normal(V, f) for f in B]
+            tip = {(f[i], f[(i + 1) % 3]): len(V) + k for k, f in enumerate(B) for i in range(3)}
+            F = [(a, tip[a, b], b, tip[b, a]) for a, b in tip if a < b]
+            V = np.vstack([V, T])
+        else:
+            V, F = ph.solid(solid, L)
+        self.V, self.face, self.corner, self.off = V, [], [], 0.0
+        self.wing = 2 * part                                               # stiff bodies: a tile, or a wing of a unit
         for k in range(part.max() + 1):
             me = np.flatnonzero(part == k)
             c = X0[me].mean(0)
-            N = np.linalg.svd(X0[me] - c)[2][2]
-            f = min(F, key=lambda f: np.linalg.norm(V[f].mean(0) - c))     # the face it lies in
-            self.off = np.abs((X0[me] - V[f].mean(0)) @ N).max()
+            f = min(F, key=lambda f: np.linalg.norm(V[list(f)].mean(0) - c))      # the face it lies in
+            f = list(f)
+            if self.folded:
+                far = []
+                for t in (f[1], f[3]):
+                    n = np.cross(V[f[0]] - V[t], V[f[2]] - V[t])
+                    far.append(np.abs((X0[me] - V[t]) @ n) / np.linalg.norm(n))
+                    out = V[t] - (V[f[0]] + V[f[2]]) / 2
+                    far[-1] = np.where((X0[me] - V[f[0]]) @ out > -0.05, far[-1], np.inf)      # only on its own side of the crease
+                self.wing[me] += np.argmin(far, 0)
+                self.off = max(self.off, np.min(far, 0).max())
+            else:
+                N = np.linalg.svd(X0[me] - c)[2][2]
+                self.off = max(self.off, np.abs((X0[me] - V[f].mean(0)) @ N).max())
             self.face.append(f)
             self.corner.append([int(me[np.argmin(np.linalg.norm(X0[me] - V[v], axis=1))]) for v in f])
+
+    def crease(self, X0, part, H):
+        """The hinges on the crease of their unit."""
+        if not self.folded:
+            return None
+        a, b = (self.V[np.array([f[i] for f in self.face])][part[H[:, 0]]] for i in (0, 2))
+        u = (b - a) / np.linalg.norm(b - a, axis=1)[:, None]
+        far = lambda i: np.linalg.norm(np.cross(X0[H[:, i]] - a, u), axis=1)
+        return (far(0) < 0.05) & (far(1) < 0.05)
 
     def sits(self, X, X0):
         c = np.concatenate(self.corner)
@@ -159,13 +194,17 @@ class Solid:
         return float(max(gaps)), float(np.linalg.norm(D[c], axis=1).max())
 
 
-def area(sides, L, defines, angle, scad=SCAD):
+def area(sides, L, defines, angle, scad=SCAD, folded=False):
     """Of the drawing, from the file that is printed; and its thickness."""
     import re, subprocess, tempfile
     with tempfile.TemporaryDirectory() as d:
         subprocess.run(["openscad", "-o", d + "/a.stl", *[x for q in (f"sides={sides}", f"edge={L}", f"angle={angle:.3f}", *defines) for x in ("-D", q)], scad], check=True, capture_output=True)
         P = np.array([[float(x) for x in q] for q in re.findall(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", open(d + "/a.stl").read())]).reshape(-1, 3, 3)
     t = np.ptp(P[..., 2])
+    if folded:                                                             # the first layer: the crease is thinner
+        P = P[np.ptp(P[..., 2], axis=1) < 1e-6]
+        P = P[P[:, 0, 2] < 1e-6]
+        return np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1).sum() / 2, t
     return abs(np.einsum("ij,ij->i", P[:, 0], np.cross(P[:, 1], P[:, 2])).sum() / 6) / t, t
 
 
@@ -174,7 +213,17 @@ def wobble(S, X0, C, t, reach=1.5):
     from scipy.optimize import linprog
     p, q, i, j, d = S.close(X0, t + reach)
     n = (p - q) / d[:, None]
-    m = S.part.max() + 1
+    m, eq = S.part.max() + 1, None
+    if C.folded:                                                           # wings, joined by their creases
+        side = lambda x, k: np.array([2 * u + int(np.argmax([(y - C.V[C.face[u][0]]) @ (C.V[C.face[u][w]] - (C.V[C.face[u][0]] + C.V[C.face[u][2]]) / 2) for w in (1, 3)])) for y, u in zip(x, k)])
+        i, j, m, eq = side(p, i), side(q, j), 2 * m, []
+        for u, f in enumerate(C.face):
+            for v in (C.V[f[0]], C.V[f[2]]):
+                for a in np.eye(3):
+                    row = np.zeros(6 * m)
+                    row[12 * u:12 * u + 6], row[12 * u + 6:12 * u + 12] = (*a, *np.cross(v, a)), (*-a, *-np.cross(v, a))
+                    eq.append(row)
+        eq = np.array(eq)
     G = np.zeros((len(d), 6 * m))
     r = np.arange(len(d))[:, None]
     G[r, 6 * i[:, None] + np.arange(3)] = -n
@@ -185,16 +234,22 @@ def wobble(S, X0, C, t, reach=1.5):
     G, h = G[key], (d - t)[key]
     bounds = [(0, 0)] * 6 + [(-5, 5), (-5, 5), (-5, 5), (-.2, .2), (-.2, .2), (-.2, .2)] * (m - 1)      # the first tile stays where it is
     worst = 0.0
-    k = 1                                                                  # one beside the held one
+    k, me = 1, S.part == 1                                                 # one beside the held one
     x = X0[C.corner[k]]
-    c = X0[S.part == k].mean(0)
-    N = np.linalg.svd(X0[S.part == k] - c)[2][2]
+    if C.folded:                                                           # the wing that shares a side with wing 0
+        f = C.face[0]
+        u, g = next((u, g) for u, g in enumerate(C.face) if u and f[1] in g and f[0] in g)
+        w = 1 if f[1] == g[1] else 3
+        k, x = 2 * u + (w == 3), C.V[[g[0], g[w], g[2]]]
+        me = C.wing == k
+    c = X0[me].mean(0)
+    N = np.linalg.svd(X0[me] - c)[2][2]
     for y in x:
         out = (y - c) / np.linalg.norm(y - c)
         for u in (N, -N, np.cross(N, out), -np.cross(N, out), out, -out):
             f = np.zeros(6 * m)
             f[6 * k:6 * k + 3], f[6 * k + 3:6 * k + 6] = -u, -np.cross(y, u)
-            r = linprog(f, A_ub=G, b_ub=np.maximum(h, 0), bounds=bounds, method="highs")
+            r = linprog(f, A_ub=G, b_ub=np.maximum(h, 0), A_eq=eq, b_eq=None if eq is None else np.zeros(len(eq)), bounds=bounds, method="highs")
             worst = max(worst, -r.fun if r.success else np.inf)
     return float(worst)
 
@@ -214,10 +269,14 @@ def check(name, change=None, log=print, play=True):
         if not ok:
             bad.append(what)
 
-    f0, f1 = C.face[0], next(f for f in C.face[1:] if len(set(f) & set(C.face[0])) == 2)
-    n0, n1 = (ph.face_normal(C.V, f) for f in (f0, f1))
-    angle = 180 - np.degrees(np.arccos(n0 @ n1))
-    A, t = area(len(f0), r["edge"], r["sizes"], angle)
+    f0 = C.face[0]
+    angle = 90.0
+    if not C.folded:
+        f1 = next(f for f in C.face[1:] if len(set(f) & set(f0)) == 2)
+        n0, n1 = (ph.face_normal(C.V, f) for f in (f0, f1))
+        angle = 180 - np.degrees(np.arccos(n0 @ n1))
+    A, t = area(len(f0), r["edge"], r["sizes"], angle, FOLD if C.folded else SCAD, C.folded)
+    crease = C.crease(X0, part, S.H)
     me = T[part[T[:, 0]] == 0]
     mesh = 0.5 * np.linalg.norm(np.cross(X0[me[:, 1]] - X0[me[:, 0]], X0[me[:, 2]] - X0[me[:, 0]]), axis=1).sum()
     rim = S.rim[part[S.rim[:, 0]] == 0]
@@ -235,7 +294,7 @@ def check(name, change=None, log=print, play=True):
                 cuts += S.cut((1 - q) * film[k - 1] + q * film[k])
     test("through", cuts == 0, f"{cuts} edges through a sheet, {len(film)} pictures")
     end = r.get("home_frame", len(film) - 1 if last else 2)
-    way = [S.strain(film[k], X0, t) for k in (use[:end + 1] if last else [end])]
+    way = [S.strain(film[k], X0, t, crease) for k in (use[:end + 1] if last else [end])]
     test("flat", max(w[0] for w in way) < 1 and max(w[1] for w in way) < LIMIT, f"stretched {max(w[0] for w in way):.2f} %, bent {max(w[1] for w in way):.2f} %")
     g, o = C.sits(film[end], X0)
     test("sits", g < MOST and o < MOST, f"edges gape {g:.2f} mm, corners {o:.2f} mm out of place")

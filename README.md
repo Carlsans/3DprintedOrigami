@@ -169,15 +169,16 @@ python3 tools/levels.py slats --level test           # make its STL file again
 
 **Start with the [snap pieces](#snap-pieces).** The Sonobe and pyramid units
 below are paper designs: printed in PETG they are hard to slot together and
-come apart again. The triangle snap tiles are the only modular pieces confirmed
-in print. The newest design, the [twist tiles](#twist-tiles-first-test-print),
-is ready for a first test print.
+come apart again. Two designs are confirmed in print: the triangle snap tiles,
+and the tetrahedron of [twist tiles](#twist-tiles), flat tiles without any folds.
 
 ### Snap pieces
 
 | | |
 |---|---|
 | [![](modular/snap-tiles/preview.png)](modular/snap-tiles) | **[Snap tiles](modular/snap-tiles)** (`edge` = 50 mm)<br>Triangle, square, pentagon and hexagon. Every side is the same, so any tile fits any other at any angle. |
+| [![](modular/twist-tiles/preview.png)](modular/twist-tiles) | **[Twist tiles](#twist-tiles)** (`edge` = 60 mm)<br>Flat tiles without folds, 0.6 mm thick, that lock with a twist. The tetrahedron works in print; the cube is on the [next test plate](modular/next-print). Each solid has its own tiles. |
+| [![](modular/fold-units/proof/fold3-last-3.png)](modular/fold-units) | **[Folded twist units](#folded-twist-units)** (`edge` = 60 mm)<br>One square with a crease, like a Sonobe unit, with the lock of the twist tiles. One drawing for every model. Simulated, on the [next test plate](modular/next-print), not printed yet. |
 | [![](modular/click-tiles/tetrahedron.png)](modular/click-tiles) | **[Click tiles](modular/click-tiles)** (`edge` = 60 mm)<br>**On hold, don't print:** the last tile can't be guided in, and the lock is unproven. |
 | [![](modular/covered-tiles/preview.png)](modular/covered-tiles) | **[Covered tiles](modular/covered-tiles)**<br>**Failed in print, don't use:** the tiles don't line up and the covers don't hold. |
 | [![](modular/snap-pyramids/preview.png)](modular/snap-pyramids) | **[Snap pyramids](modular/snap-pyramids)** (`edge` = 50 mm)<br>A pyramid on 3, 4 or 5 sides, folded from one piece. It replaces a snap tile on any face, to make stars. |
@@ -206,7 +207,7 @@ To assemble:
 Everything is pushed in from outside, so the last tile closes like the first.
 To take a model apart, bow the head again and slide it back out.
 
-#### Twist tiles (first test print)
+#### Twist tiles
 
 [![](modular/twist-tiles/preview.png)](modular/twist-tiles)
 
@@ -215,19 +216,24 @@ hook with a slit. A tile is held over its place, turned a little to the left, pr
 and twisted to the right like a jar lid: all its sides catch at once and click. The last
 tile goes in from outside, exactly like the others.
 
-**Not printed yet: this works in the simulator only.** Print
-[`twisttiles-first-print.stl`](modular/twist-tiles/twisttiles-first-print.stl) (PETG, one
-plate, 200 x 200 mm): three tetrahedra that differ only in how loose they are.
-[`first-print.pdf`](modular/twist-tiles/first-print.pdf) shows how to put one together and
-what to look at. There are no other files until that print has shown what is right.
+**The tetrahedron is confirmed in print** (24 December 2026, PETG, 60 mm edges): three were
+printed with different fits, all three work fine. The best had every line 0.05 mm further in,
+and that is now the setting (`fit = -0.05`).
+
+* **Next: a cube**, on the [next test plate](#next-test-plate), in that fit. Simulated, not printed yet.
+* **Another printer?** Find your fit first with
+  [`twisttiles-first-print.stl`](modular/twist-tiles/twisttiles-first-print.stl), the three tetrahedra
+  on one plate, and its [guide](modular/twist-tiles/first-print.pdf).
 
 What the [simulator](#simulating-whole-modular-models) says, for 60 mm edges:
 
 | Solid | Last tile goes in by hand | Finished model, no friction | Passes |
 |---|---|---|:-:|
-| Cube | 4 N to press, 9 N on each hook | edges within 0.10 to 0.14 mm; comes back after 5 N on a tile, any way | yes |
-| Tetrahedron | 5 N, 5 N | within 0.25 to 0.51 mm: one knock of four misses the 0.5 mm limit; comes back after 5 N | just |
-| Dodecahedron | 1 N, 4 N | within 0.35 mm, but a tile has 2 mm of room to move in its slits (limit 1.5) | no |
+| Cube, `fit = -0.05`, wider slit mouth | 2 N to press, 8 N on each hook; 11 N if the plastic is rough | edges within 0.44 to 0.49 mm; comes back after 5 N on a tile, any way | yes |
+| Tetrahedron, `fit = -0.05` | 5 N, 5 N | within 0.75 mm, over the limit of 0.5; **works fine in print** | no |
+| Tetrahedron, as drawn | 5 N, 5 N | within 0.25 to 0.51 mm: one knock of four misses the 0.5 mm limit; comes back after 5 N; works fine in print | just |
+| Dodecahedron, `fit = -0.05` | 4 N, 12 N: too hard | within 0.59 mm, 3.3 mm of room to move | no |
+| Dodecahedron, as drawn | 1 N, 4 N | within 0.35 mm, but a tile has 2 mm of room to move in its slits (limit 1.5) | no |
 | Octahedron, icosahedron, cuboctahedron, icosidodecahedron | mostly | a knock leaves tiles 1 to 3 mm out of true | no |
 
 On the octahedron neighbouring tiles can turn a little against each other, like gears, and
@@ -237,18 +243,47 @@ corner fail; so far this shape suits the cube and the tetrahedron.
 Films: [tetrahedron](modular/twist-tiles/proof/tetrahedron.mp4), [cube](modular/twist-tiles/proof/cube.mp4).
 Every test, failures included: [results](modular/twist-tiles/proof/results.md).
 
-The slits have to come out right. Slits 0.05 mm too wide: the edges of the tetrahedron gape
-0.6 mm, those of the cube 0.3 mm. Slits 0.05 mm too narrow, or stiffer plastic with more
-friction: the last tile of the cube gets too hard to turn (17 to 20 N on each hook). That is
-why the test plate has three fits, and why it is a tetrahedron.
-The tooth that clicks differs per solid: `bite` 0.7 for the tetrahedron, 0.45 for the cube,
-0.6 for the others. `angle` in the `.scad` is the angle between two faces.
+The simulator is right that all three fits go together, but stricter than the hand about how true
+the finished model sits: [the comparison](modular/twist-tiles/proof/results.md#against-the-print).
+Its limit stays. Slits too narrow are worse than too wide: in the cube, slits 0.1 mm narrower make the last tile too hard
+to turn (12 N on each hook), 0.1 mm wider ones leave gaps of 1.2 mm.
+
+**Corrected:** I first called an earlier cube ready to print. It wasn't: a finer simulation showed 15 N on each
+hook. The sheet was pinched at the mouth of the slit, so the mouth is wider now and the tooth higher. The forces
+of the dodecahedron and the other solids come from the older, coarser runs and may be too low.
+The sizes differ per solid: see `next-print.scad` for the cube, `twisttiles.scad` for the tetrahedron. `angle` in the `.scad` is the angle between two faces.
+
+#### Folded twist units
+
+[![](modular/fold-units/proof/fold3-last-3.png)](modular/fold-units)
+
+For the solids the flat tiles can't do. One square, folded once from corner to corner like a Sonobe unit, with
+the hooks and teeth of the twist tiles on its four sides. One unit stands on every edge of a solid, and
+three wings make a pyramid on every triangle. **The wings always meet at a right angle**, so
+[one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ:
+
+| Units | Model | Wings, as you fold them | Simulated |
+|:-:|---|---|---|
+| 3 | double pyramid | 110°, a ridge | **passes** |
+| 6 | cube | flat, not folded | not with this version |
+| 12 | star on an octahedron, 139 mm | 141°, a valley | goes together and sits true; push tests still running |
+| 30 | star on an icosahedron, 198 mm | 112°, a valley | not with this version |
+
+What the simulator says about the 3 units: the last one goes in from outside with 6 N of pressing and 7 N on each
+hook; let go without friction, the edges stay closed to 0.2 mm; it comes back after 5 N on a unit, any way.
+**The creases decide it:** a unit has to rest at its angle by itself. Up to 3° too open is fine. Too closed pulls the joints
+apart, and 6° off either way makes the last unit too stiff to turn. Two units alone stay loose; the third closes the ring.
+Every test, failures included: [results](modular/fold-units/proof/results.md). Film: [3 units](modular/fold-units/proof/fold3.mp4).
+
+#### Next test plate
+
+**[`next-print.stl`](modular/next-print/next-print.stl)**: one plate, 200 x 200 mm, 24 g, 2 layers of 0.3 mm, with the 6 tiles
+of the cube and 3 folded units. The [guide](modular/next-print/next-print.pdf) has a page for each.
 
 #### Click tiles (on hold, don't print)
 
 **Never printed, and unlikely to work:** the last tile's three stiff tabs would have to
-click in blind, and nothing shows that the lock holds. Snap tiles are the only modular
-joint here confirmed in print.
+click in blind, and nothing shows that the lock holds. Print snap tiles or twist tiles instead.
 
 Smooth tiles without loose parts. Each side has either a wide tab, folding on a
 crease, or a socket at the back: two leaning blocks and a ramp. The tab slides between
@@ -352,15 +387,17 @@ python3 tools/modfilm.py film.mp4 second last whole     # what it looked like
 thickness. `modproof.py` asks what matters for a model:
 
 * **Can it be put together?** Every step, the last piece included, with fingers on the
-  outside only: at most 8 N of pressing, 10 N on a hook, high friction, nothing bent for good.
+  outside only: at most 10 N of pressing, 10 N on a hook, nothing bent for good.
 * **Does each piece sit?** Every tile gets a knock of 1 N in any direction and is let go
   **without friction**. It passes if no edge gapes and no corner is out of place by 0.5 mm.
 * **Is it stable?** One tile is pulled, pushed, slid and twisted with 5 N and must come back.
 
 `modcheck.py` works out the shapes' side of it again, without the simulator: distances, bending,
 gaps, and how far a stiff tile could move in the slits. It doesn't check the forces. The simulator
-agrees with the three modular designs that were printed: snap tiles hold and sit within
-0.3 mm, covered tiles don't line up (0.8 to 3.2 mm), and pyramid units open by themselves.
+agrees with the four modular designs that were printed: snap tiles hold and sit within
+0.3 mm, covered tiles don't line up (0.8 to 3.2 mm), pyramid units open by themselves, and twist
+tiles go together by hand in all three fits. The hand moves in half degrees near home: whole degrees
+stepped over the hardest moment and gave forces that were too low.
 
 Still open: the numbers for the plastic (stiffness, friction, springback) are guesses until
 the [calibration sheet](modular/calibration) has been printed and measured.

@@ -1,0 +1,25 @@
+// A folded unit in the manner of a Sonobe unit: a square twist tile with a crease from
+// corner to corner. In every model made of these the two sheets of a joint meet at 90
+// degrees, whatever the solid, so one drawing fits them all. Only the fold differs.
+//
+// The crease is a dashed line: slots, and between them bridges of the first layer only.
+// It takes far less force than a full crease to fold, and springs back as much less.
+use <interlock.scad>
+
+// Smooth side down.
+module folded_unit(edge = 60, t = 0.6, layer = 0.3, groove = 0.8, slots = 3, bridge = 5, blunt = 2.5) {
+  linear_extrude(height = layer) difference() {
+    children();
+    crease_slots(edge, groove, slots, bridge, blunt);
+  }
+  translate([0, 0, layer / 2]) linear_extrude(height = t - layer / 2) difference() {
+    children();
+    square([2 * edge, groove], center = true);
+  }
+}
+
+module crease_slots(edge, groove, slots, bridge, blunt) {
+  long = edge * sqrt(2) - 1 - 2 * blunt;                                // the crease, about
+  pitch = (long - bridge) / max(1, slots);
+  if (slots > 0) for (k = [0:slots - 1]) translate([(k - (slots - 1) / 2) * pitch, 0]) square([pitch - bridge, groove], center = true);
+}

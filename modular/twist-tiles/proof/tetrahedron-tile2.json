@@ -1,7 +1,9 @@
 {
  "solid": "tetrahedron",
  "edge": 60,
- "sizes": [],
+ "sizes": [
+  "fit=0"
+ ],
  "key": [],
  "have": 1,
  "last": {
