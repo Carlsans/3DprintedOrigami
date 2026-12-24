@@ -162,7 +162,8 @@ come apart again. The snap pieces were designed to stay together, and
 | | |
 |---|---|
 | [![](modular/snap-tiles/preview.png)](modular/snap-tiles) | **[Snap tiles](modular/snap-tiles)** (`edge` = 50 mm)<br>Triangle, square, pentagon and hexagon. Every side is the same, so any tile fits any other at any angle. |
-| [![](modular/covered-tiles/preview.png)](modular/covered-tiles) | **[Covered tiles](modular/covered-tiles)** (`edge` = 60 mm)<br>Snap tiles whose tabs don't show: a smooth cover snaps onto every face. Two pieces per face. |
+| [![](modular/click-tiles/tetrahedron.png)](modular/click-tiles) | **[Click tiles](modular/click-tiles)** (`edge` = 60 mm)<br>Smooth tiles joined by hidden hinge clips. New: print the test first. |
+| [![](modular/covered-tiles/preview.png)](modular/covered-tiles) | **[Covered tiles](modular/covered-tiles)**<br>**Failed in print, don't use:** the tiles don't line up and the covers don't hold. |
 | [![](modular/snap-pyramids/preview.png)](modular/snap-pyramids) | **[Snap pyramids](modular/snap-pyramids)** (`edge` = 50 mm)<br>A pyramid on 3, 4 or 5 sides, folded from one piece. It replaces a snap tile on any face, to make stars. |
 | [![](modular/clip-tiles/preview.png)](modular/clip-tiles) | **[Clip tiles](modular/clip-tiles)** (`edge` = 40 mm)<br>Smaller tiles joined by loose clips, one per edge. They hold far less than the snap tiles: for small models only (not the icosahedron or the cuboctahedron). A worn clip is easy to replace. |
 
@@ -189,7 +190,33 @@ To assemble:
 Everything is pushed in from outside, so the last tile closes like the first.
 To take a model apart, bow the head again and slide it back out.
 
-#### Covered tiles: no tabs in sight
+#### Click tiles: hidden joints (new, not printed yet)
+
+A smooth tile with guides on its back, and separate hinge clips that slide into
+the guides and click like a buckle. No tabs or slits show. The clip has 0.25 mm of
+play on each side, so the guides line the tiles up. Everything prints flat without
+supports (the guides' roofs are 10 mm bridges); don't use the `-thick` settings.
+
+1. Print [`clicktiles-test.stl`](modular/click-tiles/clicktiles-test.stl) first:
+   2 tiles and 1 clip. If the clip is hard to push in, set `play = 0.35` in
+   `clicktiles.scad`; if it is sloppy, `0.15`.
+2. Then [`clicktiles-tetrahedron.stl`](modular/click-tiles/clicktiles-tetrahedron.stl):
+   4 tiles with 60 mm sides and 6 clips.
+3. Fold every clip once along its groove, groove inside. Always click the clips
+   into the tile you are **adding**, then push that tile straight in. Clips
+   already standing on the model would point in different directions and jam.
+
+![](modular/click-tiles/tetrahedron.png)
+
+Only the fit of the parts was checked, on the computer. How well it holds is for the test print
+to tell. Clicked joints are not meant to come apart from outside.
+
+#### Covered tiles (failed in print, don't use)
+
+**Printed as a tetrahedron, this design did not work:** the tiles slide along each
+other and don't line up, the covers sit crooked, and their tongues are too weak to be
+pushed into a closed model. The holding figures for it below assumed stiff tiles
+and were wrong in practice. Use click tiles instead.
 
 On snap tiles the tongues and slits are visible. Covered tiles hide them: the
 model is built from tiles as above, then every face gets a smooth cover that
@@ -274,7 +301,7 @@ lifted by a corner. A design passes if it carries 5 N **without friction**.
 | Design | Weakest load, by shape alone | Stays |
 |---|---|:-:|
 | Snap tiles (6 solids) | 42 N (octahedron) to 127 N (dodecahedron) | yes |
-| Covered tiles (the same 6 solids) | 40 N (octahedron) to 126 N (dodecahedron) on the tiles; covers: 13 N per tongue | yes |
+| Covered tiles (the same 6 solids) | 40 N (octahedron) to 126 N (dodecahedron) on the tiles; covers: 13 N per tongue | **no: failed in print** |
 | Snap pyramids (4 stars) | 15 N (octahedron) to 37 N (cube) | yes |
 | Clip tiles: tetrahedron, cube, octahedron, dodecahedron | 5.0 N (dodecahedron) to 7.3 N (tetrahedron) | yes, just |
 | Clip tiles: icosahedron, cuboctahedron | 3.9 N, 4.6 N | no |
