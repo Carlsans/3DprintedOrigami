@@ -162,7 +162,7 @@ come apart again. The snap pieces were designed to stay together, and
 | | |
 |---|---|
 | [![](modular/snap-tiles/preview.png)](modular/snap-tiles) | **[Snap tiles](modular/snap-tiles)** (`edge` = 50 mm)<br>Triangle, square, pentagon and hexagon. Every side is the same, so any tile fits any other at any angle. |
-| [![](modular/click-tiles/tetrahedron.png)](modular/click-tiles) | **[Click tiles](modular/click-tiles)** (`edge` = 60 mm)<br>Smooth tiles joined by hidden hinge clips. New: print the test first. |
+| [![](modular/click-tiles/tetrahedron.png)](modular/click-tiles) | **[Click tiles](modular/click-tiles)** (`edge` = 60 mm)<br>Smooth tiles joined by hidden wide tabs. New: print the test first. |
 | [![](modular/covered-tiles/preview.png)](modular/covered-tiles) | **[Covered tiles](modular/covered-tiles)**<br>**Failed in print, don't use:** the tiles don't line up and the covers don't hold. |
 | [![](modular/snap-pyramids/preview.png)](modular/snap-pyramids) | **[Snap pyramids](modular/snap-pyramids)** (`edge` = 50 mm)<br>A pyramid on 3, 4 or 5 sides, folded from one piece. It replaces a snap tile on any face, to make stars. |
 | [![](modular/clip-tiles/preview.png)](modular/clip-tiles) | **[Clip tiles](modular/clip-tiles)** (`edge` = 40 mm)<br>Smaller tiles joined by loose clips, one per edge. They hold far less than the snap tiles: for small models only (not the icosahedron or the cuboctahedron). A worn clip is easy to replace. |
@@ -192,25 +192,25 @@ To take a model apart, bow the head again and slide it back out.
 
 #### Click tiles: hidden joints (new, not printed yet)
 
-A smooth tile with two leaning blocks and a ramp at the back of each side, and
-separate wide hinge clips. A clip slides between the blocks, rides over the ramp and
-drops: its window catches behind the ramp. No tabs or slits show. The clip has 0.25 mm of
-play on each side, so the blocks line the tiles up. Everything prints flat, without
-bridges or supports (the blocks lean 45°), and there are no thin arms or hooks.
+Smooth tiles without loose parts. Each side has either a wide tab, folding on a
+crease, or a socket at the back: two leaning blocks and a ramp. The tab slides between
+the blocks, rides over the ramp and drops: its window catches behind the ramp. The tab
+has 0.25 mm of play on each side, so the blocks line the tiles up. Everything prints
+flat, without bridges or supports (the blocks lean 45°).
 
-1. Print [`clicktiles-test.stl`](modular/click-tiles/clicktiles-test.stl) first:
-   2 tiles and 1 clip. If the clip is hard to push in, set `play = 0.35` in
+1. Print [`clicktiles-test.stl`](modular/click-tiles/clicktiles-test.stl) first: tiles 0
+   and 1 of the tetrahedron. If the tab is hard to push in, set `play = 0.35` in
    `clicktiles.scad`; if it is sloppy, `0.15`.
-2. Then [`clicktiles-tetrahedron.stl`](modular/click-tiles/clicktiles-tetrahedron.stl):
-   4 tiles with 60 mm sides and 6 clips.
-3. Fold every clip once along its groove, groove inside. Always click the clips
-   into the tile you are **adding**, then push that tile straight in. Clips
-   already standing on the model would point in different directions and jam.
+2. If they line up and hold, print
+   [`clicktiles-rest.stl`](modular/click-tiles/clicktiles-rest.stl), tiles 2 and 3.
+   `clicktiles-tetrahedron.stl` has all four, with 60 mm sides.
+3. Fold the tabs towards the guides. Join tiles 0 and 1, then push tile 2 (two tabs)
+   straight in, and tile 3 (three tabs) last.
 
 ![](modular/click-tiles/tetrahedron.png)
 
-Only the fit of the parts was checked, on the computer. How well it holds is for the test print
-to tell. Clicked joints are not meant to come apart from outside.
+Only the fit of the parts was checked, on the computer; the print has to tell how well it holds.
+The tetrahedron is the only model so far. A closed model is not meant to come apart.
 
 #### Covered tiles (failed in print, don't use)
 
