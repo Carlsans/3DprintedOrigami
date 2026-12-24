@@ -208,6 +208,14 @@ snaps on **from outside**, so the last face is no harder than the first.
    stand over the free slits. Set them in one side at a time, then press each
    edge down until it clicks. In the simulation each tongue needs about 1 N.
 
+**Example: a tetrahedron on one plate.** Print
+[`coveredtiles-tetrahedron.stl`](modular/covered-tiles/coveredtiles-tetrahedron.stl)
+(4 tiles and 4 covers, 70 mm sides, on a 220 mm bed). At 70 mm the two slits of a
+side are 7 mm apart instead of 2 mm, so its edges are less likely to tear than
+those of the 60 mm tiles.
+
+![](modular/covered-tiles/tetrahedron.png)
+
 A cover can lift by about 1 mm before its tongues catch; then each holds 13 N
 or more. At the model's edges a narrow groove stays open between the covers.
 The covers only fit covered tiles: the 50 mm snap tiles have no slit for them.
