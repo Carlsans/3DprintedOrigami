@@ -36,6 +36,16 @@ class Place:
         self.C = [self.V[f].mean(0) for f in F]
         self.beside = {(f[i], f[(i + 1) % len(f)]): k for k, f in enumerate(self.F) for i in range(len(f))}
 
+    def only(self, keep):
+        """Leave out all faces but these."""
+        self.F, self.N, self.C = ([q[k] for k in keep] for q in (self.F, self.N, self.C))
+        self.beside = {(f[i], f[(i + 1) % len(f)]): k for k, f in enumerate(self.F) for i in range(len(f))}
+
+    def around(self, k):
+        """The faces that share an edge with face k."""
+        f = self.F[k]
+        return [self.beside[(f[(i + 1) % len(f)], f[i])] for i in range(len(f))]
+
     def lay(self, k, p, P):
         """Flat points p of a piece with corners P, in the plane of face k."""
         A = np.column_stack([P, np.ones(len(P))])
@@ -94,7 +104,7 @@ def seams(M, X, X0):
     for k, f in enumerate(at.F):
         for i in range(len(f)):
             a, b = f[i], f[(i + 1) % len(f)]
-            g = at.beside[(b, a)]
+            g = at.beside.get((b, a), -1)
             if g < k:
                 continue
             j = at.F[g].index(b)
@@ -112,15 +122,22 @@ def drift(M, X, X0, rigid=True):
     return np.linalg.norm(Y - X0[c], axis=1)
 
 
-def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, sizes=None):
-    """Flat pieces lying in the faces of the solid, crossing each other along its edges."""
+def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=False):
+    """Flat pieces lying in the faces of the solid, crossing each other along its edges.
+    The pieces keys are drawn with the sizes key as well. near: only piece 0 and those
+    that share an edge with it."""
     at = Place(solid, L)
+    if near:
+        keep = [0, *at.around(0)]
+        at.only(keep)
+        keys = [keep.index(k) for k in keys if k in keep]
     flats, pieces = {}, []
     for k, f in enumerate(at.F):
         n = len(f)
         P = polygon(n, L)
+        n = (n, k in keys)
         if n not in flats:
-            o = ms.outlines(scad, [f"sides={n}", f"edge={L}", *defines], at=0.1, inset=0.2)
+            o = ms.outlines(scad, [f"sides={n[0]}", f"edge={L}", *defines, *(key if n[1] else ())], at=0.1, inset=0.2)
             assert len(o) == 1, "the piece falls apart"
             U = (np.roll(P, -1, 0) - P) / L
             busy = [(p + q) / 2 + u * x + np.array([u[1], -u[0]]) * y for p, q, u in zip(P, np.roll(P, -1, 0), U) for x in np.arange(-10, 14, 2) for y in (-2, 0, 2)]
@@ -129,7 +146,7 @@ def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, sizes=None):
         pieces.append((m, at.lay(k, m.V, P)))
     M = ms.Model(pieces)
     M.place, M.L = at, L
-    M.corner = [[M.at[k] + int(np.argmin(np.linalg.norm(flats[len(f)].V - p, axis=1))) for p in polygon(len(f), L)] for k, f in enumerate(at.F)]
+    M.corner = [[M.at[k] + int(np.argmin(np.linalg.norm(flats[len(f), k in keys].V - p, axis=1))) for p in polygon(len(f), L)] for k, f in enumerate(at.F)]
     return M
 
 
@@ -142,15 +159,16 @@ class WayIn:
     edge (all edges are alike), then looks for the way in that needs the least: 0 means
     stiff pieces go in without bending at all."""
 
-    def __init__(self, solid, L, scad, defines=(), thick=0.4, turns=np.arange(-6, 46, 1.0), lifts=np.arange(-1.5, 9.01, 0.25)):
+    def __init__(self, solid, L, scad, defines=(), key=None, thick=0.4, turns=np.arange(-6, 46, 1.0), lifts=np.arange(-1.5, 9.01, 0.25)):
         from matplotlib.path import Path
         at = Place(solid, L)
         self.turns, self.lifts = turns, lifts
         shape = {}
-        for n in {len(f) for f in at.F}:
-            o = ms.outlines(scad, [f"sides={n}", f"edge={L}", *defines], at=0.1, inset=0.0)
+        for n in [("last", len(at.F[0])), *{len(f) for f in at.F}]:
+            last = isinstance(n, tuple)
+            o = ms.outlines(scad, [f"sides={n[1] if last else n}", f"edge={L}", *defines, *((key or ()) if last else ())], at=0.1, inset=0.0)
             assert len(o) == 1, "the piece falls apart"
-            shape[n] = [Path(np.vstack([c, c[:1]])) for c in (o[0][0], *o[0][1])]
+            shape[n if not last else "last"] = [Path(np.vstack([c, c[:1]])) for c in (o[0][0], *o[0][1])]
         inside = lambda n, q: shape[n][0].contains_points(q) & ~np.any([h.contains_points(q) for h in shape[n][1:]], axis=0) if len(shape[n]) > 1 else shape[n][0].contains_points(q)
         f = at.F[0]
         n = len(f)
@@ -177,7 +195,7 @@ class WayIn:
                         X = x0 + s[:, None] * d
                         u = np.column_stack([(X - o0) @ a0, (X - o0) @ b0]) @ np.array([[c, -k], [k, c]])
                         v = np.column_stack([(X - o1) @ a1, (X - o1) @ b1])
-                        worst = max(worst, 0.1 * (inside(n, u) & inside(len(at.F[g]), v)).sum())
+                        worst = max(worst, 0.1 * (inside("last", u) & inside(len(at.F[g]), v)).sum())
                 self.way[i, j] = worst
 
     @staticmethod
@@ -185,10 +203,24 @@ class WayIn:
         o, ex, ey = (at.lay(k, np.array(p, float)[None], P)[0] for p in ((0, 0), (1, 0), (0, 1)))
         return o, ex - o, ey - o
 
-    def best(self):
-        """The least that is ever in the way (mm of edge), and the way: [(turn, lift, in the way)]."""
-        import heapq
+    def roomy(self, turn=2, lift=2):
+        """The way for a hand, which isn't exact: what is in the way within so many steps of
+        turn and lift counts too, less than what is in the way itself."""
         W = self.way
+        wide = W.copy()
+        for a in range(-turn, turn + 1):
+            for b in range(-lift, lift + 1):
+                i = np.clip(np.arange(W.shape[0]) + a, 0, W.shape[0] - 1)
+                j = np.clip(np.arange(W.shape[1]) + b, 0, W.shape[1] - 1)
+                wide = np.maximum(wide, W[np.ix_(i, j)])
+        return self.best(W + 0.2 * wide, total=True)
+
+    def best(self, W=None, total=False):
+        """The least that is ever in the way (mm of edge), and the way: [(turn, lift, in the
+        way)]. total: the least all along the way, not the least at the worst place."""
+        import heapq
+        W = self.way if W is None else W
+        join = (lambda w, v: w + v + 0.002) if total else max
         i0, j0 = int(np.argmin(np.abs(self.turns))), int(np.argmin(np.abs(self.lifts)))
         D = np.full(W.shape, np.inf)
         back = {}
@@ -204,8 +236,8 @@ class WayIn:
                     way.append(back[way[-1]])
                 return w, [(float(self.turns[a]), float(self.lifts[b]), float(W[a, b])) for a, b in way]
             for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1), (i + 1, j + 1), (i - 1, j + 1)):
-                if 0 <= a < W.shape[0] and 0 <= b < W.shape[1] and max(w, W[a, b]) < D[a, b] - 1e-9:
-                    D[a, b] = max(w, W[a, b])
+                if 0 <= a < W.shape[0] and 0 <= b < W.shape[1] and join(w, W[a, b]) < D[a, b] - 1e-9:
+                    D[a, b] = join(w, W[a, b])
                     back[(a, b)] = (i, j)
                     heapq.heappush(Q, (D[a, b], l + 1, a, b))
         return np.inf, []

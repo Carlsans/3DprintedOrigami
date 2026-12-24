@@ -30,7 +30,6 @@ from types import SimpleNamespace
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 import numpy as np
-from matplotlib.path import Path as Poly
 from scipy.spatial import Delaunay
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -86,6 +85,17 @@ def tongue_outline(j, shrink=0.0):
     return np.array(out)
 
 
+def within(Q, P):
+    """Which points P lie inside the closed line Q (counting crossings to the right)."""
+    a, b = np.asarray(Q, float), np.roll(Q, -1, axis=0)
+    P = np.atleast_2d(P)
+    y, x = P[:, 1:2], P[:, 0:1]
+    over = (a[:, 1] > y) != (b[:, 1] > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        at = a[:, 0] + (y - a[:, 1]) * (b[:, 0] - a[:, 0]) / (b[:, 1] - a[:, 1])
+    return (over & (at > x)).sum(1) % 2 == 1
+
+
 def fill(outline, holes=(), h=1.0, fine=None, near=(), extra=()):
     """Triangles of a flat part: points on its outlines every h (fine near the
     points near), a triangular grid inside. extra: points that must be there."""
@@ -100,7 +110,7 @@ def fill(outline, holes=(), h=1.0, fine=None, near=(), extra=()):
     rim = [p for p in rim if far(p, extra)] + [np.asarray(p) for p in extra]     # crease points take the place of those beside them
     rim = np.array(rim)
     lo, hi = outline.min(0), outline.max(0)
-    inside = lambda P: Poly(outline).contains_points(P) & ~np.any([Poly(q).contains_points(P) for q in holes] or [np.zeros(len(P), bool)], axis=0)
+    inside = lambda P: within(outline, P) & ~np.any([within(q, P) for q in holes] or [np.zeros(len(P), bool)], axis=0)
     pts, step = [], (fine or h)
     G = np.array([(x + (r % 2) * step / 2, y) for r, y in enumerate(np.arange(lo[1], hi[1], step * 0.866)) for x in np.arange(lo[0], hi[0], step)])
     G = G[inside(G)]
@@ -113,12 +123,31 @@ def fill(outline, holes=(), h=1.0, fine=None, near=(), extra=()):
             pts.append(p)
             kept = np.vstack([kept, p])
     V = np.array(pts)
-    T = Delaunay(V).simplices
+    for _ in range(12):                                   # every piece of the outline must be an edge of a triangle:
+        T = Delaunay(V).simplices                         # those that are not are cut in two
+        there = {tuple(sorted((t[i], t[(i + 1) % 3]))) for t in T.tolist() for i in range(3)}
+        split = []
+        for Q in (outline, *holes):
+            for a, b in zip(Q, np.roll(Q, -1, axis=0)):
+                L = np.linalg.norm(b - a)
+                u = (b - a) / L
+                w = V - a
+                on = np.flatnonzero((np.abs(w[:, 0] * u[1] - w[:, 1] * u[0]) < 1e-9) & (w @ u > -1e-9) & (w @ u < L + 1e-9))
+                on = on[np.argsort(w[on] @ u)]
+                split += [(V[i] + V[j]) / 2 for i, j in zip(on.tolist(), on[1:].tolist()) if tuple(sorted((i, j))) not in there]
+        if not split or len(extra):                       # with crease points beside it the outline is not followed exactly
+            break
+        V = np.vstack([V, split])
     T = T[inside(V[T].mean(1))]
     a = V[T]
     ar = (a[:, 1, 0] - a[:, 0, 0]) * (a[:, 2, 1] - a[:, 0, 1]) - (a[:, 1, 1] - a[:, 0, 1]) * (a[:, 2, 0] - a[:, 0, 0])
     T[ar < 0] = T[ar < 0][:, ::-1]
     T = T[np.abs(ar) > 1e-3]
+    area = lambda Q: 0.5 * abs(np.sum(Q[:, 0] * np.roll(Q[:, 1], -1) - Q[:, 1] * np.roll(Q[:, 0], -1)))
+    want = area(np.asarray(outline)) - sum(area(np.asarray(q)) for q in holes)
+    got = 0.5 * np.abs(ar).sum()
+    if not len(extra) and abs(got - want) > 0.05:
+        raise ValueError(f"the mesh covers {got:.2f} mm2, the part {want:.2f} mm2")
     use = np.unique(T)
     new = np.full(len(V), -1)
     new[use] = np.arange(len(use))

@@ -8,7 +8,7 @@ fingers on the outside of its middle only. Then the fingers let go.
 Holding is measured without any friction, so what holds is the shape alone: one
 other piece is held, this one is pulled straight out, and twisted back out.
 
-  modproof.py tetrahedron --set tooth=1
+  modproof.py tetrahedron --set petal=4
 """
 import argparse, json, sys, time
 
@@ -24,9 +24,9 @@ TWIST = "../modular/twist-tiles/twisttiles.scad"
 class Last:
     """A model whose piece 0 comes last."""
 
-    def __init__(self, solid, L, scad, defines, mu, log=print):
+    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print):
         self.t0, self.log = time.time(), log
-        self.M = M = sh.crossing(solid, L, scad, defines)
+        self.M = M = sh.crossing(solid, L, scad, defines, keys=keys, key=key, near=True)
         self.s = ms.Sim(M, mu=mu, drag=1e-7)
         self.mu, at = mu, M.place
         self.f, self.P = M.pieces[0], sh.polygon(len(at.F[0]), L)
@@ -77,11 +77,14 @@ class Last:
         s.pull[self.others], s.goal[self.others] = 0.01, X[self.others]
         s.pull[self.mid] = 0.01
         push = twist = bend = 0.0
+        aside = np.zeros(3)
         self.frames = [X]
         for a, z in path[1:]:
-            s.goal[self.mid] = self.pose(a, z, self.mid)
+            s.goal[self.mid] = self.pose(a, z, self.mid) + aside
             X = s.step(X, iters=40, tol=1e-3, lag=1)
             _, t, f = self.fingers(X)
+            off = X[self.mid].mean(0) - self.pose(a, z, self.mid).mean(0)
+            aside = 0.8 * (off - (off @ self.N) * self.N)                  # the hand lets the piece find its own middle
             push, bend = max(push, f), max(bend, self.bend(X))
             if a >= 0:                                                     # past home the hand only leans on the stop
                 twist = max(twist, abs(t))
@@ -144,24 +147,28 @@ def main():
     ap.add_argument("--edge", type=float, default=60)
     ap.add_argument("--mu", type=float, default=0.2)
     ap.add_argument("--scad", default=TWIST)
-    ap.add_argument("--set", nargs="*", default=[], help="sizes for the drawing, such as tooth=1")
+    ap.add_argument("--set", nargs="*", default=[], help="sizes for the drawing, such as petal=4")
+    ap.add_argument("--key", nargs="*", default=[], help="sizes of the key tiles, such as flap=8; the last piece is one")
+    ap.add_argument("--keys", default="0", help="which pieces are keys")
+    ap.add_argument("--tests", default="twist,pull", help="how it is taken out again")
     ap.add_argument("--out", help="where to write the result (.json) and the shapes (.npz)")
     a = ap.parse_args()
-    name = " ".join([a.solid, *a.set])
-    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, log=lambda *x, **k: print(f"[{name}]", *x, **k))
-    W = sh.WayIn(a.solid, a.edge, a.scad, a.set, turns=np.arange(-6, 61, 1.0))
+    name = " ".join([a.solid, *a.set, *(["key", *a.key] if a.key else [])])
+    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k))
+    W = sh.WayIn(a.solid, a.edge, a.scad, a.set, key=[*a.key, *(["flap=0", "lock=-9"] if a.key else [])], turns=np.arange(-6, 61, 1.0))
+    tooth, _ = W.best()                                                    # the last piece's flaps are lifted, so they don't count
+    W.way[:, W.lifts < 0.6] *= 0.01                                        # the teeth are meant to be in the way
     least, _ = W.best()
-    W.way[:, W.lifts < 0.6] *= 0.01                                        # the tooth is meant to be in the way
-    above, way = W.best()
-    L.say(f"stiff pieces: {above:.1f} mm in the way coming in, {least:.1f} mm at the tooth")
+    _, way = W.roomy()
+    L.say(f"stiff pieces: {least:.1f} mm in the way coming in, {tooth:.1f} at the teeth; turned by {max(q[0] for q in way):.0f} degrees")
     X, r = L.put_in(way)
-    r.update(in_the_way=above, tooth=least)
-    res = dict(solid=a.solid, edge=a.edge, sizes=a.set, last=r)
+    r.update(in_the_way=least, teeth=tooth)
+    res = dict(solid=a.solid, edge=a.edge, sizes=a.set, key=a.key, last=r)
     film = L.frames
     save = lambda: (json.dump(res, open(a.out + ".json", "w"), indent=1), np.savez_compressed(a.out + ".npz", frames=np.array(film, np.float32), X0=L.M.X, part=L.M.part, tris=L.M.tris)) if a.out else None
     save()
     if r["home"]:
-        for how in ("twist", "pull"):
+        for how in [t for t in a.tests.split(",") if t]:
             out, res[how] = L.take_out(X, how)
             film = film + out
             save()

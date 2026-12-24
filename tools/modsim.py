@@ -156,14 +156,21 @@ def outlines(scad, defines=(), at=0.1, inset=0.0):
 
 
 def thinned(P, d):
-    """An outline with no two corners closer than d (rounded corners become a few points)."""
-    keep = [0]
-    for i in range(1, len(P)):
-        if np.linalg.norm(P[i] - P[keep[-1]]) >= d and (i == len(P) - 1 or True):
-            keep.append(i)
-    if len(keep) > 3 and np.linalg.norm(P[keep[-1]] - P[0]) < d:
-        keep.pop()
-    return P[keep]
+    """An outline with no two corners closer than d (rounded corners become a few points).
+    Of two that are too close, the one that shapes the outline less goes."""
+    P = [np.asarray(q) for q in P]
+
+    def corner(i):
+        a, b, c = P[i - 1], P[i], P[(i + 1) % len(P)]
+        return abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+
+    while len(P) > 3:
+        gap = [np.linalg.norm(P[i] - P[i - 1]) for i in range(len(P))]
+        i = int(np.argmin(gap))
+        if gap[i] >= d:
+            break
+        P.pop(i if corner(i) < corner(i - 1) else i - 1)
+    return np.array(P)
 
 
 def meshed(outline, holes=(), folds=(), h=3.0, fine=0.9, t=0.4, crease=0.2, groove=0.5, busy=()):
@@ -430,9 +437,44 @@ def slitslide(log=print):
     return worst < 0.05
 
 
+def pocket(log=print):
+    """The joint of the printed pyramid units, which came apart: a tab between a sheet and
+    the flap folded back over it. Pressed shut by hand, let go, then the tab is pulled."""
+    w, d, n = 30.0, 20.0, 8
+    f = grid(w, 2 * d, 12, 2 * n)
+    row = np.flatnonzero(np.abs(f.V[:, 1] - d) < 1e-9)
+    f.folds = [(int(a), int(b)) for a, b in zip(row, row[1:])]
+    a = np.radians(168)                                                   # folded back this far to begin with
+    y = f.V[:, 1] - d
+    X = np.column_stack([f.V[:, 0], np.where(y > 0, y * np.cos(a), y), np.where(y > 0, y * np.sin(a), 0)])
+    tab = grid(24, 11, 9, 5)
+    Y = np.column_stack([tab.V[:, 0] + 12.2, tab.V[:, 1] - 16, np.full(len(tab.V), 0.47)])
+    m = Model([(f, X), (tab, Y)])
+    s = Sim(m, mu=0.3, drag=1e-7)
+    base = np.flatnonzero(m.V[:, 1] < d + 1e-9)[: (n + 1) * 13]
+    s.held[base] = True
+    flap = np.setdiff1d(np.arange(m.at[1]), base)
+    s.load[flap, 2] = -8.0 / len(flap)                                    # pressed shut with 8 N
+    X = s.rest(m.X, steps=6)
+    angle = lambda X: float(np.degrees(np.arctan2(X[flap, 2].max(), d)))
+    shut = angle(X)
+    s.load[:] = 0
+    X = s.rest(X, steps=10)
+    who = np.arange(m.at[1], m.n)
+    end = who[m.pieces[1].V[:, 0] > 21]
+    s.pull[end, 0] = 1e-3
+    worst, X0 = 0.0, X
+    for k in range(12):
+        s.goal[end] = X0[end] + ((k + 1) * 0.5, 0, 0)
+        X = s.step(X)
+        worst = max(worst, abs(s.hand(end, X)[0]))
+    log(f"  tab in a pocket: pressed shut the flap stands open {shut:.0f} deg, let go {angle(X):.0f} deg; the tab comes out with {worst:.2f} N")
+    return worst < 0.5
+
+
 def selftest():
     good = True
-    for f in (sag, slope, slitslide):
+    for f in (sag, slope, slitslide, pocket):
         t = time.time()
         ok = f()
         print(f"{'ok  ' if ok else 'FAIL'} {f.__name__} ({time.time() - t:.0f} s)", flush=True)
@@ -443,7 +485,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--only", help="one of the textbook cases: sag, slope, slitslide")
+    ap.add_argument("--only", help="one of the cases: sag, slope, slitslide, pocket")
     a = ap.parse_args()
     if a.only:
         sys.exit(0 if globals()[a.only]() else 1)
