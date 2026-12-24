@@ -236,8 +236,8 @@ each: `<file>-plate220-<piece>.stl`. Single pieces are `<file>-<piece>.stl`.
 | Plate | Pieces |
 |---|:-:|
 | `snaptiles-plate220-triangle`, `-square`, `-pentagon`, `-hexagon` | 15, 9, 4, 2 |
-| `coveredtiles-plate220-triangle`, `-square`, `-hexagon` | 11, 5, 1 |
-| `coveredtiles-plate220-triangle-cover`, `-square-cover` | 12, 4 |
+| `coveredtiles-plate220-triangle`, `-square`, `-pentagon`, `-hexagon` | 11, 5, 3, 1 |
+| `coveredtiles-plate220-triangle-cover`, `-square-cover`, `-pentagon-cover`, `-hexagon-cover` | 12, 4, 3, 1 |
 | `snappyramids-plate220-3`, `-4`, `-5` | 6, 4, 4 |
 | `cliptiles-plate220-triangle`, `-square`, `-pentagon`, `-hexagon` | 38, 16, 8, 5 |
 | `cliptiles-plate220-clip` | 110 |
