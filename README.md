@@ -263,8 +263,8 @@ three wings make a pyramid on every triangle. **The wings always meet at a right
 [one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ.
 
 **Printed 2026-12-24: 3 units go together, but they don't stay, and even 2 come apart.** The tests below were for finished
-models and never asked whether two units hold each other. Now they do, and the simulator agrees with the print: a pair opens when a corner is
-pushed with 4 N, or with 2 N if the slits come out 0.2 mm wider than drawn. The tooth that clicks, 0.7 mm high, is too low.
+models and never asked whether two units hold each other. Now they do. A pair opens when a corner is pushed with
+4 to 8 N (at 4 N in one of three sets of random pushes, at 8 N in all three), or with 2 N if the slits come out 0.2 mm wider than drawn. The tooth that clicks, 0.7 mm high, is too low.
 **Print the [joint test](#joint-test) first**, not the other 9 units.
 
 | Units | Model | Wings, as you fold them | Simulated |
@@ -295,7 +295,7 @@ Plates, **on hold** until the joint is better: [`star-1-try-3.stl`](modular/next
 
 **[`joint-test.stl`](modular/joint-test/joint-test.stl)**: 9 pairs of flat pieces on one plate, 191 x 196 mm, 17 g, 2 layers of 0.3 mm. Every pair is one joint of the
 folded unit, with a higher tooth (round holes: 1.0, 1.3 or 1.6 mm) and a tighter or wider slit (square holes: 0.6, 0.7 or 0.8 mm). Find the pair that goes in by
-hand and then stays: [guide](modular/joint-test/joint-test.pdf). In the simulator all nine survive the pushes that open the printed units, and need 2 to 5 N on a hook.
+hand and then stays: [guide](modular/joint-test/joint-test.pdf). In the simulator all nine hold when a corner is pushed with 8 N, and need 2 to 5 N on a hook.
 `tools/modshake.py` does the pushing: any corner, any way, without friction.
 
 #### Next test plate
