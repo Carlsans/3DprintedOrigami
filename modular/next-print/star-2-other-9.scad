@@ -1,4 +1,4 @@
-// The other 9 folded units of the star of 12 (200 x 200 mm). Simulated only.
+// The other 9 folded units of the star of 12 (200 x 200 mm). On hold, don't print: the first 3 don't stay together. See modular/joint-test.
 use <../../lib/interlock.scad>
 use <../../lib/foldedunit.scad>
 edge = 60;

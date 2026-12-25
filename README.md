@@ -261,13 +261,17 @@ Meant for the solids the flat tiles can't do. One square, folded once from corne
 the twist lock of the tiles on its four sides, **two hooks on each**. One unit stands on every edge of a solid, and
 three wings make a pyramid on every triangle. **The wings always meet at a right angle**, so
 [one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ.
-Simulated only, not printed yet:
+
+**Printed 2026-12-24: 3 units go together, but they don't stay, and even 2 come apart.** The tests below were for finished
+models and never asked whether two units hold each other. Now they do, and the simulator agrees with the print: a pair opens when a corner is
+pushed with 4 N, or with 2 N if the slits come out 0.2 mm wider than drawn. The tooth that clicks, 0.7 mm high, is too low.
+**Print the [joint test](#joint-test) first**, not the other 9 units.
 
 | Units | Model | Wings, as you fold them | Simulated |
 |:-:|---|---|---|
 | 3 | double pyramid | 110°, a ridge | holds, but the last unit settles 0.52 mm open and the limit is 0.5: **just misses** |
 | 6 | cube | flat, not folded | not yet |
-| 12 | star on an octahedron, 139 mm | 141°, a valley | **passes**: it can be built by hand, sits true and holds |
+| 12 | star on an octahedron, 139 mm | 141°, a valley | finished, it passes; **printed, the units don't stay together** while you build it |
 | 30 | star on an icosahedron, 198 mm | 112°, a valley | not yet |
 
 What the simulator says about the star of 12:
@@ -282,8 +286,17 @@ What the simulator says about the star of 12:
 
 Every test, failures included: [results](modular/fold-units/proof/results.md). Film: [star of 12](modular/fold-units/proof/fold12.mp4).
 
-**To print:** [`star-1-try-3.stl`](modular/next-print/star-1-try-3.stl) first, 3 units that make one point of the star. If they click and
-hold, [`star-2-other-9.stl`](modular/next-print/star-2-other-9.stl) (200 x 200 mm). [Guide](modular/next-print/star.pdf).
+Plates, **on hold** until the joint is better: [`star-1-try-3.stl`](modular/next-print/star-1-try-3.stl) (printed),
+[`star-2-other-9.stl`](modular/next-print/star-2-other-9.stl). [Guide](modular/next-print/star.pdf).
+
+#### Joint test
+
+[![](modular/joint-test/joint-test.png)](modular/joint-test/joint-test.pdf)
+
+**[`joint-test.stl`](modular/joint-test/joint-test.stl)**: 9 pairs of flat pieces on one plate, 191 x 196 mm, 17 g, 2 layers of 0.3 mm. Every pair is one joint of the
+folded unit, with a higher tooth (round holes: 1.0, 1.3 or 1.6 mm) and a tighter or wider slit (square holes: 0.6, 0.7 or 0.8 mm). Find the pair that goes in by
+hand and then stays: [guide](modular/joint-test/joint-test.pdf). In the simulator all nine survive the pushes that open the printed units, and need 2 to 5 N on a hook.
+`tools/modshake.py` does the pushing: any corner, any way, without friction.
 
 #### Next test plate
 

@@ -1,7 +1,8 @@
 # Folded twist units: every simulated test
 
 Made by `tools/modproof.py`, each one checked by `tools/modcheck.py`. Edges 60 mm, 0.6 mm sheets, PETG as assumed in
-`tools/modsim.py` (stiffness 2000 MPa, friction 0.2) unless the test says otherwise. **Not printed yet.** The limits are those of the
+`tools/modsim.py` (stiffness 2000 MPa, friction 0.2) unless the test says otherwise. **Printed 2026-12-24: the units go together but don't
+stay, and even two come apart.** These tests don't ask that; `tools/modshake.py` does, and agrees with the print. The limits are those of the
 [twist tiles](../../twist-tiles/proof/results.md): at most 10 N of pressing, 10 N on each of two hooks, 2.5 % of bending;
 no edge gaping and no corner off by 0.5 mm, without friction; back within 1 mm after a push of 5 N.
 

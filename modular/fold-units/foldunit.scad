@@ -1,4 +1,4 @@
-// Simulated only, not printed yet.
+// Printed 2026-12-24: goes together, but two units don't stay together: the tooth (bite) is too low. See modular/joint-test.
 // Folded twist unit: one square with a crease, for every Sonobe-like model. Two hooks on every side.
 use <../../lib/interlock.scad>
 use <../../lib/foldedunit.scad>

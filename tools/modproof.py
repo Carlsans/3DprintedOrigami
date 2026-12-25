@@ -433,7 +433,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="a folded unit is twisted on past its stop, 1 degree or more; without it the hand stops when it is home")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--fine", type=float, default=1.0, help="size of the smallest triangles, mm")
-    ap.add_argument("--tests", default="twist,pull", help="how it is taken out again")
+    ap.add_argument("--tests", default="twist,pull", help="how it is taken out again, without friction or with it: twist,twist:0.2")
     ap.add_argument("--out", help="where to write the result (.json) and the shapes (.npz)")
     a = ap.parse_args()
     a.scad = a.scad or (FOLD if a.solid in sh.FOLDED else TWIST)
@@ -468,9 +468,10 @@ def main():
     res["home_frame"] = len(film) - 1                                      # let go: what comes after is taking it out again
     save = lambda: (json.dump(res, open(a.out + ".json", "w"), indent=1), np.savez_compressed(a.out + ".npz", frames=np.array(film, np.float32), X0=L.M.X, part=L.M.part, tris=L.M.tris)) if a.out else None
     save()
-    if r["home"]:
+    if r["home"] or r["seams"] < 1.5:                                      # a loose half-built model too: how easily does it come apart?
         for how in [t for t in a.tests.split(",") if t]:
-            out, res[how] = L.take_out(X, how)
+            kind, _, rub = how.partition(":")
+            out, res[how] = L.take_out(X, kind, float(rub or 0))
             film = film + out
             save()
 

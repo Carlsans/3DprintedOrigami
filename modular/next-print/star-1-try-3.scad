@@ -1,4 +1,4 @@
-// The first 3 folded units of the star of 12: one of its 8 points, to try them (200 x 73 mm). Simulated only.
+// The first 3 folded units of the star of 12: one of its 8 points, to try them (200 x 73 mm). Printed 2026-12-24: they go together but don't stay. See modular/joint-test.
 use <../../lib/interlock.scad>
 use <../../lib/foldedunit.scad>
 edge = 60;

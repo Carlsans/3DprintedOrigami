@@ -97,13 +97,14 @@ module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, pl
 // away under it), from above into the left one (its petal is higher at the mouth). turn: how far
 // the tile is twisted when it is pressed down, degrees. deep: how much lower the way in is while
 // the tile is still turned, for folded units: their wings can't turn as freely as flat tiles.
+// hooks: only on these sides, such as [0]; without it on all.
 tw_spread = 14;
 tw_turn = 20;
 tw_deep = 2.5;
 
 module twist2_shape(n, edge, angle, t = 0.6, neck = 4, petal = tw_petal, play = tw_play, flare = 0.5, lead = 1.5, bite = tw_bite, ramp = tw_ramp,
                     loose = tw_loose, stop = tw_stop, near = tw_near, round = tw_round, spread = tw_spread, turn = tw_turn,
-                    spare = 0.5, deep = tw_deep) {
+                    spare = 0.5, deep = tw_deep, hooks = undef) {
   P = tw_polygon(n, edge);
   r = edge / 2 / tan(180 / n);
   need = tw_need(t, angle);
@@ -126,7 +127,7 @@ module twist2_shape(n, edge, angle, t = 0.6, neck = 4, petal = tw_petal, play = 
       translate([far[0] - 1, far[1] - gap / 2 - deep]) square([edge, edge]);     // what is left of the corner
     }
   }
-  for (i = [0:n - 1]) tw_side(P, i) {
+  for (i = is_undef(hooks) ? [0:n - 1] : hooks) tw_side(P, i) {
     for (m = [-1, 1]) let(p = m * s, rise = m < 0 ? ring(p + neck, p) : 0) {
       translate([p - neck, -inset - 1]) square([neck - stop, inset + 1 + gap]);
       difference() {
