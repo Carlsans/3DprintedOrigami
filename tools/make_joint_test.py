@@ -92,7 +92,7 @@ def main():
 
 
 NOTE = ("Simulated on two folded units with the same joints. Tooth of 0.7 mm: apart when a corner is pushed with 4 to 8 N, or with 2 N if\n"
-        "the slits come out 0.2 mm wider than drawn. These nine: all hold 8 N, and need 2 to 5 N on a hook. The highest tooth may leave white marks.")
+        "the slits come out 0.2 mm wider than drawn. These nine: all hold 8 N, and need 2 to 5 N on a hook. The highest may leave white marks.")
 
 if __name__ == "__main__":
     main()
