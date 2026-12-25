@@ -406,9 +406,10 @@ thickness. `modproof.py` asks what matters for a model:
 
 `modcheck.py` works out the shapes' side of it again, without the simulator: distances, bending,
 gaps, and how far a stiff tile could move in the slits. It doesn't check the forces. The simulator
-agrees with the four modular designs that were printed: snap tiles hold and sit within
-0.3 mm, covered tiles don't line up (0.8 to 3.2 mm), pyramid units open by themselves, and twist
-tiles go together by hand in all three fits. The hand moves in half degrees near home: whole degrees
+agrees with the four modular designs that were printed. Snap tiles sit true (0.2 mm out of place
+at rest, 0.2 to 0.6 mm after pushes of 5 N) and covered tiles don't line up (0.7 mm at rest, 0.7 to
+1.1 mm after the same pushes). Pyramid units open by themselves, and twist tiles go together by hand
+in all three fits. The difference is clear at rest and smaller after sideways pushes. The hand moves in half degrees near home: whole degrees
 stepped over the hardest moment and gave forces that were too low.
 
 Still open: the numbers for the plastic (stiffness, friction, springback) are guesses until
