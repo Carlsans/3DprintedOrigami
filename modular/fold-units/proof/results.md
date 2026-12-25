@@ -59,6 +59,20 @@ With only the neighbours of the new unit there, each held:
 The checker turns these down because it also asks for every corner in its final place, and a part of a star can't do that: all joints are
 shut, but the units still swing on them, 1 to 2.5 mm at the corners. **A half-built star has to be held.** The last unit makes it stiff.
 
+## Do two units hold each other? Higher teeth
+
+`tools/modshake.py`: one unit is held, the other pushed 6 times on random corners, any way, without friction. It fails if the joint stays open.
+Closing the star: the last unit against its 4 neighbours, all held, and against all 11 others, loose, with a twist and then a squeeze side by side.
+
+| Tooth (mm) | 4 N, three sets of pushes | 8 N, three sets | Last unit, 4 sides at once (N on a hook) | Last unit into the loose star |
+|---|:-:|:-:|--:|---|
+| 0.7, as printed | holds in 2 of 3 | opens in all | 3.9 | 5.3 N to twist, squeezed with 2 to 4 N, 0.36 mm open: passes |
+| 1.0 | holds | holds | 9.7 | 9.8 N to twist, squeezed with 4 to 5 N, 0.42 mm open: just passes |
+| 1.3 | holds | holds | 14.6 | 19.6 N to twist, squeezed with 6 to 8 N, 1.12 mm open: **fails** |
+| 1.6 | holds (one set) | holds (one set) | | not tested |
+
+With slits 0.2 mm wider than drawn, the tooth of 0.7 mm opens at 2 N; 1.0 to 1.6 mm still hold 4 N (one set of pushes).
+
 ## Three units: a double pyramid
 
 Wings at 110°, folded the other way. The first unit, below, sits a little truer in this one model.
