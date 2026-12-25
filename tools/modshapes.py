@@ -176,14 +176,57 @@ def snap(solid, L, scad, defines=(), h=3.5, fine=0.9, thin=0.12):
     return M
 
 
+def carry(A, B, p):
+    """Point p, moved as one stiff body with the points A that went to B."""
+    a, b = A.mean(0), B.mean(0)
+    U, _, Vt = np.linalg.svd((A - a).T @ (B - b))
+    return (p - a) @ U @ np.diag([1, 1, np.sign(np.linalg.det(U @ Vt))]) @ Vt + b
+
+
+def ends(M, X, X0):
+    """Where both ends of every side are: ends[k][i] = (start, end) of side i of piece k, and
+    the same for X0. If a corner is cut off, a point inside it would make every gap look
+    smaller than it is: then the sheet there (of a folded unit: that wing) carries the full
+    corner along."""
+    at, out = M.place, []
+    for k, f in enumerate(at.F):
+        n, V = len(f), M.pieces[k].V
+        P = polygon(n, M.L)
+        row = []
+        for i in range(n):
+            side = []
+            for c in (i, (i + 1) % n):
+                p = M.corner[k][c]
+                short = np.linalg.norm(V[p - M.at[k]] - P[c])
+                if short < 3:
+                    side.append((X[p], X0[p]))
+                    continue
+                on = np.linalg.norm(V - P[c], axis=1) < short + 10
+                if hasattr(at, "W"):
+                    on &= V[:, 1] > -0.05 if i < 2 else V[:, 1] < 0.05
+                q = M.at[k] + np.flatnonzero(on)
+                full = at.V[f[c]]
+                side.append((carry(X0[q], X[q], full), full))
+            row.append(side)
+        out.append(row)
+    return out
+
+
+def _fitted(M, X, X0):
+    """The ends, the model as a whole moved to fit best: how far each is from its place."""
+    import foldsim
+    E = ends(M, X, X0)
+    Y, Y0 = (np.array([e[w] for row in E for side in row for e in side]) for w in (0, 1))
+    D = foldsim.kabsch(Y, Y0) - Y0
+    start = np.cumsum([0] + [2 * len(f) for f in M.place.F])
+    return D, lambda k, i, e: D[start[k] + 2 * i + e]
+
+
 def seams(M, X, X0):
     """How far neighbouring pieces have parted or slid at the two ends of every edge,
     beyond where they should be (X0), mm. However the model as a whole lies."""
-    import foldsim
-    c = np.concatenate(M.corner)
-    Y = np.array(X)
-    Y[c] = foldsim.kabsch(X[c], X0[c])
-    X, out, at = Y, [], M.place
+    _, d = _fitted(M, X, X0)
+    out, at = [], M.place
     for k, f in enumerate(at.F):
         for i in range(len(f)):
             a, b = f[i], f[(i + 1) % len(f)]
@@ -191,18 +234,13 @@ def seams(M, X, X0):
             if g < k:
                 continue
             j = at.F[g].index(b)
-            n = len(at.F[g])
-            for p, q in ((M.corner[k][i], M.corner[g][(j + 1) % n]), (M.corner[k][(i + 1) % len(f)], M.corner[g][j])):
-                out.append(np.linalg.norm((X[p] - X[q]) - (X0[p] - X0[q])))
+            out += [np.linalg.norm(d(k, i, 0) - d(g, j, 1)), np.linalg.norm(d(k, i, 1) - d(g, j, 0))]
     return np.array(out)
 
 
-def drift(M, X, X0, rigid=True):
+def drift(M, X, X0):
     """Largest distance of any corner from its exact place, the model as a whole moved to fit best."""
-    import foldsim
-    c = np.concatenate(M.corner)
-    Y = foldsim.kabsch(X[c], X0[c]) if rigid else X[c]
-    return np.linalg.norm(Y - X0[c], axis=1)
+    return np.linalg.norm(_fitted(M, X, X0)[0], axis=1)
 
 
 def thickness(defines, usual=0.6):
@@ -213,14 +251,25 @@ def thickness(defines, usual=0.6):
 GROOVE = 0.8                                                         # width of a crease in folded units, mm
 
 
+def hooked(outline, p, q, u):
+    """Where on the side p-q small triangles are needed: where its hooks are."""
+    d = outline - (p + q) / 2
+    x = (d @ u)[d @ np.array([u[1], -u[0]]) > 1]
+    if np.abs(x).min() < 5:                                          # one hook, in the middle
+        return np.arange(-10, 14, 2)
+    at = np.arange(-26, 28, 2)
+    return at[np.abs(at[:, None] - x[None]).min(1) <= 5]
+
+
 def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=False):
     """Flat pieces lying in the faces of the solid, crossing each other along its edges.
     The pieces keys are drawn with the sizes key as well. near: only piece 0 and those
-    that share an edge with it, or only so many of them."""
+    that share an edge with it, or only so many of them, or only those on these sides (a list)."""
     at = place(solid, L)
     defines = [f"angle={at.angle():.3f}", *defines]
     if near:
-        keep = [0, *list(dict.fromkeys(at.around(0)))[:None if near is True else near]]      # a neighbour may share two edges
+        keep = list(dict.fromkeys(at.around(0)))                     # a neighbour may share two edges
+        keep = [0, *([keep[i] for i in near] if isinstance(near, (list, tuple)) else keep[:None if near is True else near])]
         at.only(keep)
         keys = [keep.index(k) for k in keys if k in keep]
     t = thickness(defines)
@@ -233,7 +282,7 @@ def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=
             o = ms.outlines(scad, [f"sides={n[0]}", f"edge={L}", *defines, *(key if n[1] else ())], at=0.1, inset=t / 2)
             assert len(o) == 1, "the piece falls apart"
             U = (np.roll(P, -1, 0) - P) / L
-            busy = [(p + q) / 2 + u * x + np.array([u[1], -u[0]]) * y for p, q, u in zip(P, np.roll(P, -1, 0), U) for x in np.arange(-10, 14, 2) for y in (-2, 0, 2)]
+            busy = [(p + q) / 2 + u * x + np.array([u[1], -u[0]]) * y for p, q, u in zip(P, np.roll(P, -1, 0), U) for x in hooked(o[0][0], p, q, u) for y in (-2, 0, 2)]
             folds = ()
             if solid in FOLDED:                                          # the crease: one layer left of the two
                 cuts = []

@@ -10,7 +10,7 @@ other piece is held, this one is pulled straight out, and twisted back out.
 
   modproof.py tetrahedron --set petal=4
 """
-import argparse, json, sys, time
+import argparse, json, math, os, sys, time
 
 import numpy as np
 
@@ -50,9 +50,9 @@ def live(s, M, stage):
 class Last:
     """A model whose piece 0 comes last."""
 
-    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None, fine=1.0, spring=1.0):
+    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None, fine=1.0, spring=1.0, full=False):
         self.t0, self.log = time.time(), log
-        self.M = M = sh.crossing(solid, L, scad, defines, keys=keys, key=key, near=have or True, h=3.5 * fine, fine=fine)
+        self.M = M = sh.crossing(solid, L, scad, defines, keys=keys, key=key, near=not full and (have or True), h=3.5 * fine, fine=fine)
         self.s = ms.Sim(M, mu=mu, drag=1e-7)
         live(self.s, M, "the last piece goes in")
         self.mu, at = mu, M.place
@@ -69,9 +69,14 @@ class Last:
             self.mid = M.at[0] + np.flatnonzero(np.linalg.norm(self.f.V, axis=1) < 11)
         far = max(range(1, len(at.F)), key=lambda k: np.linalg.norm(at.C[k] - at.C[0]))
         patch = lambda k: M.at[k] + np.flatnonzero(np.linalg.norm(M.pieces[k].V, axis=1) < 9)
-        self.others = np.concatenate([patch(k) for k in range(1, len(at.F))])
+        hold = range(1, len(at.F))
+        if full:                                                           # the half-built model lies in the other hand: the third of it across from the gap
+            hold = sorted(hold, key=lambda k: -np.linalg.norm(at.C[k] - at.C[0]))[:max(1, len(at.F) // 3)]
+        self.others = np.concatenate([patch(k) for k in hold])
         self.far = patch(far)
-        self.frames, self.force, self.rested = [], False, False
+        self.full = full
+        self.beside = np.concatenate([M.at[k] + np.flatnonzero(np.linalg.norm(M.X[M.of(k)] - self.C, axis=1) < 0.75 * L) for k in range(1, len(at.F)) if len(set(at.F[k]) & set(at.F[0])) > 1])
+        self.frames, self.force, self.rested, self.knock = [], False, False, 0
 
     def say(self, *a):
         self.log(f"{time.time() - self.t0:5.0f}s", *a, flush=True)
@@ -123,9 +128,15 @@ class Last:
         return float(F.sum(0) @ self.N), float(np.cross(X[self.mid] - self.C, F).sum(0) @ self.N), float(np.linalg.norm(F.sum(0)))
 
     def turned(self, X):
-        """Degrees the middle of the piece still has to go home."""
-        p, q = X[self.mid] - X[self.mid].mean(0), self.pose(0, 0, self.mid) - self.C
-        return float(self.back * np.degrees(np.arctan2(np.cross(q, p).sum(0) @ self.N, (q * p).sum())))
+        """Degrees the middle of the piece still has to go home. A half-built model held only on
+        its far side gives way and turns along: then home is where its neighbours are by now."""
+        p, q, N = X[self.mid] - X[self.mid].mean(0), self.pose(0, 0, self.mid) - self.C, self.N
+        if self.full:
+            A, B = self.M.X[self.beside], X[self.beside]
+            u, _, v = np.linalg.svd((A - A.mean(0)).T @ (B - B.mean(0)))
+            R = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ v))]) @ v
+            q, N = q @ R, N @ R
+        return float(self.back * np.degrees(np.arctan2(np.cross(q, p).sum(0) @ N, (q * p).sum())))
 
     def bend(self, X):
         return 100 * float(np.percentile(self.s.strain(X), 99.8))
@@ -146,7 +157,55 @@ class Last:
                 fine.append(((a + b) / 2, (z + y) / 2))
             fine.append((b, y))
         out = fine
+        if self.full:                                                      # until it clicks, however far the others turn along
+            return out + [(-(k + 1) / 2, -press) for k in range(16)]
         return out + [(-past * (k + 1) / 3, -press) for k in range(3)]
+
+    def short(self, X, i):
+        """How far side i of the last piece still has to slide along its neighbour, mm, and the
+        points where finger and thumb push the two past each other, and which way."""
+        f, V, M = self.at.F[0], self.at.V, self.M
+        a, b = f[i], f[(i + 1) % len(f)]
+        k = self.at.beside[(b, a)]
+        q, e = (V[a] + V[b]) / 2, sh.unit(V[b] - V[a])
+        near = lambda w: M.at[w] + np.flatnonzero(np.linalg.norm(M.X[M.of(w)] - q, axis=1) < 16)
+        own = lambda w: near(w)[np.abs(M.X[near(w)] @ self.normal(w, a, b) - q @ self.normal(w, a, b)) < 0.05]      # only the wing at this side
+        A, B = own(0), own(k)
+        p, o, t = sh.carry(M.X[A], X[A], q), sh.carry(M.X[B], X[B], q), sh.carry(M.X[B], X[B], q + e)
+        way = sh.unit(t - o)
+        return -float((p - o) @ way), A, B, way
+
+    def normal(self, w, a, b):
+        """Of the sheet of piece w at its side a-b, in the exact model."""
+        V, f = self.at.V, self.at.F[w]
+        c = V[f].mean(0) if not self.folded else V[next(f[j] for j in (1, 3) if f[j] in (a, b))]
+        o = c if not self.folded else V[f[0] if f[0] not in (a, b) else f[2]]
+        return sh.unit(np.cross(V[b] - V[a], o - V[a]))
+
+    def squeeze(self, X):
+        """The sides that didn't click, one after the other: finger and thumb push the two pieces
+        past each other, a newton more at a time. Returns the shape and [(side, N), ...]."""
+        s, done = self.s, []
+        s.pull[self.mid] = 0                                               # the hand has let go of the middle
+        for again in range(3):
+            todo = [i for i in range(len(self.at.F[0])) if self.short(X, i)[0] > 0.3]
+            if not todo:
+                break
+            for i in todo:
+                for n in np.arange(1, HAND + 0.5):
+                    _, A, B, way = self.short(X, i)
+                    s.load[:] = 0
+                    s.load[A], s.load[B] = n * way / len(A), -n * way / len(B)
+                    X = s.step(X, iters=40, tol=1e-3)
+                    self.frames.append(X)
+                    if self.short(X, i)[0] < 0.1:
+                        break
+                s.load[:] = 0
+                X = s.step(X, iters=40, tol=1e-3)
+                self.frames.append(X)
+                done.append((i, float(n)))
+                self.say(f"side {i} squeezed with {n:.0f} N: {self.short(X, i)[0]:.2f} mm short; all sides: {' '.join('%.2f' % self.short(X, j)[0] for j in range(len(self.at.F[0])))}")
+        return X, done
 
     def put_in(self, way):
         s, M = self.s, self.M
@@ -167,6 +226,14 @@ class Last:
             on = M.part != 0                                               # held by nobody, the last piece far away
             X[~on] += 300 * self.N
             s.pull[:], s.mu = 0, 0.0
+            if self.knock:                                                 # after a knock with 1 N on each, any way
+                rng = np.random.default_rng(self.knock)
+                for k in range(1, len(self.at.F)):
+                    who, d = M.at[k] + outermost(M.pieces[k].V, self.P[rng.integers(len(self.P))]), rng.normal(size=3)
+                    s.load[who] = d / np.linalg.norm(d) / len(who)
+                s.load[on] -= s.load.sum(0) / on.sum()
+                X = s.rest(X, steps=4, tol=.02, iters=40)
+                s.load[:] = 0
             X = s.rest(X, steps=60, tol=.01, iters=40)
             s.mu = self.mu
             p, q = X[on], M.X[on]
@@ -198,22 +265,29 @@ class Last:
             push, bend = max(push, f), max(bend, self.bend(X))
             trace.append([round(float(v), 2) for v in (a, z, f, abs(t), self.turned(X))])       # hand's turn and height, N, N mm, still to go
             self.frames.append(X)
+            if a < 0 and self.full:
+                twist = max(twist, abs(t))
             if a >= 0:
                 twist = max(twist, abs(t))
                 if a == 0 and self.folded and not self.force and self.turned(X) < 0.05:   # home: twisting on would open the joints between the others
                     break
-            elif i > len(path) - 4 and self.turned(X) < 0.05:                                  # it sits: nobody twists on against the stop
+            elif a < 0 and self.turned(X) < 0.05:                          # it sits: nobody twists on against the stop
                 break
+        squeezed = []
+        if self.full:
+            self.say("twisted home; still short: " + " ".join("%.2f" % self.short(X, j)[0] for j in range(len(self.at.F[0]))) + " mm")
+            X, squeezed = self.squeeze(X)
+            bend = max(bend, self.bend(X))
         s.pull[:] = 0
         s.mu = 0.0                                                         # nothing rubs from here on
-        X = s.rest(X, steps=12, tol=.01, iters=40)
+        X = s.rest(X, steps=60 if self.full else 12, tol=.01, iters=40)
         self.frames.append(X)
         a = sh.seams(M, X, M.X)
         # fingers can't twist a flat face; they push on two petals across from each other
-        grip = twist / (2 * (np.linalg.norm(self.P[0] + self.P[1]) / 2 + 2))
+        grip = max([twist / (2 * (np.linalg.norm(self.P[0] + self.P[1]) / 2 + 2)), *(n for _, n in squeezed)])
         r = dict(turn=turn, friction=self.mu, push=push, twist=twist, grip=grip, strain=bend, seams=float(a.max()), mean=float(a.mean()),
                  left=self.bend(X), trace=trace, settled=bool(s.settled), home=bool(a.max() < 0.5),
-                 rested=bool(self.rested), others_off=open_, forced=bool(self.force), by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
+                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
         self.say(f"in: push {push:.1f} N, twist {twist:.0f} N mm ({grip:.1f} N on each of two petals), bending {bend:.1f} %; let go without friction: seams up to {a.max():.2f} mm -> {'HOME' if r['home'] else 'not home'}, {'by hand' if r['by_hand'] else 'TOO HARD by hand'}")
         return X, r
 
@@ -260,6 +334,16 @@ class Last:
         return float(np.sign((np.cross(a - self.C, b - self.C) @ self.N).sum()))
 
 
+def outermost(V, p, r=7.0):
+    """The points within r of corner p of the drawing. If the corner is cut off further in, a
+    patch round the outermost point that is left there. Never nothing: a force needs a place."""
+    on = np.linalg.norm(V - p, axis=1) < r
+    if on.sum() < 6:
+        on = np.linalg.norm(V - V[np.argmin(np.linalg.norm(V - p, axis=1))], axis=1) < r
+    assert on.any(), "nothing to push on"
+    return np.flatnonzero(on)
+
+
 def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0, mu=0.2, log=print, h=3.5, fine=1.0, save=None, rub=0.0, hows=None, spring=1.0):
     """The finished model. Every tile is knocked aside at random and must settle back with
     no friction at all (rub: with this much, as in the hand; no proof); then one tile is pulled, pushed, slid and twisted, and let go."""
@@ -277,7 +361,7 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
     res = dict(tiles=len(at.F), points=M.n, shake=shake, push=push, rub=rub)
     frames = [X]
     for k in range(len(at.F)):                                             # a knock: some newtons on a corner patch, any way
-        who = M.at[k] + np.flatnonzero(np.linalg.norm(M.pieces[k].V - sh.polygon(len(at.F[k]), L)[rng.integers(len(at.F[k]))], axis=1) < 7)
+        who = M.at[k] + outermost(M.pieces[k].V, sh.polygon(len(at.F[k]), L)[rng.integers(len(at.F[k]))])
         d = rng.normal(size=3)
         s.load[who] = shake * d / np.linalg.norm(d) / len(who)
     s.load -= s.load.sum(0) / M.n
@@ -286,7 +370,7 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
     a = sh.seams(M, X, M.X)
     res["knocked"] = float(a.max())
     s.load[:] = 0
-    X = s.rest(X, steps=25, tol=.005, iters=40)
+    X = s.rest(X, steps=100, tol=.005, iters=40)
     frames.append(X)
     a, d = sh.seams(M, X, M.X), sh.drift(M, X, M.X)
     res.update(seams=float(a.max()), mean=float(a.mean()), drift=float(d.max()), settled=bool(s.settled), left=float(s.left),
@@ -299,16 +383,17 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
         return M, frames, res
     s.mu, home, res["pushes"] = mu, X, {}
     far = max(range(1, len(at.F)), key=lambda k: np.linalg.norm(at.C[k] - at.C[0]))
-    patch = lambda k, r, c=0: M.at[k] + np.flatnonzero(np.linalg.norm(M.pieces[k].V - c, axis=1) < r)
-    corner = sh.polygon(len(at.F[0]), L)[0]
+    patch = lambda k, r: M.at[k] + np.flatnonzero(np.linalg.norm(M.pieces[k].V, axis=1) < r)
+    corner = M.at[0] + outermost(M.pieces[0].V, sh.polygon(len(at.F[0]), L)[0])
     N, side = at.N[0], sh.unit(at.V[at.F[0][0]] - at.C[0])
     s.pull[patch(far, 9)], s.goal[patch(far, 9)] = 0.01, X[patch(far, 9)]
-    for how, who, d in (("pull", patch(0, 9), N), ("push", patch(0, 9), -N), ("slide", patch(0, 9), side), ("twist", patch(0, 7, corner), np.cross(N, side)),
-                        ("twist back", patch(0, 7, corner), -np.cross(N, side)), ("lift a corner", patch(0, 7, corner), N)):
+    for how, who, d in (("pull", patch(0, 9), N), ("push", patch(0, 9), -N), ("slide", patch(0, 9), side), ("twist", corner, np.cross(N, side)),
+                        ("twist back", corner, -np.cross(N, side)), ("lift a corner", corner, N)):
         if hows and how not in hows:
             continue
         s.el.set(home)
         X = home
+        assert len(who), "nothing to push on"
         for k in range(3):
             s.load[who] = (k + 1) / 3 * push * d / len(who)
             X = s.step(X, iters=40, tol=1e-3)
@@ -316,7 +401,7 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
         under = sh.seams(M, X, M.X).max()
         frames.append(X)
         s.load[:] = 0
-        X = s.rest(X, steps=60, tol=.01, iters=40)
+        X = s.rest(X, steps=200, tol=.01, iters=40)
         after = sh.seams(M, X, M.X).max()
         frames.append(X)
         res["pushes"][how] = dict(under=float(under), after=float(after), back=bool(after < 1.0), settled=bool(s.settled))
@@ -334,7 +419,7 @@ def main():
     ap.add_argument("--set", nargs="*", default=[], help="sizes for the drawing, such as petal=4")
     ap.add_argument("--key", nargs="*", default=[], help="sizes of the key tiles, such as flap=8; the last piece is one")
     ap.add_argument("--keys", default="0", help="which pieces are keys")
-    ap.add_argument("--have", type=int, help="how many neighbours are already there; without it: all, the last piece")
+    ap.add_argument("--have", type=lambda x: [int(q) for q in x.split(",")] if "," in x else int(x), help="how many neighbours are already there, or on which sides (0,3); without it: all, the last piece")
     ap.add_argument("--whole", action="store_true", help="the finished model instead of the last piece")
     ap.add_argument("--push", type=float, default=5.0, help="N on one tile of the finished model; 0: none")
     ap.add_argument("--shake", type=float, default=1.0, help="N on every tile, any way")
@@ -342,6 +427,9 @@ def main():
     ap.add_argument("--rub", type=float, default=0.0, help="friction while the knocked model settles; the proof is without")
     ap.add_argument("--spring", type=float, default=1.0, help="how much the creases of folded units spring back: 1 all they can, 0 not at all")
     ap.add_argument("--rested", action="store_true", help="the half-built model settles without friction before the last piece comes; without it, it starts in its exact shape")
+    ap.add_argument("--turn", type=float, help="a folded unit is turned this far to the left before it goes down, degrees; without it: as far as leaves most room")
+    ap.add_argument("--full", action="store_true", help="the last piece meets all the others, held only on the far side; without it, just its neighbours, all held")
+    ap.add_argument("--knock", type=int, default=0, help="with --rested: the half-built model is knocked before it settles, any way that goes with this number")
     ap.add_argument("--force", action="store_true", help="a folded unit is twisted on past its stop, 1 degree or more; without it the hand stops when it is home")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--fine", type=float, default=1.0, help="size of the smallest triangles, mm")
@@ -356,26 +444,26 @@ def main():
         def save(M, film, r):
             if a.out:
                 r["spring"], r["fine"] = a.spring, a.fine
-                json.dump(dict(solid=a.solid, edge=a.edge, sizes=a.set, key=a.key, whole=r), open(a.out + ".json", "w"), indent=1)
+                json.dump(dict(solid=a.solid, edge=a.edge, scad=os.path.basename(a.scad), sizes=a.set, key=a.key, whole=r), open(a.out + ".json", "w"), indent=1)
                 np.savez_compressed(a.out + ".npz", frames=np.array(film, np.float32), X0=M.X, part=M.part, tris=M.tris)
         save(*whole(a.solid, a.edge, a.scad, a.set, [int(k) for k in a.keys.split(",")] if a.key else (), a.key, a.shake, a.seed, a.push,
                            log=lambda *x, **k: print(f"[{name}]", *x, **k), fine=a.fine, h=3.5 * a.fine, save=save, rub=a.rub, hows=a.how and a.how.split(","), spring=a.spring))
         return
-    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have, fine=a.fine, spring=a.spring)
+    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have, fine=a.fine, spring=a.spring, full=a.full)
     W = sh.WayIn(a.solid, a.edge, a.scad, a.set, key=a.key, turns=np.arange(-6, 61, 1.0))
     tooth, _ = W.best()
     W.way[:, W.lifts < 0.6] *= 0.01                                        # the teeth are meant to be in the way
     least, _ = W.best()
     _, way = W.roomy()
-    L.say(f"stiff pieces: {least:.1f} mm in the way coming in, {tooth:.1f} at the teeth; turned by {max(q[0] for q in way):.0f} degrees")
+    L.say(f"stiff pieces: {least:.1f} mm in the way coming in, {tooth:.1f} at the teeth; turned by {a.turn or max(q[0] for q in way):.0f} degrees")
     if L.folded:                                                           # turned first, high enough for its corners to pass over the neighbours
-        most = max(q[0] for q in way)                                      # then down, and only then twisted home
+        most = a.turn or max(q[0] for q in way)                            # then down, and only then twisted home
         way = [(most, z, 0.0) for z in np.arange(10.5, 0.4, -0.5)] + [(float(q), 0.0, 0.0) for q in np.arange(most, -0.5, -1)]
-    L.force, L.rested = a.force, a.rested
+    L.force, L.rested, L.knock = a.force, a.rested, a.knock
     X, r = L.put_in(way)
     r.update(in_the_way=least, teeth=tooth)
     r["spring"], r["fine"] = a.spring, a.fine
-    res = dict(solid=a.solid, edge=a.edge, sizes=a.set, key=a.key, have=len(L.at.F) - 1, last=r)
+    res = dict(solid=a.solid, edge=a.edge, scad=os.path.basename(a.scad), sizes=a.set, key=a.key, have=len(L.at.F) - 1, last=r)
     film = L.frames
     res["home_frame"] = len(film) - 1                                      # let go: what comes after is taking it out again
     save = lambda: (json.dump(res, open(a.out + ".json", "w"), indent=1), np.savez_compressed(a.out + ".npz", frames=np.array(film, np.float32), X0=L.M.X, part=L.M.part, tris=L.M.tris)) if a.out else None

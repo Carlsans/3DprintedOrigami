@@ -3,6 +3,7 @@
 
     python3 tools/modfilm.py OUT.mp4 RESULT [RESULT ...]     # assembly steps in order, then the finished model
     python3 tools/modfilm.py --stills OUT RESULT             # OUT-1.png ...: laid on, pressed down, home
+    python3 tools/modfilm.py --stages OUT RESULT             # OUT-stage1.png ...: the star of 12 units, how it is built up
 
 Left the whole model, right one joint from close by. The tile going in is orange.
 Nothing is made up: every shape shown comes out of the simulation."""
@@ -94,7 +95,12 @@ def story(names):
             text = f"laid on, pressed down with at most {l['push']:.0f} N{' a finger' if w == 'unit' else ''}, twisted with {l['grip']:.0f} N on each of two petals; friction {l['friction']:g}"
             for _ in range(20):
                 yield s, s.F[0], title, text
-            for A, B in zip(s.F[:-2], s.F[1:-1]):
+            twist = max([l["twist"] / 64] + [0])                           # N on each of two hooks, 32 mm from the middle
+            if l.get("squeezed"):
+                text = text.replace(f"{l['grip']:.0f} N on each", f"{twist:.0f} N on each")
+            for k, (A, B) in enumerate(zip(s.F[:-2], s.F[1:-1])):
+                if l.get("squeezed") and k >= len(l["trace"]):             # after the twist: side by side
+                    text = f"sides that didn't click: the two {w}s pushed past each other with finger and thumb, up to {max(n for _, n in l['squeezed']):.0f} N"
                 for a in (0, .33, .67):
                     yield s, (1 - a) * A + a * B, title, text
             for a in np.r_[np.linspace(0, 1, 10), np.ones(35)]:
@@ -139,10 +145,39 @@ def stills(out, name):
             Image.fromarray(np.asarray(s.draw(s.F[k], (700, 600), close, ss=2, el=52, room=1.02), np.uint8)).save(f"{out}-{i + 1}{tag}.png")
 
 
+def stages(out, name):
+    """The finished star at rest, first only the units round one point (its top), then with the
+    four round its middle, then turned over and closed. New units are orange."""
+    from PIL import Image
+    s = Shot(name)
+    X = foldsim.kabsch(s.F[min(2, len(s.F) - 1)], s.X0)
+    n = int(s.part.max()) + 1
+    C = np.array([X[s.part == k].mean(0) for k in range(n)])
+    o = C.mean(0)
+    D = (C - o) / np.linalg.norm(C - o, axis=1)[:, None]                   # to the middles of the edges of an octahedron
+    up = max((D[i] + D[j] for i in range(n) for j in range(i) if abs(D[i] @ D[j]) < 0.1), key=lambda v: v[2])      # opposite edges at one of its points
+    up = up / np.linalg.norm(up)
+    x = np.cross(up, D[np.argmin(np.abs(D @ up))])
+    R = np.array([x / np.linalg.norm(x), np.cross(up, x / np.linalg.norm(x)), up]).T
+    layer = np.where(D @ up > 0.3, 0, np.where(D @ up > -0.3, 1, 2))
+    assert (np.bincount(layer) == n // 3).all(), "not a star of twelve"
+    for k in range(3):
+        Y = (X - o) @ R
+        if k == 2:
+            Y = Y * (1, -1, -1)                                            # turned over
+        show = layer[s.part[s.T[:, 0]]] <= k
+        col = np.where((layer[s.part[s.T[:, 0]]] == k)[:, None], COL[0], (.62, .74, .86))[show]
+        on = np.isin(s.part, np.flatnonzero(layer <= k))
+        view = SimpleNamespace(tris=s.T[show], draw_edges=[e for e in s.view.draw_edges if on[e[0]]])
+        r = np.linalg.norm(Y, axis=1).max()
+        Image.fromarray(np.asarray(render3d.render(Y, view, az=-62, el=40, size=(700, 600), ss=2, fit=0.98 * r * foldsim.SPHERE, colors=col, crease_px=1, edge_px=1.6), np.uint8)).save(f"{out}-stage{k + 1}.png")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out")
     ap.add_argument("result", nargs="+")
     ap.add_argument("--stills", action="store_true")
+    ap.add_argument("--stages", action="store_true")
     a = ap.parse_args()
-    stills(a.out, a.result[0]) if a.stills else film(a.out, a.result)
+    stages(a.out, a.result[0]) if a.stages else stills(a.out, a.result[0]) if a.stills else film(a.out, a.result)

@@ -7,10 +7,10 @@
 use <interlock.scad>
 
 // Smooth side down.
-module folded_unit(edge = 60, t = 0.6, layer = 0.3, groove = 0.8, slots = 3, bridge = 5, blunt = 2.5) {
+module folded_unit(edge = 60, t = 0.6, layer = 0.3, groove = 0.8, slots = 3, bridge = 5, ends = 13) {
   linear_extrude(height = layer) difference() {
     children();
-    crease_slots(edge, groove, slots, bridge, blunt);
+    crease_slots(edge, groove, slots, bridge, ends);
   }
   translate([0, 0, layer / 2]) linear_extrude(height = t - layer / 2) difference() {
     children();
@@ -18,8 +18,9 @@ module folded_unit(edge = 60, t = 0.6, layer = 0.3, groove = 0.8, slots = 3, bri
   }
 }
 
-module crease_slots(edge, groove, slots, bridge, blunt) {
-  long = edge * sqrt(2) - 1 - 2 * blunt;                                // the crease, about
+// ends: the crease stops this far from the corners of the square
+module crease_slots(edge, groove, slots, bridge, ends) {
+  long = edge * sqrt(2) - 1 - 2 * ends;                                // the crease, about
   pitch = (long - bridge) / max(1, slots);
   if (slots > 0) for (k = [0:slots - 1]) translate([(k - (slots - 1) / 2) * pitch, 0]) square([pitch - bridge, groove], center = true);
 }

@@ -31,12 +31,12 @@ FOLD = os.path.join(HERE, "../modular/fold-units/foldunit.scad")
 BASE = {"fold3": "dihedron", "fold6": "tetrahedron", "fold12": "octahedron", "fold30": "icosahedron"}
 
 
-def fitted(X, Y):
-    """X moved as one stiff body onto Y."""
+def fitted(X, Y, Z=None):
+    """X moved as one stiff body onto Y; or Z, moved along with X."""
     a, b = X.mean(0), Y.mean(0)
     U, _, W = np.linalg.svd((X - a).T @ (Y - b))
     D = np.diag([1, 1, np.sign(np.linalg.det(U @ W))])
-    return (X - a) @ U @ D @ W + b
+    return ((X if Z is None else Z) - a) @ U @ D @ W + b
 
 
 def near_triangle(p, a, b, c):
@@ -171,6 +171,18 @@ class Solid:
             self.face.append(f)
             self.corner.append([int(me[np.argmin(np.linalg.norm(X0[me] - V[v], axis=1))]) for v in f])
 
+    def end(self, Y, X0, k, i, side):
+        """How far corner i of piece k is from its place, by the sheet on that side of it. If the
+        corner is cut off, the stiff motion of the sheet left near it tells where it would be."""
+        q, v = self.corner[k][i], self.V[self.face[k][i]]
+        short = np.linalg.norm(X0[q] - v)
+        if short < 3:
+            return Y[q] - X0[q]
+        near = (self.wing // 2 == k) & (np.linalg.norm(X0 - v, axis=1) < short + 10)
+        if self.folded:
+            near &= self.wing % 2 == (0 if side < 2 else 1)
+        return fitted(X0[near], Y[near], v) - v
+
     def crease(self, X0, part, H):
         """The hinges on the crease of their unit."""
         if not self.folded:
@@ -182,16 +194,16 @@ class Solid:
 
     def sits(self, X, X0):
         c = np.concatenate(self.corner)
-        Y = np.array(X)
-        Y[c] = fitted(X[c], X0[c])
-        D = Y - X0
-        where = {}
-        for f, q in zip(self.face, self.corner):
+        Y = fitted(X[c], X0[c], X)
+        where, far = {}, []
+        for k, f in enumerate(self.face):
             for i in range(len(f)):
-                e = frozenset((f[i], f[(i + 1) % len(f)]))
-                where.setdefault(e, []).append({f[i]: q[i], f[(i + 1) % len(f)]: q[(i + 1) % len(f)]})
-        gaps = [np.linalg.norm(D[w[0][v]] - D[w[1][v]]) for e, w in where.items() if len(w) == 2 for v in e]
-        return float(max(gaps)), float(np.linalg.norm(D[c], axis=1).max())
+                j = (i + 1) % len(f)
+                d = {f[i]: self.end(Y, X0, k, i, i), f[j]: self.end(Y, X0, k, j, i)}
+                far += [np.linalg.norm(x) for x in d.values()]
+                where.setdefault(frozenset(d), []).append(d)
+        gaps = [np.linalg.norm(w[0][v] - w[1][v]) for e, w in where.items() if len(w) == 2 for v in e]
+        return float(max(gaps)), float(max(far))
 
 
 def area(sides, L, defines, angle, scad=SCAD, folded=False):
@@ -275,7 +287,7 @@ def check(name, change=None, log=print, play=True):
         f1 = next(f for f in C.face[1:] if len(set(f) & set(f0)) == 2)
         n0, n1 = (ph.face_normal(C.V, f) for f in (f0, f1))
         angle = 180 - np.degrees(np.arccos(n0 @ n1))
-    A, t = area(len(f0), r["edge"], r["sizes"], angle, FOLD if C.folded else SCAD, C.folded)
+    A, t = area(len(f0), r["edge"], r["sizes"], angle, os.path.join(os.path.dirname(FOLD), r.get("scad") or os.path.basename(FOLD)) if C.folded else SCAD, C.folded)
     crease = C.crease(X0, part, S.H)
     me = T[part[T[:, 0]] == 0]
     mesh = 0.5 * np.linalg.norm(np.cross(X0[me[:, 1]] - X0[me[:, 0]], X0[me[:, 2]] - X0[me[:, 0]]), axis=1).sum()

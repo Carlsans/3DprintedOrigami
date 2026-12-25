@@ -1,0 +1,62 @@
+{
+ "solid": "fold12",
+ "edge": 60,
+ "scad": "foldunit-one-hook.scad",
+ "sizes": [],
+ "key": [],
+ "whole": {
+  "tiles": 12,
+  "points": 8832,
+  "shake": 1.0,
+  "push": 5.0,
+  "rub": 0.0,
+  "knocked": 4.5670072018844845,
+  "seams": 0.2682726164799464,
+  "mean": 0.12024255788362088,
+  "drift": 0.2967975216765608,
+  "settled": true,
+  "left": 1.3603664569960039e-05,
+  "strain": 0.00017239378981187838,
+  "sits": true,
+  "spring": 0.0,
+  "fine": 1.0,
+  "pushes": {
+   "pull": {
+    "under": 3.458110693465301,
+    "after": 1.921090761789291,
+    "back": false,
+    "settled": true
+   },
+   "push": {
+    "under": 11.8606763576305,
+    "after": 6.504270067258848,
+    "back": false,
+    "settled": false
+   },
+   "slide": {
+    "under": 8.347905447810225,
+    "after": 4.384672155821583,
+    "back": false,
+    "settled": true
+   },
+   "twist": {
+    "under": 10.05539537767762,
+    "after": 4.829595071145915,
+    "back": false,
+    "settled": false
+   },
+   "twist back": {
+    "under": 7.798703870435199,
+    "after": 0.6608230664145184,
+    "back": true,
+    "settled": false
+   },
+   "lift a corner": {
+    "under": 18.48605315223344,
+    "after": 2.2095395294742732,
+    "back": false,
+    "settled": true
+   }
+  }
+ }
+}

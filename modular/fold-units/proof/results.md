@@ -3,13 +3,90 @@
 Made by `tools/modproof.py`, each one checked by `tools/modcheck.py`. Edges 60 mm, 0.6 mm sheets, PETG as assumed in
 `tools/modsim.py` (stiffness 2000 MPa, friction 0.2) unless the test says otherwise. **Not printed yet.** The limits are those of the
 [twist tiles](../../twist-tiles/proof/results.md): at most 10 N of pressing, 10 N on each of two hooks, 2.5 % of bending;
-no edge gaping and no corner off by 0.5 mm, without friction.
+no edge gaping and no corner off by 0.5 mm, without friction; back within 1 mm after a push of 5 N.
+
+The unit is [`foldunit.scad`](../foldunit.scad), with **two hooks on every side**. Its corners are cut off, so gaps are measured where the full corner
+would be, carried along by the sheet beside it. That usually makes them larger than on the plastic itself.
+
+## Twelve units: a star on an octahedron
+
+139 mm across, wings at 141°. The unit is turned 19° to the left before it goes down, unless the test says otherwise.
+
+### The finished model
+
+| Test | Edges gape (mm) | Corners off (mm) | Comes back after 5 N | Passes | Checker |
+|---|--:|--:|:-:|:-:|---|
+| knock 1, then all six pushes | 0.19 | 0.20 | 6 of 6 | yes | ok |
+
+| One unit, 5 N | Edges gape while pushed (mm) | After letting go (mm) | Back within 1 mm | Had stopped moving |
+|---|--:|--:|:-:|:-:|
+| pull | 1.3 | 0.25 | yes | yes |
+| push | 1.4 | 0.35 | yes | yes |
+| slide | 2.5 | 0.65 | yes | yes |
+| twist | 2.8 | 0.23 | yes | yes |
+| twist back | 2.2 | 0.22 | yes | yes |
+| lift a corner | 1.7 | 0.20 | yes | yes |
+
+### Putting a unit in
+
+With all 11 others there: they are knocked, settle without friction and are then held only on the side away from the gap, as in
+your other hand. They give way and turn along, so the last unit is twisted until it is home against its neighbours, not to a fixed angle.
+
+| Test | Press (N) | Each hook (N) | Bending (%) | Edges gape after letting go (mm) | Goes home by hand | Checker (shapes, not forces) |
+|---|--:|--:|--:|--:|:-:|---|
+| **last unit, knock 1**, then 2 sides squeezed with up to 4 N | 6.6 | 5.3 | 1.5 | 0.36 | yes | ok |
+| **last unit, knock 2**, then 3 sides squeezed with up to 3 N | 6.6 | 5.8 | 1.5 | 0.35 | yes | ok |
+
+Twisting alone isn't enough here: the loose neighbours slide along, and only 1 or 2 of the 4 sides click (edges 1.1 and 1.5 mm open after
+letting go). Each of the others then snaps in when finger and thumb push its two units past each other. The force counted is the largest of all.
+
+With only the neighbours of the new unit there, each held:
+
+| Test | Press (N) | Each hook (N) | Bending (%) | Edges gape after letting go (mm) | Goes home by hand | Checker (shapes, not forces) |
+|---|--:|--:|--:|--:|:-:|---|
+| second unit: 1 side | 6.6 | 1.1 | 2.3 | 0.33 | yes | turned down: sits |
+| 2 sides, at one tip | 6.6 | 1.9 | 2.1 | 0.17 | yes | turned down: sits |
+| 2 sides, at one end of the crease | 6.6 | 1.9 | 2.1 | 0.38 | yes | turned down: sits |
+| 3 sides | 6.6 | 3.2 | 2.0 | 0.31 | yes | turned down: sits |
+| last unit, 4 sides | 6.6 | 3.9 | 1.9 | 0.17 | yes | turned down: sits |
+| the same, finer mesh | 6.5 | 3.9 | 1.9 | 0.17 | yes | turned down: sits |
+| coarser mesh | 5.8 | 4.2 | 1.9 | 0.16 | yes | turned down: sits |
+| friction 0.3 | 6.6 | 4.9 | 1.9 | 0.16 | yes | turned down: sits |
+| turned only 17° | 5.9 | 3.9 | 1.7 | 0.17 | yes | turned down: sits |
+| turned 21° | 7.2 | 3.8 | 2.0 | 0.16 | yes | turned down: sits |
+
+The checker turns these down because it also asks for every corner in its final place, and a part of a star can't do that: all joints are
+shut, but the units still swing on them, 1 to 2.5 mm at the corners. **A half-built star has to be held.** The last unit makes it stiff.
 
 ## Three units: a double pyramid
 
-*Crease resting at* is the angle a folded unit keeps when nobody holds it, against the 109.5° it needs.
+Wings at 110°, folded the other way. The first unit, below, sits a little truer in this one model.
 
 ### The finished model
+
+| Test | Edges gape (mm) | Corners off (mm) | Comes back after 5 N | Passes | Checker |
+|---|--:|--:|:-:|:-:|---|
+| knock 1, then all six pushes | 0.15 | 0.09 | 6 of 6 | yes | ok |
+
+### Putting a unit in
+
+| Test | Press (N) | Each hook (N) | Bending (%) | Edges gape after letting go (mm) | Goes home by hand | Checker (shapes, not forces) |
+|---|--:|--:|--:|--:|:-:|---|
+| second unit | 5.7 | 2.1 | 1.9 | 0.58 | **no** | turned down: sits |
+| last unit | 5.7 | 4.3 | 1.8 | 0.52 | **no** | turned down: sits |
+| finer mesh | 5.9 | 4.3 | 1.9 | 0.54 | **no** | turned down: sits |
+| coarser mesh | 5.3 | 4.3 | 2.1 | 0.57 | **no** | turned down: sits |
+| friction 0.3 | 5.7 | 5.3 | 1.8 | 0.52 | **no** | turned down: sits |
+
+## The first unit, with one hook on a side
+
+This is the unit on `next-print.stl`: [`foldunit-one-hook.scad`](../foldunit-one-hook.scad), results in `one-hook/`. It passes as a double pyramid, not as the star.
+
+### Three units: a double pyramid
+
+*Crease resting at* is the angle a folded unit keeps when nobody holds it, against the 109.5° it needs.
+
+#### The finished model
 
 | Test | Edges gape (mm) | Corners off (mm) | Comes back after 5 N | Passes | Checker |
 |---|--:|--:|:-:|:-:|---|
@@ -22,7 +99,7 @@ no edge gaping and no corner off by 0.5 mm, without friction.
 | 3° too closed | 0.62 | 0.36 |  | **no** | turned down: sits |
 | 6° too closed | 1.05 | 0.60 |  | **no** | turned down: sits |
 
-### Putting a unit in
+#### Putting a unit in
 
 The two units that are there first settle by themselves, without friction, as they would on the table; then one hand holds them as they lie.
 
@@ -43,12 +120,11 @@ The two units that are there first settle by themselves, without friction, as th
 After the second unit the two joints are shut, but nothing keeps the two units from swinging on them: the pair has to be held.
 That is why it is turned down. The third unit closes the ring.
 
-## Twelve units: a star on an octahedron
+### Twelve units: a star on an octahedron
 
-139 mm across. The units fold the other way here, towards the smooth face, to 141°. **It goes together and sits true, but it doesn't hold**, so it
-is not on the plate.
+139 mm across. The units fold the other way here, towards the smooth face, to 141°. **It goes together and sits true, but it doesn't hold.**
 
-### The finished model
+#### The finished model
 
 | Test | Edges gape (mm) | Corners off (mm) | Comes back after 5 N | Passes | Checker |
 |---|--:|--:|:-:|:-:|---|
@@ -65,10 +141,11 @@ is not on the plate.
 | twist back | 7.8 | 0.7 | yes | no |
 | lift a corner | 18.5 | 2.2 | **no** | yes |
 
-The hooks hold: apart from one that let go in the twist, they stay within 0.3 mm. What stays open are the corners of the wings: they
-spring past the small ears beside them and rest on the wrong side. That is the next thing to change in the drawing.
+The single hook in the middle of a side is a pivot. The small ears beside it stop the neighbour one way only, so the wings turn about
+the hooks the other way, and friction leaves them there. In some of the pushes corners also slipped past the ears, and in the twist one
+hook let go. Smaller units (46 mm: still 1.7 mm open after a pull) and thicker sheets (0.9 mm: 0.65 mm open at rest) don't cure that; a second hook does.
 
-### Putting a unit in
+#### Putting a unit in
 
 The last unit with its four neighbours; the seven others are left out.
 
@@ -76,9 +153,9 @@ The last unit with its four neighbours; the seven others are left out.
 |---|--:|--:|--:|--:|:-:|---|
 | **last unit, creases right** | 6.7 | 7.3 | 2.2 | 0.24 | yes | ok |
 
-## What was tried before
+### What was tried before
 
-Only the last of these is the unit in `foldunit.scad`. Sizes as in the `.scad`; what isn't named had the value of that day. *Closing* and *opening*: the crease
+Only the last of these is the unit in `foldunit-one-hook.scad`. Sizes as in the `.scad`; what isn't named had the value of that day. *Closing* and *opening*: the crease
 rests past, or short of, the angle it needs by 11°.
 
 | Model | Unit | Test | Edges gape (mm) | Passes |

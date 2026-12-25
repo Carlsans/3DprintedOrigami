@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The guides of the test prints: modular/twist-tiles/first-print.pdf and modular/next-print/next-print.pdf (and .png).
+"""The guides of the test prints: modular/twist-tiles/first-print.pdf, modular/next-print/next-print.pdf and star.pdf (and .png).
 
-    python3 tools/make_twist_guide.py        # pictures: tools/modfilm.py --stills, in the proof folders
+    python3 tools/make_twist_guide.py        # pictures: tools/modfilm.py --stills and --stages, in the proof folders
 """
 import math
 import os
@@ -108,7 +108,7 @@ def following():
         gauge(fig, .80, .858)
         say(.06, .735, "2.  Put it together", 12, weight="bold")
         say(.06, .713, UNITS)
-        rows(fig, say, .440, .225, .17, (("fold3-unit2", "Second unit:\ntwo sides catch. The two\nstay loose: hold them."), ("fold3-last", "Last unit: all four\nsides at once, from\noutside only.")),
+        rows(fig, say, .440, .225, .17, (("one-hook/fold3-unit2", "Second unit:\ntwo sides catch. The two\nstay loose: hold them."), ("one-hook/fold3-last", "Last unit: all four\nsides at once, from\noutside only.")),
              ("open, over its place", "turned left, pressed down", "twisted right: home"), "fold-units")
         say(.06, .262, "To open it again: twist a unit to the left.")
         say(.06, .235, "3.  Tell me what happened", 12, weight="bold")
@@ -119,7 +119,7 @@ def following():
         pdf.savefig(fig); fig.savefig(out + "-2.png", dpi=110)
 
 
-def gauge(fig, x, y, long=32, angle=109.5):
+def gauge(fig, x, y, long=32, angle=109.5, name="110°"):
     """The angle between the two wings, at true size on A4: sides of 32 mm, and 3 degrees either way in grey."""
     ax = fig.add_axes([x - 34 / 210, y - 12 / 297, 68 / 210, 36 / 297]); ax.set_xlim(-34, 34); ax.set_ylim(-24, 12); ax.axis("off")
     at = lambda half, r: (r * math.sin(math.radians(half)), -r * math.cos(math.radians(half)))
@@ -127,9 +127,62 @@ def gauge(fig, x, y, long=32, angle=109.5):
         x1, y1 = at((angle - 3) / 2, long); x2, y2 = at((angle + 3) / 2, long)
         ax.fill([0, side * x1, side * x2], [0, y1, y2], color="#c4c4c4", lw=0)
         x1, y1 = at(angle / 2, long); ax.plot([0, side * x1], [0, y1], color=INK, lw=1.0, solid_capstyle="round")
-    ax.text(0, -11, "110°", ha="center", fontsize=10); ax.text(0, 3, "crease", ha="center", fontsize=8, color=SOFT); ax.text(0, -22, "each line is 32 mm long", ha="center", fontsize=7, color=SOFT)
+    ax.text(0, -11 if angle < 120 else -13, name, ha="center", fontsize=10); ax.text(0, 3, "crease", ha="center", fontsize=8, color=SOFT); ax.text(0, -22, "each line is 32 mm long", ha="center", fontsize=7, color=SOFT)
 
 
+def star():
+    from matplotlib.backends.backend_pdf import PdfPages
+    out = os.path.join(MOD, "next-print", "star")
+    with PdfPages(out + ".pdf") as pdf:
+        fig, say = page("Star of 12 folded units", "One square with a crease, 12 times: a star with 8 points, about 14 cm across. Two hooks on every side.")
+        say(.06, .912, "1.  Print 3 units first", 12, weight="bold")
+        say(.06, .890, "star-1-try-3.stl: PETG, 2 layers of 0.3 mm, no brim, 200 x 70 mm. They make one point of the star.\n"
+                       "If they click and hold, print star-2-other-9.stl (200 x 200 mm) and build on. These units are new:\n"
+                       "they don't fit the 3 folded units of the earlier plate, which have one hook on a side.")
+        say(.06, .820, "2.  Fold", 12, weight="bold")
+        say(.06, .798, "The crease is the dashed line. The smooth face is the outside of the\n"
+                       "star, and here the units fold towards it: hold the unit with the\n"
+                       "smooth face up and lift the two halves: the crease is a valley.\n"
+                       "It is a gentle fold. Fold well past the angle on the right, let it spring\n"
+                       "back, and correct it until the unit stays at that angle by itself.\n"
+                       "To check: print this page at 100 %, turn the unit over, hold its\n"
+                       "end against the drawing with the crease on the point.")
+        gauge(fig, .81, .762, angle=GAUGE, name="141°")
+        say(.06, .655, "3.  One point: 3 units", 12, weight="bold")
+        say(.06, .633, STAR)
+        rows(fig, say, .372, .225, .17, (("fold12-have1", "Second unit: one side,\ntwo hooks. Hold the\npair, it still swings."), ("fold12-have2", "Third unit: two sides.\nThat closes one point.\nIts outer halves still\nswing on their creases.")),
+             ("open, over its place", "turned left, pressed down", "twisted right: home"), "fold-units")
+        say(.06, .180, "To open it again: twist a unit to the left.")
+        say(.06, .150, "Tell me before you print the other 9:", 12, weight="bold")
+        say(.06, .126, "Do both hooks of every side click?  ______     Widest gap along an edge:  ______ mm\n"
+                       "Does the point stay together when you shake it?  ______     Did a crease break or go white?  ______")
+        pdf.savefig(fig); fig.savefig(out + "-1.png", dpi=110)
+
+        fig, say = page("Star of 12 folded units: building it", "The smooth faces stay outside. New units are orange.")
+        for i, (head, text) in enumerate((("4 in a ring", "Side to side, their four\ncreases meet in one place.\n(You can also start from the\nfirst 3: it becomes the\nsame star.)"),
+                                          ("4 round the middle", "One in each gap between two\nunits. Each closes a tip of\nthree wings. The half-built\nstar is loose: hold it."),
+                                          ("Turn over, 4 more", "They meet in one place again.\nThe last one catches with all\nfour sides at once, from\noutside only."))):
+            x = .055 + i * .305
+            picture(fig, [x, .700, .29, .20], f"fold12-stage{i + 1}.png", of="fold-units")
+            say(x + .01, .925, f"{i + 1}.  {head}", 11, weight="bold"); say(x + .01, .695, text, 9)
+        say(.06, .590, "The last unit", 12, weight="bold")
+        say(.06, .568, "The same move: wings open a little, about 20° to the left, down until all eight hooks are through, twist right.\n"
+                       "The loose star gives way, so only some of the sides click. Go round the others one at a time: a finger on\n"
+                       "one unit, the thumb on the other, and push the two past each other along the side until it snaps in.")
+        rows(fig, say, .312, .225, .17, (("fold12-have3", "With three sides."), ("fold12-last", "The last one:\nall four sides.")),
+             ("open, over its place", "turned left, pressed down", "twisted right: home"), "fold-units")
+        say(.06, .138, "Tell me what happened", 12, weight="bold")
+        say(.06, .116, "Does the last unit go in from outside?  ______     Widest gap along an edge:  ______ mm\n"
+                       "Does the star hold when you press on it?  ______     Did the creases keep their angle?  ______")
+        say(.06, .062, STARRED, 8, color=SOFT)
+        pdf.savefig(fig); fig.savefig(out + "-2.png", dpi=110)
+
+
+GAUGE = 141.1
+STAR = ("Open the new unit's wings a little, turn it about 20° to the left over its place and let it down until the hooks\n"
+        "are through. Press with fingertips beside the hooks, not on the crease. Then twist right until it clicks.")
+STARRED = ("Simulated only, creases at the right angle: about 7 N to press, 6 N on each hook to twist, 2 to 4 N to squeeze a side in. Edges\n"
+           "closed to 0.4 mm without any friction, and back within 0.65 mm after 5 N on a unit, any way.")
 UNITS = ("Hold the new unit over the gap with its two wings opened out a little, turn it about 20° to the left\n"
          "and let it down until the hooks are through. Press with fingertips beside the hooks, not on the crease.\n"
          "Then twist it to the right until it clicks, and stop there. For the last unit, your other hand keeps\n"
@@ -143,3 +196,4 @@ FOLD = ("Simulated for this plate, creases at the right angle: about 6 N to pres
 if __name__ == "__main__":
     main()
     following()
+    star()

@@ -178,7 +178,7 @@ and the tetrahedron of [twist tiles](#twist-tiles), flat tiles without any folds
 |---|---|
 | [![](modular/snap-tiles/preview.png)](modular/snap-tiles) | **[Snap tiles](modular/snap-tiles)** (`edge` = 50 mm)<br>Triangle, square, pentagon and hexagon. Every side is the same, so any tile fits any other at any angle. |
 | [![](modular/twist-tiles/preview.png)](modular/twist-tiles) | **[Twist tiles](#twist-tiles)** (`edge` = 60 mm)<br>Flat tiles without folds, 0.6 mm thick, that lock with a twist. The tetrahedron works in print; the cube is on the [next test plate](modular/next-print). Each solid has its own tiles. |
-| [![](modular/fold-units/proof/fold3-last-3.png)](modular/fold-units) | **[Folded twist units](#folded-twist-units)** (`edge` = 60 mm)<br>One square with a crease, like a Sonobe unit, with the lock of the twist tiles. One drawing for every model. Simulated, on the [next test plate](modular/next-print), not printed yet. |
+| [![](modular/fold-units/proof/fold12-stage3.png)](modular/fold-units) | **[Folded twist units](#folded-twist-units)** (`edge` = 60 mm)<br>One square with a crease, like a Sonobe unit, with the lock of the twist tiles. One drawing for every model. The star of 12 units holds in the simulator; not printed yet. |
 | [![](modular/click-tiles/tetrahedron.png)](modular/click-tiles) | **[Click tiles](modular/click-tiles)** (`edge` = 60 mm)<br>**On hold, don't print:** the last tile can't be guided in, and the lock is unproven. |
 | [![](modular/covered-tiles/preview.png)](modular/covered-tiles) | **[Covered tiles](modular/covered-tiles)**<br>**Failed in print, don't use:** the tiles don't line up and the covers don't hold. |
 | [![](modular/snap-pyramids/preview.png)](modular/snap-pyramids) | **[Snap pyramids](modular/snap-pyramids)** (`edge` = 50 mm)<br>A pyramid on 3, 4 or 5 sides, folded from one piece. It replaces a snap tile on any face, to make stars. |
@@ -255,30 +255,42 @@ The sizes differ per solid: see `next-print.scad` for the cube, `twisttiles.scad
 
 #### Folded twist units
 
-[![](modular/fold-units/proof/fold3-last-3.png)](modular/fold-units)
+[![](modular/fold-units/proof/fold12-stage3.png)](modular/fold-units)
 
-Meant for the solids the flat tiles can't do; so far only the smallest model passes. One square, folded once from corner to corner like a Sonobe unit, with
-the hooks and teeth of the twist tiles on its four sides. One unit stands on every edge of a solid, and
+Meant for the solids the flat tiles can't do. One square, folded once from corner to corner like a Sonobe unit, with
+the twist lock of the tiles on its four sides, **two hooks on each**. One unit stands on every edge of a solid, and
 three wings make a pyramid on every triangle. **The wings always meet at a right angle**, so
-[one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ:
+[one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ.
+Simulated only, not printed yet:
 
 | Units | Model | Wings, as you fold them | Simulated |
 |:-:|---|---|---|
-| 3 | double pyramid | 110°, a ridge | **passes** |
-| 6 | cube | flat, not folded | not with this version |
-| 12 | star on an octahedron, 139 mm | 141°, a valley | goes together by hand and sits true, but **doesn't hold**: after 5 N on one unit, corners of the wings stay 2 to 6 mm open |
-| 30 | star on an icosahedron, 198 mm | 112°, a valley | not with this version |
+| 3 | double pyramid | 110°, a ridge | holds, but the last unit settles 0.52 mm open and the limit is 0.5: **just misses** |
+| 6 | cube | flat, not folded | not yet |
+| 12 | star on an octahedron, 139 mm | 141°, a valley | **passes**: it can be built by hand, sits true and holds |
+| 30 | star on an icosahedron, 198 mm | 112°, a valley | not yet |
 
-What the simulator says about the 3 units: the last one goes in from outside with 6 N of pressing and 7 N on each
-hook; let go without friction, the edges stay closed to 0.2 mm; it comes back after 5 N on a unit, any way.
-**The creases decide it:** a unit has to rest at its angle by itself. Up to 3° too open is fine. Too closed pulls the joints
-apart, and 6° off either way makes the last unit too stiff to turn. Two units alone stay loose; the third closes the ring.
-Every test, failures included: [results](modular/fold-units/proof/results.md). Film: [3 units](modular/fold-units/proof/fold3.mp4).
+What the simulator says about the star of 12:
+
+* **It holds:** after 5 N on one unit, any of six ways, its edges come back to 0.2 to 0.65 mm. Knocked and let go without any friction, it settles
+  to 0.2 mm.
+* **It can be built by hand:** at most 7 N to press and 6 N on a hook. Half-built it is loose, so hold it until the last unit is in.
+* **The last unit** goes in from outside. The loose star gives way, so only some of its sides click with the twist; squeeze the others one
+  by one (2 to 4 N) until they snap in.
+* **Why two hooks:** one hook in the middle of a side is a pivot. With one, the star stayed 2 to 6 mm open after the same pushes.
+* **What it costs:** the corners are cut off to let the hooks swing in, so the points of the star are open, about 2 cm across.
+
+Every test, failures included: [results](modular/fold-units/proof/results.md). Film: [star of 12](modular/fold-units/proof/fold12.mp4).
+
+**To print:** [`star-1-try-3.stl`](modular/next-print/star-1-try-3.stl) first, 3 units that make one point of the star. If they click and
+hold, [`star-2-other-9.stl`](modular/next-print/star-2-other-9.stl) (200 x 200 mm). [Guide](modular/next-print/star.pdf).
 
 #### Next test plate
 
 **[`next-print.stl`](modular/next-print/next-print.stl)**: one plate, 200 x 200 mm, 24 g, 2 layers of 0.3 mm, with the 6 tiles
-of the cube and 3 folded units. The [guide](modular/next-print/next-print.pdf) has a page for each.
+of the cube and 3 folded units. The [guide](modular/next-print/next-print.pdf) has a page for each. These 3 units are the
+[first kind](modular/fold-units/foldunit-one-hook.scad), with one hook on a side: right for the double pyramid
+([film](modular/fold-units/proof/one-hook/fold3.mp4)), too weak for the star. The two kinds don't fit each other.
 
 #### Click tiles (on hold, don't print)
 

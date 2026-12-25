@@ -120,6 +120,36 @@ class Elastic(fp.Elastic):
 
 
 # ------------------------------------------------- pieces from the printed file
+def section(stl, z):
+    """The outlines of a watertight text .stl at height z, corner by corner."""
+    import re
+    P = np.array(re.findall(r"vertex\s+(\S+)\s+(\S+)\s+(\S+)", open(stl).read()), float).reshape(-1, 3, 3)
+    after = {}
+    for t in P:
+        up = t[:, 2] > z
+        if up.all() or not up.any():
+            continue
+        cut = {}
+        for i in range(3):
+            a, b = t[i], t[(i + 1) % 3]
+            if (a[2] > z) != (b[2] > z):
+                lo, hi = sorted((tuple(a), tuple(b)), key=lambda q: q[2])
+                s = (z - lo[2]) / (hi[2] - lo[2])
+                cut[a[2] > z] = tuple(round(lo[k] + s * (hi[k] - lo[k]), 6) for k in (0, 1))
+        after[cut[False]] = cut[True]                                # the solid stays on the same hand all along
+    loops = []
+    while after:
+        q = [next(iter(after))]
+        while (n := after.pop(q[-1], None)) is not None:
+            q.append(n)
+        assert q[0] == q[-1], "the outline is not closed"
+        q = np.array(q[:-1])
+        d, e = q - np.roll(q, 1, 0), np.roll(q, -1, 0) - q          # walls are cut in two along their diagonals
+        keep = np.abs(d[:, 0] * e[:, 1] - d[:, 1] * e[:, 0]) > 1e-4 * np.linalg.norm(d, axis=1) * np.linalg.norm(e, axis=1)
+        loops.append(q[keep])
+    return loops
+
+
 def outlines(scad, defines=(), at=0.1, inset=0.0):
     """The shape of a printed piece at a height, from the .scad (or .stl) that is printed:
     [(outline, [holes])], every line moved inwards by inset."""
@@ -134,7 +164,12 @@ def outlines(scad, defines=(), at=0.1, inset=0.0):
         with open(os.path.join(d, "b.scad"), "w") as f:
             f.write(f'offset(delta={-inset}) projection(cut=true) translate([0,0,{-at}]) import("{os.path.abspath(stl)}");')
         svg = os.path.join(d, "b.svg")
-        subprocess.run(["openscad", "-o", svg, f.name], check=True, capture_output=True)
+        if subprocess.run(["openscad", "-o", svg, f.name], capture_output=True).returncode:       # it can't read every file it wrote
+            loops = section(stl, at)
+            n = np.cumsum([0] + [len(q) for q in loops])
+            with open(f.name, "w") as f:
+                f.write(f"offset(delta={-inset}) polygon({np.vstack(loops).tolist()}, {[list(range(a, b)) for a, b in zip(n, n[1:])]});")
+            subprocess.run(["openscad", "-o", svg, f.name], check=True, capture_output=True)
         paths = re.findall(r'\bd="([^"]*)"', open(svg).read())
     loops = []
     for ring in "".join(paths).replace("\n", " ").split("z"):

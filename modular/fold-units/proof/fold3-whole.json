@@ -5,48 +5,56 @@
  "key": [],
  "whole": {
   "tiles": 3,
-  "points": 2208,
+  "points": 2385,
   "shake": 1.0,
   "push": 5.0,
   "rub": 0.0,
-  "knocked": 2.652966629970363,
-  "seams": 0.16254601000224952,
-  "mean": 0.08100900363388631,
-  "drift": 0.09575959037889266,
+  "knocked": 0.35999637026625475,
+  "seams": 0.14707097211137107,
+  "mean": 0.0833811544212633,
+  "drift": 0.09464410212106884,
   "settled": true,
-  "left": 0.00012661213486792581,
-  "strain": 6.072355992934615e-05,
+  "left": 7.078497523019288e-06,
+  "strain": 6.317058100519192e-05,
   "sits": true,
+  "spring": 0.0,
+  "fine": 1.0,
   "pushes": {
    "pull": {
-    "under": 2.782056554344662,
-    "after": 0.186405767612693,
-    "back": true
+    "under": 1.2737863915014416,
+    "after": 0.11761638742417554,
+    "back": true,
+    "settled": true
    },
    "push": {
-    "under": 1.0245378971648635,
-    "after": 0.17113401577818912,
-    "back": true
+    "under": 1.4214519846211016,
+    "after": 0.10578545719423472,
+    "back": true,
+    "settled": true
    },
    "slide": {
-    "under": 4.6808138651244064,
-    "after": 0.18239460368584412,
-    "back": true
+    "under": 1.232148849407218,
+    "after": 0.12845642441225077,
+    "back": true,
+    "settled": true
    },
    "twist": {
-    "under": 3.8073333605785424,
-    "after": 0.18782282104979015,
-    "back": true
+    "under": 1.9547425347716705,
+    "after": 0.1266300543813857,
+    "back": true,
+    "settled": true
    },
    "twist back": {
-    "under": 4.385995979460482,
-    "after": 0.1760694782955527,
-    "back": true
+    "under": 1.6765494737065263,
+    "after": 0.1268679478981279,
+    "back": true,
+    "settled": true
    },
    "lift a corner": {
-    "under": 4.432374592472181,
-    "after": 0.19210483032265604,
-    "back": true
+    "under": 1.5261670962733418,
+    "after": 0.10039853717699554,
+    "back": true,
+    "settled": true
    }
   }
  }
