@@ -101,8 +101,10 @@ module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, pl
 tw_spread = 14;
 tw_turn = 20;
 tw_deep = 2.5;
+tw2_bite = 1.3;      // the pair that went in by hand and stayed, of the nine printed with modular/joint-test;
+tw2_play = 0.2;      // with 0.7 and 0.1 two units came apart
 
-module twist2_shape(n, edge, angle, t = 0.6, neck = 4, petal = tw_petal, play = tw_play, flare = 0.5, lead = 1.5, bite = tw_bite, ramp = tw_ramp,
+module twist2_shape(n, edge, angle, t = 0.6, neck = 4, petal = tw_petal, play = tw2_play, flare = 0.5, lead = 1.5, bite = tw2_bite, ramp = tw_ramp,
                     loose = tw_loose, stop = tw_stop, near = tw_near, round = tw_round, spread = tw_spread, turn = tw_turn,
                     spare = 0.5, deep = tw_deep, hooks = undef) {
   P = tw_polygon(n, edge);

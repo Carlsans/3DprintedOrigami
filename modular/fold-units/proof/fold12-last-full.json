@@ -2,7 +2,10 @@
  "solid": "fold12",
  "edge": 60,
  "scad": "foldunit.scad",
- "sizes": [],
+ "sizes": [
+  "bite=0.7",
+  "play=0.1"
+ ],
  "key": [],
  "have": 11,
  "last": {

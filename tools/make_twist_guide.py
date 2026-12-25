@@ -134,11 +134,11 @@ def star():
     from matplotlib.backends.backend_pdf import PdfPages
     out = os.path.join(MOD, "next-print", "star")
     with PdfPages(out + ".pdf") as pdf:
-        fig, say = page("Star of 12 folded units", "One square with a crease, 12 times: a star with 8 points, about 14 cm across. Two hooks on every side.")
+        fig, say = page("Star of 12 folded units, version 2", "One square with a crease, 12 times: a star with 8 points, about 14 cm across. Two hooks on every side.")
         say(.06, .912, "1.  Print 3 units first", 12, weight="bold")
-        say(.06, .890, "star-1-try-3.stl: PETG, 2 layers of 0.3 mm, no brim, 200 x 70 mm. They make one point of the star.\n"
-                       "If they click and hold, print star-2-other-9.stl (200 x 200 mm) and build on. These units are new:\n"
-                       "they don't fit the 3 folded units of the earlier plate, which have one hook on a side.")
+        say(.06, .890, "star-v2-1-try-3.stl: PETG, 2 layers of 0.3 mm, no brim, 200 x 70 mm. They make one point of the star.\n"
+                       "Their joint is the best one of the joint test (2 round, 3 square holes). Don't mix them with the earlier units.\n"
+                       "If they click and hold, print star-v2-2-other-9.stl (200 x 200 mm) and build on.")
         say(.06, .820, "2.  Fold", 12, weight="bold")
         say(.06, .798, "The crease is the dashed line. The smooth face is the outside of the\n"
                        "star, and here the units fold towards it: hold the unit with the\n"
@@ -181,8 +181,7 @@ def star():
 GAUGE = 141.1
 STAR = ("Open the new unit's wings a little, turn it about 20° to the left over its place and let it down until the hooks\n"
         "are through. Press with fingertips beside the hooks, not on the crease. Then twist right until it clicks.")
-STARRED = ("Simulated only, creases at the right angle: about 7 N to press, 6 N on each hook to twist, 2 to 4 N to squeeze a side in. Edges\n"
-           "closed to 0.4 mm without any friction, and back within 0.65 mm after 5 N on a unit, any way.")
+STARRED = "Closing the star with the new joint is still being simulated."
 UNITS = ("Hold the new unit over the gap with its two wings opened out a little, turn it about 20° to the left\n"
          "and let it down until the hooks are through. Press with fingertips beside the hooks, not on the crease.\n"
          "Then twist it to the right until it clicks, and stop there. For the last unit, your other hand keeps\n"

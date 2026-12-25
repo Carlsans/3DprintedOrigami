@@ -262,10 +262,10 @@ the twist lock of the tiles on its four sides, **two hooks on each**. One unit s
 three wings make a pyramid on every triangle. **The wings always meet at a right angle**, so
 [one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ.
 
-**Printed 2026-12-24: 3 units go together, but they don't stay, and even 2 come apart.** The tests below were for finished
-models and never asked whether two units hold each other. Now they do. A pair opens when a corner is pushed with
-4 to 8 N (at 4 N in one of three sets of random pushes, at 8 N in all three), or with 2 N if the slits come out 0.2 mm wider than drawn. The tooth that clicks, 0.7 mm high, is too low.
-**Print the [joint test](#joint-test) first**, not the other 9 units.
+**Version 2, with the joint that stayed in the [joint test](#joint-test): tooth 1.3 mm, slit 0.8 mm.** The units themselves aren't printed yet. In
+the simulator two or three of them hold when a corner is pushed with 8 N, and the third goes in with 6 N to press and 5 N on a hook.
+The first version (tooth 0.7 mm, slit 0.7 mm) was printed on 2026-12-24: 3 units went together but didn't stay, and even 2 came apart.
+The numbers in the table and the list below are from that first version.
 
 | Units | Model | Wings, as you fold them | Simulated |
 |:-:|---|---|---|
@@ -286,8 +286,8 @@ What the simulator says about the star of 12:
 
 Every test, failures included: [results](modular/fold-units/proof/results.md). Film: [star of 12](modular/fold-units/proof/fold12.mp4).
 
-Plates, **on hold** until the joint is better: [`star-1-try-3.stl`](modular/next-print/star-1-try-3.stl) (printed),
-[`star-2-other-9.stl`](modular/next-print/star-2-other-9.stl). [Guide](modular/next-print/star.pdf).
+**To print:** [`star-v2-1-try-3.stl`](modular/next-print/star-v2-1-try-3.stl) first, 3 units, 7 g. Only if they click and hold:
+[`star-v2-2-other-9.stl`](modular/next-print/star-v2-2-other-9.stl). [Guide](modular/next-print/star.pdf).
 
 #### Joint test
 
@@ -297,6 +297,16 @@ Plates, **on hold** until the joint is better: [`star-1-try-3.stl`](modular/next
 folded unit, with a higher tooth (round holes: 1.0, 1.3 or 1.6 mm) and a tighter or wider slit (square holes: 0.6, 0.7 or 0.8 mm). Find the pair that goes in by
 hand and then stays: [guide](modular/joint-test/joint-test.pdf). In the simulator all nine hold when a corner is pushed with 8 N, and need 2 to 5 N on a hook.
 `tools/modshake.py` does the pushing: any corner, any way, without friction.
+
+Printed on 2026-12-25 (PETG, 2 layers of 0.3 mm):
+
+| | Slit 0.6 mm | Slit 0.7 mm | Slit 0.8 mm |
+|---|:-:|:-:|:-:|
+| **Tooth 1.0 mm** | doesn't go together reliably | doesn't go together reliably | works, not ideal |
+| **Tooth 1.3 mm** | works, not ideal | doesn't go together reliably | **best** |
+| **Tooth 1.6 mm** | doesn't go together reliably | doesn't go together reliably | works |
+
+So the printed slits come out tighter than drawn: only the widest worked with every tooth. An even wider one wasn't tried.
 
 #### Next test plate
 

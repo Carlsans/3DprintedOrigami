@@ -23,6 +23,7 @@ SOFT, SIDE = 5.0, 5.0                                                      # N/m
 PRESS = 8.0                                                                # N: how hard they press at most
 TIP = 5.0                                                                  # N: and each of four fingertips on a folded unit
 HAND = 10.0                                                                # N: what fingers do without effort
+EASE = 7.0                                                                 # N on each hook: where a careful hand stops twisting (--ease)
 TWIST = "../modular/twist-tiles/twisttiles.scad"
 FOLD = "../modular/fold-units/foldunit.scad"
 
@@ -76,7 +77,7 @@ class Last:
         self.far = patch(far)
         self.full = full
         self.beside = np.concatenate([M.at[k] + np.flatnonzero(np.linalg.norm(M.X[M.of(k)] - self.C, axis=1) < 0.75 * L) for k in range(1, len(at.F)) if len(set(at.F[k]) & set(at.F[0])) > 1])
-        self.frames, self.force, self.rested, self.knock = [], False, False, 0
+        self.frames, self.force, self.rested, self.knock, self.ease = [], False, False, 0, False
 
     def say(self, *a):
         self.log(f"{time.time() - self.t0:5.0f}s", *a, flush=True)
@@ -245,6 +246,7 @@ class Last:
             s.pull[self.others], s.goal[self.others], s.pull[self.mid] = 0.01, X[self.others], 0.01      # and now a hand holds them as they are
             self.say(f"the others settled first: up to {open_:.2f} mm from their places")
         self.frames, trace = [X], []
+        arm = 2 * (np.linalg.norm(self.P[0] + self.P[1]) / 2 + 2)          # fingers can't twist a flat face; they push on two petals across from each other
         for i, (a, z) in enumerate(path[1:], 1):
             for again in range(5):                                         # fingers give way sideways, so the piece finds its own middle,
                 if self.folded:
@@ -265,6 +267,10 @@ class Last:
             push, bend = max(push, f), max(bend, self.bend(X))
             trace.append([round(float(v), 2) for v in (a, z, f, abs(t), self.turned(X))])       # hand's turn and height, N, N mm, still to go
             self.frames.append(X)
+            if self.ease and i > 1 and path[i][0] < turn and abs(t) > EASE * arm:      # as far as goes without effort; the sides come one by one
+                twist = max(twist, abs(t))
+                self.say(f"stopped twisting at {abs(t) / arm:.1f} N on each hook, {self.turned(X):.1f} degrees from home")
+                break
             if a < 0 and self.full:
                 twist = max(twist, abs(t))
             if a >= 0:
@@ -283,11 +289,10 @@ class Last:
         X = s.rest(X, steps=60 if self.full else 12, tol=.01, iters=40)
         self.frames.append(X)
         a = sh.seams(M, X, M.X)
-        # fingers can't twist a flat face; they push on two petals across from each other
-        grip = max([twist / (2 * (np.linalg.norm(self.P[0] + self.P[1]) / 2 + 2)), *(n for _, n in squeezed)])
+        grip = max([twist / arm, *(n for _, n in squeezed)])
         r = dict(turn=turn, friction=self.mu, push=push, twist=twist, grip=grip, strain=bend, seams=float(a.max()), mean=float(a.mean()),
                  left=self.bend(X), trace=trace, settled=bool(s.settled), home=bool(a.max() < 0.5),
-                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
+                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), eased=bool(self.ease), by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
         self.say(f"in: push {push:.1f} N, twist {twist:.0f} N mm ({grip:.1f} N on each of two petals), bending {bend:.1f} %; let go without friction: seams up to {a.max():.2f} mm -> {'HOME' if r['home'] else 'not home'}, {'by hand' if r['by_hand'] else 'TOO HARD by hand'}")
         return X, r
 
@@ -429,6 +434,7 @@ def main():
     ap.add_argument("--rested", action="store_true", help="the half-built model settles without friction before the last piece comes; without it, it starts in its exact shape")
     ap.add_argument("--turn", type=float, help="a folded unit is turned this far to the left before it goes down, degrees; without it: as far as leaves most room")
     ap.add_argument("--full", action="store_true", help="the last piece meets all the others, held only on the far side; without it, just its neighbours, all held")
+    ap.add_argument("--ease", action="store_true", help="with --full: stop twisting at EASE on each hook, wherever that is, and squeeze the sides in one by one")
     ap.add_argument("--knock", type=int, default=0, help="with --rested: the half-built model is knocked before it settles, any way that goes with this number")
     ap.add_argument("--force", action="store_true", help="a folded unit is twisted on past its stop, 1 degree or more; without it the hand stops when it is home")
     ap.add_argument("--seed", type=int, default=1)
@@ -459,7 +465,7 @@ def main():
     if L.folded:                                                           # turned first, high enough for its corners to pass over the neighbours
         most = a.turn or max(q[0] for q in way)                            # then down, and only then twisted home
         way = [(most, z, 0.0) for z in np.arange(10.5, 0.4, -0.5)] + [(float(q), 0.0, 0.0) for q in np.arange(most, -0.5, -1)]
-    L.force, L.rested, L.knock = a.force, a.rested, a.knock
+    L.force, L.rested, L.knock, L.ease = a.force, a.rested, a.knock, a.ease
     X, r = L.put_in(way)
     r.update(in_the_way=least, teeth=tooth)
     r["spring"], r["fine"] = a.spring, a.fine

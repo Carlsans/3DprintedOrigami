@@ -1,7 +1,10 @@
 {
  "solid": "fold12",
  "edge": 60,
- "sizes": [],
+ "sizes": [
+  "bite=0.7",
+  "play=0.1"
+ ],
  "key": [],
  "whole": {
   "tiles": 12,
@@ -57,5 +60,6 @@
     "settled": true
    }
   }
- }
+ },
+ "scad": "foldunit.scad"
 }

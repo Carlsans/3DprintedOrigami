@@ -1,4 +1,5 @@
-// Printed 2026-12-24: goes together, but two units don't stay together: the tooth (bite) is too low. See modular/joint-test.
+// The joint (bite, play) is the best of the nine printed with modular/joint-test. The unit itself isn't printed yet:
+// the one before it, with bite 0.7 and play 0.1, went together but didn't stay.
 // Folded twist unit: one square with a crease, for every Sonobe-like model. Two hooks on every side.
 use <../../lib/interlock.scad>
 use <../../lib/foldedunit.scad>
@@ -9,10 +10,10 @@ layer = 0.3;               // what is left at the crease: the first layer
 fit = 0;                   // as the one-hole tetrahedron; looser: -0.05
 neck = 4;                  // of a hook
 petal = 2.6;               // the hook beyond its slit
-play = 0.1;                // of the slit
+play = 0.2;                // of the slit
 flare = 0.5;               // the slit is this much wider at its mouth
 lead = 1.5;                // and its corner is cut off this far
-bite = 0.7;                // height of the tooth that clicks
+bite = 1.3;                // height of the tooth that clicks
 ramp = 3;                  // length of the tooth
 spread = 14;               // the hooks stand this far left and right of the middle of a side
 turn = 20;                 // degrees the unit is twisted when it is pressed down
