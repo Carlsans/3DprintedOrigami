@@ -9,6 +9,47 @@ no edge gaping and no corner off by 0.5 mm, without friction; back within 1 mm a
 The unit is [`foldunit.scad`](../foldunit.scad), with **two hooks on every side**. Its corners are cut off, so gaps are measured where the full corner
 would be, carried along by the sheet beside it. That usually makes them larger than on the plastic itself.
 
+# Version 2: tooth 1.3 mm, slit 0.8 mm
+
+The joint that stayed in the printed joint test. Version 1, below, has a tooth and a slit of 0.7 mm. The printed slits came out tighter than drawn, so
+the tests were also done with slits of 0.75 and 0.7 mm.
+
+| Finished star, after 5 N | pull | push | slide | twist | twist back | lift a corner | At rest |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| slit 0.8 mm: edges gape (mm) | 0.40 | 0.45 | 0.77 | 0.39 | 0.39 | 0.33 | 0.34 |
+| slit 0.7 mm | 0.25 | 0.35 | 0.64 | 0.23 | 0.22 | 0.21 | 0.20 |
+
+**The last unit into the loose star of 11**, which is knocked first (a start is one way of knocking it). The other hand cups the star and holds two units
+across the gap from each other. Twisted until those two sides click, then the other two squeezed in one by one:
+
+| Slit (mm) | Start | Twist (N on a hook) | Squeeze (N) | Edges gape (mm) | Corners off (mm) | Passes |
+|---|:-:|--:|--:|--:|--:|---|
+| 0.7 | 1 | 8.6 | 9 | 0.35 | 0.40 | yes |
+| 0.7 | 2 | 9.6 | 10 | 0.35 | 0.41 | yes |
+| 0.7 | 3 | 9.6 | 8 | 0.35 | 0.41 | yes |
+| 0.75 | 1 | 8.2 | 7 | 0.43 | 0.49 | yes |
+| 0.75 | 2 | 10.1 | 8 | 0.43 | 0.51 | **no**, both just over |
+| 0.8, as drawn | 1 | 8.3 | 8 | 0.44 | 0.55 | **no**: corners |
+| 0.8 | 2 | 9.6 | 8 | 0.44 | 0.55 | **no**: corners |
+| 0.8 | 3 | 9.5 | 7 | 0.44 | 0.55 | **no**: corners |
+
+Files: `v2-last` is slit 0.7, start 1. `v2-whole` is the finished star with slit 0.8, `v2-whole-tight` with 0.7.
+
+What failed on the way there:
+
+| Way of closing it | Result |
+|---|---|
+| star held only on its far side, twisted all the way | 12 to 20 N on a hook, and the neighbours are pulled apart (0.8 to 3.2 mm), also when the last unit has a lower tooth or none |
+| the same, but twisting stopped at 7 N, then all sides squeezed | sides jump out: 3 to 22 mm in 4 of 5 runs; the fifth has its corners 0.55 mm off |
+| cupped, but twisted on after the click | 16 to 44 N against the stop |
+| last unit with a tooth of 0.7 mm, cupped, slit 0.8 mm | easier, 5 to 7 N to twist, but its corners are at the limit too (0.50 mm) |
+| tooth 1.0 mm on all, slit 0.8 mm | 9 to 10 N; edges 0.44 to 0.51 mm, corners 0.55 to 0.58 mm |
+
+Two and three units on their own: they hold 8 N on random corners (three and two sets of pushes). The third unit goes in with 6.2 N to press, 5.4 N on
+a hook, and its edges close to 0.28 mm.
+
+# Version 1: tooth 0.7 mm, slit 0.7 mm
+
 ## Twelve units: a star on an octahedron
 
 139 mm across, wings at 141°. The unit is turned 19° to the left before it goes down, unless the test says otherwise.

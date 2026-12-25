@@ -306,7 +306,8 @@ def check(name, change=None, log=print, play=True):
                 cuts += S.cut((1 - q) * film[k - 1] + q * film[k])
     test("through", cuts == 0, f"{cuts} edges through a sheet, {len(film)} pictures")
     end = r.get("home_frame", len(film) - 1 if last else 2)
-    way = [S.strain(film[k], X0, t, crease) for k in (use[:end + 1] if last else [end])]
+    between = set(r["last"].get("between", ())) if last else ()            # on the way of a jump, not at rest: only good for what goes through what
+    way = [S.strain(film[k], X0, t, crease) for k in ([k for k in use[:end + 1] if k not in between] if last else [end])]
     test("flat", max(w[0] for w in way) < 1 and max(w[1] for w in way) < LIMIT, f"stretched {max(w[0] for w in way):.2f} %, bent {max(w[1] for w in way):.2f} %")
     g, o = C.sits(film[end], X0)
     test("sits", g < MOST and o < MOST, f"edges gape {g:.2f} mm, corners {o:.2f} mm out of place")

@@ -1,0 +1,65 @@
+{
+ "solid": "fold12",
+ "edge": 60,
+ "scad": "foldunit.scad",
+ "sizes": [
+  "bite=1.3",
+  "play=0.2"
+ ],
+ "key": [],
+ "whole": {
+  "tiles": 12,
+  "points": 9432,
+  "shake": 1.0,
+  "push": 5.0,
+  "rub": 0.0,
+  "knocked": 1.0395510182569494,
+  "seams": 0.340509231631533,
+  "mean": 0.17095060785635172,
+  "drift": 0.3654193255341168,
+  "settled": true,
+  "left": 1.0017512270894552e-05,
+  "strain": 0.00022471379567933164,
+  "sits": true,
+  "spring": 0.0,
+  "fine": 1.0,
+  "pushes": {
+   "pull": {
+    "under": 1.422206559464421,
+    "after": 0.3954497112675728,
+    "back": true,
+    "settled": true
+   },
+   "push": {
+    "under": 1.592742406030003,
+    "after": 0.4453288352734023,
+    "back": true,
+    "settled": true
+   },
+   "slide": {
+    "under": 2.464760017657265,
+    "after": 0.7680067293489908,
+    "back": true,
+    "settled": true
+   },
+   "lift a corner": {
+    "under": 1.6764933828781485,
+    "after": 0.3302457684853907,
+    "back": true,
+    "settled": true
+   },
+   "twist": {
+    "under": 2.59909907869485,
+    "after": 0.39326180083987594,
+    "back": true,
+    "settled": true
+   },
+   "twist back": {
+    "under": 2.3249976598091995,
+    "after": 0.3941764864559354,
+    "back": true,
+    "settled": true
+   }
+  }
+ }
+}

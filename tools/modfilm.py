@@ -99,7 +99,7 @@ def story(names):
             if l.get("squeezed"):
                 text = text.replace(f"{l['grip']:.0f} N on each", f"{twist:.0f} N on each")
             for k, (A, B) in enumerate(zip(s.F[:-2], s.F[1:-1])):
-                if l.get("squeezed") and k >= len(l["trace"]):             # after the twist: side by side
+                if l.get("squeezed") and k >= l.get("twisted", len(l["trace"])):             # after the twist: side by side
                     text = f"sides that didn't click: the two {w}s pushed past each other with finger and thumb, up to {max(n for _, n in l['squeezed']):.0f} N"
                 for a in (0, .33, .67):
                     yield s, (1 - a) * A + a * B, title, text

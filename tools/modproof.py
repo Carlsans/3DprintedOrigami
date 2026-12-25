@@ -51,7 +51,7 @@ def live(s, M, stage):
 class Last:
     """A model whose piece 0 comes last."""
 
-    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None, fine=1.0, spring=1.0, full=False):
+    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None, fine=1.0, spring=1.0, full=False, cup=False):
         self.t0, self.log = time.time(), log
         self.M = M = sh.crossing(solid, L, scad, defines, keys=keys, key=key, near=not full and (have or True), h=3.5 * fine, fine=fine)
         self.s = ms.Sim(M, mu=mu, drag=1e-7)
@@ -73,9 +73,11 @@ class Last:
         hold = range(1, len(at.F))
         if full:                                                           # the half-built model lies in the other hand: the third of it across from the gap
             hold = sorted(hold, key=lambda k: -np.linalg.norm(at.C[k] - at.C[0]))[:max(1, len(at.F) // 3)]
+            if cup:                                                        # and thumb and fingers reach round to two units beside the gap, across from each other
+                hold = list(dict.fromkeys([*hold, at.around(0)[0], at.around(0)[2]]))
         self.others = np.concatenate([patch(k) for k in hold])
         self.far = patch(far)
-        self.full = full
+        self.full, self.cup = full, cup
         self.beside = np.concatenate([M.at[k] + np.flatnonzero(np.linalg.norm(M.X[M.of(k)] - self.C, axis=1) < 0.75 * L) for k in range(1, len(at.F)) if len(set(at.F[k]) & set(at.F[0])) > 1])
         self.frames, self.force, self.rested, self.knock, self.ease = [], False, False, 0, False
 
@@ -183,6 +185,19 @@ class Last:
         o = c if not self.folded else V[f[0] if f[0] not in (a, b) else f[2]]
         return sh.unit(np.cross(V[b] - V[a], o - V[a]))
 
+    def keep(self, X):
+        """One more picture. If anything jumped on the way there, the way as well, in moves too small
+        for one sheet to get through another: the checker sees where it really went."""
+        s, last = self.s, self.frames[-1]
+        if s.trail and np.linalg.norm(X - last, axis=1).max() > 1.0:
+            for Y in s.trail:
+                if np.linalg.norm(Y - last, axis=1).max() > 0.25:
+                    self.between.append(len(self.frames))                  # not a shape at rest
+                    self.frames.append(Y)
+                    last = Y
+        s.trail = []
+        self.frames.append(X)
+
     def squeeze(self, X):
         """The sides that didn't click, one after the other: finger and thumb push the two pieces
         past each other, a newton more at a time. Returns the shape and [(side, N), ...]."""
@@ -198,12 +213,12 @@ class Last:
                     s.load[:] = 0
                     s.load[A], s.load[B] = n * way / len(A), -n * way / len(B)
                     X = s.step(X, iters=40, tol=1e-3)
-                    self.frames.append(X)
+                    self.keep(X)
                     if self.short(X, i)[0] < 0.1:
                         break
                 s.load[:] = 0
                 X = s.step(X, iters=40, tol=1e-3)
-                self.frames.append(X)
+                self.keep(X)
                 done.append((i, float(n)))
                 self.say(f"side {i} squeezed with {n:.0f} N: {self.short(X, i)[0]:.2f} mm short; all sides: {' '.join('%.2f' % self.short(X, j)[0] for j in range(len(self.at.F[0])))}")
         return X, done
@@ -246,6 +261,7 @@ class Last:
             s.pull[self.others], s.goal[self.others], s.pull[self.mid] = 0.01, X[self.others], 0.01      # and now a hand holds them as they are
             self.say(f"the others settled first: up to {open_:.2f} mm from their places")
         self.frames, trace = [X], []
+        s.trail, self.between = [], []
         arm = 2 * (np.linalg.norm(self.P[0] + self.P[1]) / 2 + 2)          # fingers can't twist a flat face; they push on two petals across from each other
         for i, (a, z) in enumerate(path[1:], 1):
             for again in range(5):                                         # fingers give way sideways, so the piece finds its own middle,
@@ -266,20 +282,24 @@ class Last:
                     break
             push, bend = max(push, f), max(bend, self.bend(X))
             trace.append([round(float(v), 2) for v in (a, z, f, abs(t), self.turned(X))])       # hand's turn and height, N, N mm, still to go
-            self.frames.append(X)
+            self.keep(X)
+            if self.cup and a < 6 and max(self.short(X, 0)[0], self.short(X, 2)[0]) < 0.1:     # the two held sides have clicked: twisting on only pushes against the stop
+                twist = max(twist, abs(t))
+                self.say(f"the two held sides click at {a:.1f} degrees; at most {twist / arm:.1f} N on each hook so far")
+                break
             if self.ease and i > 1 and path[i][0] < turn and abs(t) > EASE * arm:      # as far as goes without effort; the sides come one by one
                 twist = max(twist, abs(t))
                 self.say(f"stopped twisting at {abs(t) / arm:.1f} N on each hook, {self.turned(X):.1f} degrees from home")
                 break
             if a < 0 and self.full:
                 twist = max(twist, abs(t))
-            if a >= 0:
+            if a >= 0 or self.cup:
                 twist = max(twist, abs(t))
                 if a == 0 and self.folded and not self.force and self.turned(X) < 0.05:   # home: twisting on would open the joints between the others
                     break
             elif a < 0 and self.turned(X) < 0.05:                          # it sits: nobody twists on against the stop
                 break
-        squeezed = []
+        squeezed, twisted = [], len(self.frames)
         if self.full:
             self.say("twisted home; still short: " + " ".join("%.2f" % self.short(X, j)[0] for j in range(len(self.at.F[0]))) + " mm")
             X, squeezed = self.squeeze(X)
@@ -287,12 +307,13 @@ class Last:
         s.pull[:] = 0
         s.mu = 0.0                                                         # nothing rubs from here on
         X = s.rest(X, steps=60 if self.full else 12, tol=.01, iters=40)
-        self.frames.append(X)
+        self.keep(X)
+        s.trail = None
         a = sh.seams(M, X, M.X)
         grip = max([twist / arm, *(n for _, n in squeezed)])
         r = dict(turn=turn, friction=self.mu, push=push, twist=twist, grip=grip, strain=bend, seams=float(a.max()), mean=float(a.mean()),
-                 left=self.bend(X), trace=trace, settled=bool(s.settled), home=bool(a.max() < 0.5),
-                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), eased=bool(self.ease), by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
+                 left=self.bend(X), trace=trace, twisted=twisted, between=self.between, settled=bool(s.settled), home=bool(a.max() < 0.5),
+                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), eased=bool(self.ease), cupped=bool(self.cup), by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
         self.say(f"in: push {push:.1f} N, twist {twist:.0f} N mm ({grip:.1f} N on each of two petals), bending {bend:.1f} %; let go without friction: seams up to {a.max():.2f} mm -> {'HOME' if r['home'] else 'not home'}, {'by hand' if r['by_hand'] else 'TOO HARD by hand'}")
         return X, r
 
@@ -434,6 +455,7 @@ def main():
     ap.add_argument("--rested", action="store_true", help="the half-built model settles without friction before the last piece comes; without it, it starts in its exact shape")
     ap.add_argument("--turn", type=float, help="a folded unit is turned this far to the left before it goes down, degrees; without it: as far as leaves most room")
     ap.add_argument("--full", action="store_true", help="the last piece meets all the others, held only on the far side; without it, just its neighbours, all held")
+    ap.add_argument("--cup", action="store_true", help="with --full: the other hand also holds two units beside the gap, with thumb and fingers")
     ap.add_argument("--ease", action="store_true", help="with --full: stop twisting at EASE on each hook, wherever that is, and squeeze the sides in one by one")
     ap.add_argument("--knock", type=int, default=0, help="with --rested: the half-built model is knocked before it settles, any way that goes with this number")
     ap.add_argument("--force", action="store_true", help="a folded unit is twisted on past its stop, 1 degree or more; without it the hand stops when it is home")
@@ -455,7 +477,7 @@ def main():
         save(*whole(a.solid, a.edge, a.scad, a.set, [int(k) for k in a.keys.split(",")] if a.key else (), a.key, a.shake, a.seed, a.push,
                            log=lambda *x, **k: print(f"[{name}]", *x, **k), fine=a.fine, h=3.5 * a.fine, save=save, rub=a.rub, hows=a.how and a.how.split(","), spring=a.spring))
         return
-    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have, fine=a.fine, spring=a.spring, full=a.full)
+    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have, fine=a.fine, spring=a.spring, full=a.full, cup=a.cup)
     W = sh.WayIn(a.solid, a.edge, a.scad, a.set, key=a.key, turns=np.arange(-6, 61, 1.0))
     tooth, _ = W.best()
     W.way[:, W.lifts < 0.6] *= 0.01                                        # the teeth are meant to be in the way

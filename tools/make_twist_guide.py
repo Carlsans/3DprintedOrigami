@@ -166,9 +166,9 @@ def star():
             picture(fig, [x, .700, .29, .20], f"fold12-stage{i + 1}.png", of="fold-units")
             say(x + .01, .925, f"{i + 1}.  {head}", 11, weight="bold"); say(x + .01, .695, text, 9)
         say(.06, .590, "The last unit", 12, weight="bold")
-        say(.06, .568, "The same move: wings open a little, about 20° to the left, down until all eight hooks are through, twist right.\n"
-                       "The loose star gives way, so only some of the sides click. Go round the others one at a time: a finger on\n"
-                       "one unit, the thumb on the other, and push the two past each other along the side until it snaps in.")
+        say(.06, .568, "Cup the star in one hand, thumb and fingers on two units across the gap from each other. The same move,\n"
+                       "down until all eight hooks are through, then right until those two sides click. Stop there: more twisting\n"
+                       "pulls the star apart. Squeeze in the other two, one at a time: push the units past each other along the side.")
         rows(fig, say, .312, .225, .17, (("fold12-have3", "With three sides."), ("fold12-last", "The last one:\nall four sides.")),
              ("open, over its place", "turned left, pressed down", "twisted right: home"), "fold-units")
         say(.06, .138, "Tell me what happened", 12, weight="bold")
@@ -181,7 +181,8 @@ def star():
 GAUGE = 141.1
 STAR = ("Open the new unit's wings a little, turn it about 20° to the left over its place and let it down until the hooks\n"
         "are through. Press with fingertips beside the hooks, not on the crease. Then twist right until it clicks.")
-STARRED = "Closing the star with the new joint is still being simulated."
+STARRED = ("Simulated only: 6 to 7 N to press the last unit down, 8 to 10 N on each hook until it clicks, 7 to 10 N to squeeze a side in. That is stiff.\n"
+           "Edges close to 0.35 mm if the slits print 0.1 mm tighter than drawn, 0.44 mm as drawn. The finished star comes back after 5 N, any way.")
 UNITS = ("Hold the new unit over the gap with its two wings opened out a little, turn it about 20° to the left\n"
          "and let it down until the hooks are through. Press with fingertips beside the hooks, not on the crease.\n"
          "Then twist it to the right until it clicks, and stop there. For the last unit, your other hand keeps\n"

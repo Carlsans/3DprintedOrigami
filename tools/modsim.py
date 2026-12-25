@@ -262,6 +262,7 @@ class Sim:
         self.load = np.zeros((m.n, 3))                                # and plain forces, N
         self.held = np.zeros(m.n, bool)                               # points that don't move
         self.newton = 0
+        self.trail = None                                                  # a list here gets every shape on the way of a step
 
     def set_dhat(self, dhat):
         self.dhat, self.B, self.FR = dhat, self.ip.BarrierPotential(dhat, self.kappa), self.ip.FrictionPotential(self.eps)
@@ -324,6 +325,8 @@ class Sim:
                 else:
                     break
                 X = Y
+                if self.trail is not None:                                 # the way there: straight from one to the next, and nothing was in it
+                    self.trail.append(X)
             if np.abs(X - X0).max() - moved < tol and turn:
                 break
         self.left = float(np.abs(np.where(np.repeat(self.held, 3), 0, G)).max() * PETG["E"])      # N, unbalanced force at a point

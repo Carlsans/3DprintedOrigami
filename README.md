@@ -262,29 +262,33 @@ the twist lock of the tiles on its four sides, **two hooks on each**. One unit s
 three wings make a pyramid on every triangle. **The wings always meet at a right angle**, so
 [one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ.
 
-**Version 2, with the joint that stayed in the [joint test](#joint-test): tooth 1.3 mm, slit 0.8 mm.** The units themselves aren't printed yet. In
-the simulator two or three of them hold when a corner is pushed with 8 N, and the third goes in with 6 N to press and 5 N on a hook.
-The first version (tooth 0.7 mm, slit 0.7 mm) was printed on 2026-12-24: 3 units went together but didn't stay, and even 2 came apart.
-The numbers in the table and the list below are from that first version.
+**Version 2** has the joint that stayed in the [joint test](#joint-test): tooth 1.3 mm, slit 0.8 mm. The units themselves aren't printed yet. The first
+version (tooth and slit 0.7 mm) was printed on 2026-12-24: 3 units went together but didn't stay, and even 2 came apart.
 
 | Units | Model | Wings, as you fold them | Simulated |
 |:-:|---|---|---|
-| 3 | double pyramid | 110°, a ridge | holds, but the last unit settles 0.52 mm open and the limit is 0.5: **just misses** |
+| 3 | double pyramid | 110°, a ridge | not yet with version 2 (the first one just missed, 0.52 mm open) |
 | 6 | cube | flat, not folded | not yet |
-| 12 | star on an octahedron, 139 mm | 141°, a valley | finished, it passes; **printed, the units don't stay together** while you build it |
-| 30 | star on an icosahedron, 198 mm | 112°, a valley | not yet |
+| 12 | star on an octahedron, 139 mm | 141°, a valley | holds, and can be closed by hand, but it is stiff: see below |
+| 30 | star on an icosahedron, 198 mm | 112°, a valley | the last unit doesn't go in (first version) |
 
-What the simulator says about the star of 12:
+What the simulator says about the star of 12, version 2:
 
-* **It holds:** after 5 N on one unit, any of six ways, its edges come back to 0.2 to 0.65 mm. Knocked and let go without any friction, it settles
-  to 0.2 mm.
-* **It can be built by hand:** at most 7 N to press and 6 N on a hook. Half-built it is loose, so hold it until the last unit is in.
-* **The last unit** goes in from outside. The loose star gives way, so only some of its sides click with the twist; squeeze the others one
-  by one (2 to 4 N) until they snap in.
+* **Units stay together while you build:** two or three of them hold when a corner is pushed with 8 N. The third goes in with 6 N to press and 5 N on a hook.
+* **The finished star holds:** after 5 N on one unit, any of six ways, its edges come back to 0.3 to 0.8 mm. Knocked and let go without any
+  friction, it settles to 0.34 mm.
+* **The last unit is stiff:** 8 to 10 N on a hook, and 7 to 10 N to squeeze a side in. The limit is 10 N. Cup the star in one hand, thumb and fingers
+  on two units across the gap from each other. Twist the last unit until those two sides click, **then stop**, and squeeze in the other two one by one.
+  Twisting on, or holding only the far side of the star, pulls its neighbours apart.
+* **How true it closes depends on your slits.** 0.1 mm tighter than drawn: passes from three starting positions. 0.05 mm tighter: passes from one of two.
+  As drawn: the edges close to 0.44 mm, but corners end up 0.55 mm out of place and the limit is 0.5. In the joint test the printed slits came out
+  tighter than drawn; by how much isn't known.
 * **Why two hooks:** one hook in the middle of a side is a pivot. With one, the star stayed 2 to 6 mm open after the same pushes.
 * **What it costs:** the corners are cut off to let the hooks swing in, so the points of the star are open, about 2 cm across.
 
-Every test, failures included: [results](modular/fold-units/proof/results.md). Film: [star of 12](modular/fold-units/proof/fold12.mp4).
+Every test, failures included: [results](modular/fold-units/proof/results.md). Film: [the last unit and the finished star](modular/fold-units/proof/v2.mp4),
+the last unit with slits 0.1 mm tighter than drawn, the finished star as drawn
+([first version](modular/fold-units/proof/fold12.mp4)).
 
 **To print:** [`star-v2-1-try-3.stl`](modular/next-print/star-v2-1-try-3.stl) first, 3 units, 7 g. Only if they click and hold:
 [`star-v2-2-other-9.stl`](modular/next-print/star-v2-2-other-9.stl). [Guide](modular/next-print/star.pdf).
