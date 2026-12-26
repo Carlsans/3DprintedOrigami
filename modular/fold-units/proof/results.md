@@ -234,3 +234,26 @@ rests past, or short of, the angle it needs by 11°.
 | 3 units | ears lower on the side, `neck` 4; the pair not held in shape | last unit, opening, 7.0 N to press, 36.7 N on each hook | 3.63 | **no** |
 | 12 units | ears lower on the side, `neck` 4 | finished, 6° too closed | 4.96 | **no** |
 | 3 units | the crease with three slots | last unit, finer mesh, 6.3 N to press, 6.7 N on each hook | 0.40 | yes |
+
+## Icosahedron of 30 small units (2026-12-25)
+
+[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Nothing here is printed yet.
+"Line width" is how much every line comes out fatter (+) or thinner (-) than drawn, all round.
+
+| Test | Line width, mm | Result |
+|---|--:|---|
+| Last unit, four neighbours held still, sides squeezed in one by one | 0 | in: 0.09 mm open, 10.0 N on a hook, bending 1.9 % (separate checker: OK) |
+| same | -0.05 | in: 0.27 mm open, 9.0 N, 1.9 % |
+| same | -0.10 | in: 0.12 mm open, 6.6 N, 1.9 % |
+| same | +0.03 | **not in**: 9.3 mm open |
+| same, 0.3 mm more room for the tab | +0.08 | **not in**: 8.1 mm open |
+| Two units, a corner pushed with 8 N, 6 times, two runs | 0 | hold, at most 0.64 mm open after |
+| same | -0.05 | **one of two opens** |
+| same | -0.10 | **one of two opens** |
+| same | +0.03 | hold, 0.64 mm |
+| Three units, same push, two runs | 0 | hold, 0.70 mm |
+| same | -0.05 | hold, 0.96 mm |
+| Finished ball, knocked with 1 N on every unit, let go without friction | 0 | **just not true**: edges 0.39 mm, corners 0.55 mm out (limit 0.5) |
+| Finished ball, one unit pulled with 5 N | 0 | comes back to 0.44 mm |
+
+Still running or not done: the last unit into a loose ball of 29, the other five pushes on the ball, and the second and third unit going in.

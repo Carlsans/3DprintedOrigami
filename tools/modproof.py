@@ -51,7 +51,7 @@ def live(s, M, stage):
 class Last:
     """A model whose piece 0 comes last."""
 
-    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None, fine=1.0, spring=1.0, full=False, cup=False):
+    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None, fine=1.0, spring=1.0, full=False, cup=False, grip=0.0):
         self.t0, self.log = time.time(), log
         self.M = M = sh.crossing(solid, L, scad, defines, keys=keys, key=key, near=not full and (have or True), h=3.5 * fine, fine=fine)
         self.s = ms.Sim(M, mu=mu, drag=1e-7)
@@ -62,7 +62,7 @@ class Last:
         self.folded = sh.is_folded(solid)
         if self.folded:                                                    # a fingertip beside every petal; the crease was bent beforehand
             creased(self.s, M.X, spring)
-            tips = [(self.P[i] + self.P[(i + 1) % 4]) / 2 * (1 - 10 / (L / 2)) for i in range(4)]
+            tips = [(self.P[i] + self.P[(i + 1) % 4]) / 2 * (1 - 10 / (L / 2)) + grip * sh.unit(self.P[i | 1] - self.P[(i + 1) // 2 * 2 % 4]) for i in range(4)]      # grip: moved towards the tips
             pads = [M.at[0] + np.flatnonzero(np.linalg.norm(self.f.V - p, axis=1) < 5) for p in tips]
             self.mid = np.concatenate(pads)
             self.pad = np.repeat(np.arange(4), [len(p) for p in pads])
@@ -80,7 +80,7 @@ class Last:
         self.full, self.cup = full, cup
         self.beside = np.concatenate([M.at[k] + np.flatnonzero(np.linalg.norm(M.X[M.of(k)] - self.C, axis=1) < 0.75 * L) for k in range(1, len(at.F)) if len(set(at.F[k]) & set(at.F[0])) > 1])
         self.frames, self.force, self.rested, self.knock, self.ease = [], False, False, 0, False
-        self.pinch, self.open = False, 2 / 3
+        self.pinch, self.open, self.press = False, 2 / 3, 0.3
 
     def say(self, *a):
         self.log(f"{time.time() - self.t0:5.0f}s", *a, flush=True)
@@ -226,7 +226,7 @@ class Last:
 
     def put_in(self, way):
         s, M = self.s, self.M
-        path = self.path(way)
+        path = self.path(way, press=self.press)
         turn = max(a for a, z in path)
         X = M.X.copy()
         X[M.of(0)] = self.pose(*path[0])
@@ -315,7 +315,7 @@ class Last:
         grip = max([twist / arm, *(n for _, n in squeezed)])
         r = dict(turn=turn, friction=self.mu, push=push, twist=twist, grip=grip, strain=bend, seams=float(a.max()), mean=float(a.mean()),
                  left=self.bend(X), trace=trace, twisted=twisted, between=self.between, settled=bool(s.settled), home=bool(a.max() < 0.5),
-                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), eased=bool(self.ease), cupped=bool(self.cup), pinched=bool(self.pinch), opened=self.open, by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
+                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), eased=bool(self.ease), cupped=bool(self.cup), pinched=bool(self.pinch), opened=self.open, pressed=self.press, by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
         self.say(f"in: push {push:.1f} N, twist {twist:.0f} N mm ({grip:.1f} N on each of two petals), bending {bend:.1f} %; let go without friction: seams up to {a.max():.2f} mm -> {'HOME' if r['home'] else 'not home'}, {'by hand' if r['by_hand'] else 'TOO HARD by hand'}")
         return X, r
 
@@ -461,6 +461,8 @@ def main():
     ap.add_argument("--ease", action="store_true", help="with --full: stop twisting at EASE on each hook, wherever that is, and squeeze the sides in one by one")
     ap.add_argument("--pinch", action="store_true", help="squeeze the sides in one by one that didn't click, also without --full")
     ap.add_argument("--open", type=float, default=2 / 3, help="how far the wings of a folded unit are swung out while it comes down: mm for every mm it is still up")
+    ap.add_argument("--press", type=float, default=0.3, help="how far under its place the hand aims while it twists, mm; a fingertip still presses with TIP at most")
+    ap.add_argument("--grip", type=float, default=0.0, help="the four fingertips on a folded unit are this much nearer to its tips than the middle of the sides, mm")
     ap.add_argument("--knock", type=int, default=0, help="with --rested: the half-built model is knocked before it settles, any way that goes with this number")
     ap.add_argument("--force", action="store_true", help="a folded unit is twisted on past its stop, 1 degree or more; without it the hand stops when it is home")
     ap.add_argument("--seed", type=int, default=1)
@@ -481,7 +483,7 @@ def main():
         save(*whole(a.solid, a.edge, a.scad, a.set, [int(k) for k in a.keys.split(",")] if a.key else (), a.key, a.shake, a.seed, a.push,
                            log=lambda *x, **k: print(f"[{name}]", *x, **k), fine=a.fine, h=3.5 * a.fine, save=save, rub=a.rub, hows=a.how and a.how.split(","), spring=a.spring))
         return
-    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have, fine=a.fine, spring=a.spring, full=a.full, cup=a.cup)
+    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have, fine=a.fine, spring=a.spring, full=a.full, cup=a.cup, grip=a.grip)
     W = sh.WayIn(a.solid, a.edge, a.scad, a.set, key=a.key, turns=np.arange(-6, 61, 1.0))
     tooth, _ = W.best()
     W.way[:, W.lifts < 0.6] *= 0.01                                        # the teeth are meant to be in the way
@@ -491,7 +493,7 @@ def main():
     if L.folded:                                                           # turned first, high enough for its corners to pass over the neighbours
         most = a.turn or max(q[0] for q in way)                            # then down, and only then twisted home
         way = [(most, z, 0.0) for z in np.arange(10.5, 0.4, -0.5)] + [(float(q), 0.0, 0.0) for q in np.arange(most, -0.5, -1)]
-    L.force, L.rested, L.knock, L.ease, L.pinch, L.open = a.force, a.rested, a.knock, a.ease, a.pinch, a.open
+    L.force, L.rested, L.knock, L.ease, L.pinch, L.open, L.press = a.force, a.rested, a.knock, a.ease, a.pinch, a.open, a.press
     X, r = L.put_in(way)
     r.update(in_the_way=least, teeth=tooth)
     r["spring"], r["fine"] = a.spring, a.fine

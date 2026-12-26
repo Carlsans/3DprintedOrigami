@@ -102,7 +102,8 @@ module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, pl
 // the tile is twisted when it is pressed down, degrees. deep: how much lower the way in is while
 // the tile is still turned, for folded units: their wings can't turn as freely as flat tiles.
 // hooks: only on these sides, such as [0]; without it on all. tip: a rhombus instead of a polygon;
-// shift: its hooks stand this much further from the tips.
+// shift: its hooks stand this much further from the tips. deep and spare may be a pair: one
+// for the first and third side, one for the second and fourth.
 tw_spread = 14;
 tw_turn = 20;
 tw_deep = 2.5;
@@ -122,16 +123,18 @@ module twist2_shape(n, edge, angle, t = 0.6, neck = 4, petal = tw_petal, play = 
   function ring(x, q) = sqrt(max(0, r * r + q * q - x * x)) - r;       // height at x of the circle through (q, 0)
   function at(q, w) = [q * cos(w) + r * sin(w), r * cos(w) - q * sin(w) - r];
   lock = bite - need / 2;
-  function lower(w) = deep * max(0, min(1, (w - 6) / 6));            // nothing while the hooks are in their slits
-  module sweep(a, b, from, to, up) for (k = [0:7]) hull() for (w = [from + (to - from) * k / 8, from + (to - from) * (k + 1) / 8])
-    translate([0, -r]) rotate(-w) translate([a, r - gap / 2 - lower(w)]) square([b - a, up]);
+  function under(i) = is_list(deep) ? deep[i % 2] : deep;
+  function beside(i) = is_list(spare) ? spare[i % 2] : spare;
+  function lower(w, i) = under(i) * max(0, min(1, (w - 6) / 6));      // nothing while the hooks are in their slits
+  module sweep(i, a, b, from, to, up) for (k = [0:7]) hull() for (w = [from + (to - from) * k / 8, from + (to - from) * (k + 1) / 8])
+    translate([0, -r]) rotate(-w) translate([a, r - gap / 2 - lower(w, i)]) square([b - a, up]);
   difference() {
     offset(delta = -inset) polygon(P);
-    for (i = [0:n - 1]) let(s = right(i), far = at(s + neck + spare, turn + 2)) tw_side(P, i) {
-      sweep(s - stop, s + neck + spare, 0, turn + 2, 20);                // the right neck of the neighbour, all the way
-      sweep(s - neck - spare, s + neck + spare, turn - 4, turn + 2, 20); // and its petal, while the tile is pressed down
+    for (i = [0:n - 1]) let(s = right(i), room = beside(i), far = at(s + neck + room, turn + 2)) tw_side(P, i) {
+      sweep(i, s - stop, s + neck + room, 0, turn + 2, 20);                // the right neck of the neighbour, all the way
+      sweep(i, s - neck - room, s + neck + room, turn - 4, turn + 2, 20); // and its petal, while the tile is pressed down
       translate([left(i) - stop, -gap / 2]) square([neck + ramp, 5]);
-      translate([far[0] - 1, far[1] - gap / 2 - deep]) square([edge, edge]);     // what is left of the corner
+      translate([far[0] - 1, far[1] - gap / 2 - under(i)]) square([edge, edge]);     // what is left of the corner
     }
   }
   for (i = is_undef(hooks) ? [0:n - 1] : hooks) tw_side(P, i) {
