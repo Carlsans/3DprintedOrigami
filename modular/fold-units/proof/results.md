@@ -237,7 +237,7 @@ rests past, or short of, the angle it needs by 11°.
 
 ## Icosahedron of 30 small units (2026-12-25)
 
-[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Printed on 2026-12-25: 3 units drawn 0.08 mm thinner fit into each other but need some force; 0.18 mm thinner is a little loose. The full plate has 0.08.
+[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Printed on 2026-12-25: 3 units drawn 0.08 mm thinner fit into each other but need some force; 0.18 mm thinner is a little loose. The full plates have 0.08.
 "Line width" is how much every line comes out fatter (+) or thinner (-) than drawn, all round.
 
 | Test | Line width, mm | Result |
@@ -263,5 +263,8 @@ rests past, or short of, the angle it needs by 11°.
 | **Last unit into a loose ball of 29**, cupped in one hand, two sides click, the other two squeezed in | 0 | in: 0.35 mm open, 7.4 N to press, 10.0 N on a hook, bending 1.3 % |
 | Finished ball, knocked with 1 N on every unit, let go without friction | 0 | **just not true**: edges 0.39 mm, corners 0.55 mm out (limit 0.5) |
 | Finished ball, one unit pushed with 5 N, six ways (pull, push, slide, lift a corner, twist, twist back) | 0 | comes back every time, to 0.42 to 0.54 mm; the two twists hadn't quite come to rest |
+| Last unit, four neighbours held still, sides squeezed in one by one | -0.08 | in: 0.29 mm open, 7.7 N on a hook, bending 1.9 % |
+| same, but the last unit is drawn 0.1 mm thinner than the others | others +0.03, last -0.07 | in: 0.39 mm open, 10.0 N on a hook, bending 1.9 % (with an equal last unit: not in) |
+| Finished ball, knocked with 1 N on every unit, let go without friction | -0.08 | **not true**: edges 0.74 mm, corners 1.07 mm out (limit 0.5) |
 
 Not done: the loose ball with thinner or fatter lines, and with other starting positions.

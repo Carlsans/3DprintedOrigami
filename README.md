@@ -315,10 +315,16 @@ So the printed slits come out tighter than drawn: only the widest worked with ev
 
 #### Icosahedron of 30 small units
 
-**To print: [`icosa-plate-9.stl`](modular/icosahedron/icosa-plate-9.stl)**, 9 units, 192 x 193 mm, 15 g, 2 layers of 0.3 mm. Three of these plates and the first 3 units make the 30.
+**To print**, 2 layers of 0.3 mm. All plates have the same units, only packed differently:
+
+| Plate | Size | Between units | Slicer |
+|---|---|---|---|
+| **[`icosa-plate-12.stl`](modular/icosahedron/icosa-plate-12.stl)**, 20 g | 201.5 x 201.5 mm | 1 mm | set the solid infill to **0°**: the creases lie near 45°, and lines along a crease make it weak |
+| [`icosa-plate-11.stl`](modular/icosahedron/icosa-plate-11.stl), 18 g | 200 x 200 mm | 1.5 mm | as usual (45°) |
+| [`icosa-plate-9.stl`](modular/icosahedron/icosa-plate-9.stl), 15 g | 192 x 193 mm | 5 mm | as usual (45°) |
 
 **The fit, printed on 2026-12-25 (PETG):** units drawn 0.08 mm thinner all round ([first 3](modular/icosahedron/icosa-try-3.stl)) fit into each other but need some force; 0.18 mm
-thinner ([one round hole](modular/icosahedron/icosa-try-3b.stl)) is a little loose. The plate has 0.08. All 30 make a star on an icosahedron, about 165 mm across. The [unit](modular/icosahedron/icosa-unit.scad) has sides of 50 mm, hooks of 3.5 mm, and the
+thinner ([one round hole](modular/icosahedron/icosa-try-3b.stl)) is a little loose. The plates have 0.08. All 30 make a star on an icosahedron, about 165 mm across. The [unit](modular/icosahedron/icosa-unit.scad) has sides of 50 mm, hooks of 3.5 mm, and the
 tooth and slit that stayed in the joint test. It doesn't fit the units of the star of 12.
 
 Fold every unit towards its smooth side until the wings stand at about 112°. Hold it a little towards its two tips, turn it about 20° to the left, press it down, and keep
@@ -334,6 +340,10 @@ What the simulator says so far:
 * **The last unit goes in** with its four neighbours held still: 0.09 mm open, at most 10 N (the limit), bending 1.9 %. It also goes into a loose ball of 29, cupped in
   one hand: 0.35 mm open, 10 N, bending 1.3 %. Both with lines exactly as drawn.
 * **The finished ball just misses:** its edges close to 0.39 mm, but a corner ends up 0.55 mm out of place and the limit is 0.5.
+* **Lines that really print 0.08 mm thinner make the ball looser:** its edges then rest 0.74 mm open and corners 1.07 mm out of place. The printer's fat lines should bring it
+  back towards the first figures; the printed units needed some force, so they aren't that thin.
+* **A looser unit helps as the last one:** with lines 0.03 mm too fat the last unit jams, but one drawn 0.1 mm thinner goes in there, 0.39 mm open at 10 N
+  (neighbours held still).
 * **The line width of the printer matters:** if the lines come out 0.03 mm fatter than meant, the last unit jams. If they come out 0.05 mm thinner, a pair opens at 8 N in one
   of two tests. At 0.18 mm thinner a hook needs only 1 N and three units still hold 8 N, but up to 1.8 mm open, and a pair opens in one of two tests.
 * **Why the unit is new:** the wings of 30 units are folded more steeply than those of 12, and with the old unit two sides land on top of the neighbours' hooks. The new one
