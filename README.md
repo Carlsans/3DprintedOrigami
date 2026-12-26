@@ -315,13 +315,17 @@ So the printed slits come out tighter than drawn: only the widest worked with ev
 
 #### Icosahedron of 30 small units
 
-**Printed on 2026-12-25:** the first 3 units ([`icosa-try-3.stl`](modular/icosahedron/icosa-try-3.stl), drawn 0.08 mm thinner all round) fit into each other but need some force.
-**Next to print: [`icosa-try-3b.stl`](modular/icosahedron/icosa-try-3b.stl)**, 3 units drawn 0.18 mm thinner, with one round hole each; 192 x 61 mm, 5 g, 2 layers of 0.3 mm.
-The other 27 wait for the one that fits. All 30 make a star on an icosahedron, about 165 mm across. The [unit](modular/icosahedron/icosa-unit.scad) has sides of 50 mm, hooks of 3.5 mm, and the
+**To print: [`icosa-plate-9.stl`](modular/icosahedron/icosa-plate-9.stl)**, 9 units, 192 x 193 mm, 15 g, 2 layers of 0.3 mm. Three of these plates and the first 3 units make the 30.
+
+**The fit, printed on 2026-12-25 (PETG):** units drawn 0.08 mm thinner all round ([first 3](modular/icosahedron/icosa-try-3.stl)) fit into each other but need some force; 0.18 mm
+thinner ([one round hole](modular/icosahedron/icosa-try-3b.stl)) is a little loose. The plate has 0.08. All 30 make a star on an icosahedron, about 165 mm across. The [unit](modular/icosahedron/icosa-unit.scad) has sides of 50 mm, hooks of 3.5 mm, and the
 tooth and slit that stayed in the joint test. It doesn't fit the units of the star of 12.
 
 Fold every unit towards its smooth side until the wings stand at about 112°. Hold it a little towards its two tips, turn it about 20° to the left, press it down, and keep
-pressing while you twist it to the right. Stop when it gets stiff, then squeeze the sides in one at a time.
+pressing while you twist it to the right. Keep twisting until every side clicks. Only the last
+unit is different: cup the ball in one hand, stop twisting when two sides click, and squeeze in the other two one at a time.
+
+Two rules build the ball: **three units meet at every point, five at every hollow.** It ends with 20 points and 12 hollows. Half built it is loose, so hold it.
 
 What the simulator says so far:
 

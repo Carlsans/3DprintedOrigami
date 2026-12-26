@@ -237,7 +237,7 @@ rests past, or short of, the angle it needs by 11°.
 
 ## Icosahedron of 30 small units (2026-12-25)
 
-[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Printed on 2026-12-25: 3 units drawn 0.08 mm thinner fit into each other but need some force; next try 0.18 mm thinner.
+[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Printed on 2026-12-25: 3 units drawn 0.08 mm thinner fit into each other but need some force; 0.18 mm thinner is a little loose. The full plate has 0.08.
 "Line width" is how much every line comes out fatter (+) or thinner (-) than drawn, all round.
 
 | Test | Line width, mm | Result |
