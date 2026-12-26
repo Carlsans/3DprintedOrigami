@@ -237,7 +237,7 @@ rests past, or short of, the angle it needs by 11°.
 
 ## Icosahedron of 30 small units (2026-12-25)
 
-[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Nothing here is printed yet.
+[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Printed on 2026-12-25: 3 units drawn 0.08 mm thinner fit into each other but need some force; next try 0.18 mm thinner.
 "Line width" is how much every line comes out fatter (+) or thinner (-) than drawn, all round.
 
 | Test | Line width, mm | Result |
@@ -256,7 +256,12 @@ rests past, or short of, the angle it needs by 11°.
 | same | -0.08 | hold, 1.16 mm |
 | Second unit goes in | 0 / -0.05 / -0.08 | in: 0.21 / 0.14 / 0.17 mm open, 7.4 to 7.8 N to press, 3.4 / 2.7 / 2.1 N on a hook, bending at most 2.2 % |
 | Third unit goes in | 0 / -0.05 / -0.08 | in: 0.29 / 0.21 / 0.21 mm open, 7.4 to 7.8 N to press, 5.8 / 4.6 / 3.5 N on a hook, bending at most 2.4 % |
+| Three units, same push, two runs | -0.14 | hold, 1.50 mm |
+| same | -0.18 | hold, 1.78 mm |
+| Two units, same push, two runs | -0.18 | **one of two opens** (the other 1.14 mm) |
+| Second / third unit goes in | -0.18 | in: 0.17 / 0.17 mm open, 7.4 N to press, 0.9 / 1.0 N on a hook, bending 2.0 % |
+| **Last unit into a loose ball of 29**, cupped in one hand, two sides click, the other two squeezed in | 0 | in: 0.35 mm open, 7.4 N to press, 10.0 N on a hook, bending 1.3 % |
 | Finished ball, knocked with 1 N on every unit, let go without friction | 0 | **just not true**: edges 0.39 mm, corners 0.55 mm out (limit 0.5) |
-| Finished ball, one unit pulled, and slid sideways, with 5 N | 0 | comes back to 0.44 mm both times |
+| Finished ball, one unit pushed with 5 N, six ways (pull, push, slide, lift a corner, twist, twist back) | 0 | comes back every time, to 0.42 to 0.54 mm; the two twists hadn't quite come to rest |
 
-Still running or not done: the last unit into a loose ball of 29, and the other four pushes on the ball.
+Not done: the loose ball with thinner or fatter lines, and with other starting positions.
