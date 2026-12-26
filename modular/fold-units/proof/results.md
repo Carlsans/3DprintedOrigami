@@ -266,5 +266,8 @@ rests past, or short of, the angle it needs by 11°.
 | Last unit, four neighbours held still, sides squeezed in one by one | -0.08 | in: 0.29 mm open, 7.7 N on a hook, bending 1.9 % |
 | same, but the last unit is drawn 0.1 mm thinner than the others | others +0.03, last -0.07 | in: 0.39 mm open, 10.0 N on a hook, bending 1.9 % (with an equal last unit: not in) |
 | Finished ball, knocked with 1 N on every unit, let go without friction | -0.08 | **not true**: edges 0.74 mm, corners 1.07 mm out (limit 0.5) |
+| Finished ball, one unit pushed with 5 N, three ways | -0.08 | pull and push come back to 0.76 and 0.86 mm; after a twist it stays 1.09 mm open: **just over the limit** (1.0) |
+| Last unit into a loose ball of 29, cupped in one hand | -0.08 | all four sides click, 8.5 N to press, 6.0 N on a hook, bending 1.4 %, but it settles at 0.61 mm: **just over the limit** (0.5) |
+| 54 mm unit, last one into a loose ball of 29 | 0 | **not in**: two sides stay 0.6 and 1.0 mm short, 2.5 mm open after |
 
-Not done: the loose ball with thinner or fatter lines, and with other starting positions.
+Not done: the loose ball with other starting positions, and with fatter lines.
