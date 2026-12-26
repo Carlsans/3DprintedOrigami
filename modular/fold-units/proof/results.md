@@ -253,7 +253,10 @@ rests past, or short of, the angle it needs by 11°.
 | same | +0.03 | hold, 0.64 mm |
 | Three units, same push, two runs | 0 | hold, 0.70 mm |
 | same | -0.05 | hold, 0.96 mm |
+| same | -0.08 | hold, 1.16 mm |
+| Second unit goes in | 0 / -0.05 / -0.08 | in: 0.21 / 0.14 / 0.17 mm open, 7.4 to 7.8 N to press, 3.4 / 2.7 / 2.1 N on a hook, bending at most 2.2 % |
+| Third unit goes in | 0 / -0.05 / -0.08 | in: 0.29 / 0.21 / 0.21 mm open, 7.4 to 7.8 N to press, 5.8 / 4.6 / 3.5 N on a hook, bending at most 2.4 % |
 | Finished ball, knocked with 1 N on every unit, let go without friction | 0 | **just not true**: edges 0.39 mm, corners 0.55 mm out (limit 0.5) |
-| Finished ball, one unit pulled with 5 N | 0 | comes back to 0.44 mm |
+| Finished ball, one unit pulled, and slid sideways, with 5 N | 0 | comes back to 0.44 mm both times |
 
-Still running or not done: the last unit into a loose ball of 29, the other five pushes on the ball, and the second and third unit going in.
+Still running or not done: the last unit into a loose ball of 29, and the other four pushes on the ball.

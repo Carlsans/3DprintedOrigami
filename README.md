@@ -322,12 +322,14 @@ tooth and slit that stayed in the joint test. It doesn't fit the units of the st
 Fold every unit towards its smooth side until the wings stand at about 112°. Hold it a little towards its two tips, turn it about 20° to the left, press it down, and keep
 pressing while you twist it to the right. Stop when it gets stiff, then squeeze the sides in one at a time.
 
-What the simulator says so far (how the second and third unit go in isn't tested yet):
+What the simulator says so far:
 
+* **The first 3 units go together and hold.** The second and third go in with 7 to 8 N to press and 2 to 6 N on a hook, and click home by twisting alone. Three together
+  hold when a corner is pushed with 8 N. The same with lines 0.05 and 0.08 mm thinner.
 * **The last unit goes in** with its four neighbours held still: 0.09 mm open, at most 10 N (the limit), bending 1.9 %. Going into a loose ball of 29 is still being tested.
 * **The finished ball just misses:** its edges close to 0.39 mm, but a corner ends up 0.55 mm out of place and the limit is 0.5.
 * **The line width of the printer matters:** if the lines come out 0.03 mm fatter than meant, the last unit jams. If they come out 0.05 mm thinner, a pair opens at 8 N in one
-  of two tests, but three units together hold in both. The 3 units are drawn 0.08 mm thinner all round, a guess for the printer that made the star of 12.
+  of two tests. The 3 units are drawn 0.08 mm thinner all round, a guess for the printer that made the star of 12.
 * **Why the unit is new:** the wings of 30 units are folded more steeply than those of 12, and with the old unit two sides land on top of the neighbours' hooks. The new one
   has a deeper way in on two sides.
 * **Flat triangles were tried too,** 20 of them with two hooks a side. The last one goes in with 3 N on a hook, but a pair opens at 4 to 8 N and the ball ends up 1 to 2 mm out of

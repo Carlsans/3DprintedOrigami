@@ -165,6 +165,11 @@ class Last:
             return out + [(-(k + 1) / 2, -press) for k in range(16)]
         return out + [(-past * (k + 1) / 3, -press) for k in range(3)]
 
+    def met(self):
+        """The sides of the last piece that have a neighbour: with only some of the others there, not all do."""
+        f = self.at.F[0]
+        return [i for i in range(len(f)) if (f[(i + 1) % len(f)], f[i]) in self.at.beside]
+
     def short(self, X, i):
         """How far side i of the last piece still has to slide along its neighbour, mm, and the
         points where finger and thumb push the two past each other, and which way."""
@@ -205,7 +210,7 @@ class Last:
         s, done = self.s, []
         s.pull[self.mid] = 0                                               # the hand has let go of the middle
         for again in range(3):
-            todo = [i for i in range(len(self.at.F[0])) if self.short(X, i)[0] > 0.3]
+            todo = [i for i in self.met() if self.short(X, i)[0] > 0.3]
             if not todo:
                 break
             for i in todo:
@@ -221,7 +226,7 @@ class Last:
                 X = s.step(X, iters=40, tol=1e-3)
                 self.keep(X)
                 done.append((i, float(n)))
-                self.say(f"side {i} squeezed with {n:.0f} N: {self.short(X, i)[0]:.2f} mm short; all sides: {' '.join('%.2f' % self.short(X, j)[0] for j in range(len(self.at.F[0])))}")
+                self.say(f"side {i} squeezed with {n:.0f} N: {self.short(X, i)[0]:.2f} mm short; all sides: {' '.join('%.2f' % self.short(X, j)[0] for j in self.met())}")
         return X, done
 
     def put_in(self, way):
@@ -285,7 +290,7 @@ class Last:
             trace.append([round(float(v), 2) for v in (a, z, f, abs(t), self.turned(X))])       # hand's turn and height, N, N mm, still to go
             self.keep(X)
             pairs = ((0, 2),) if self.full else ((0, 2), (1, 3))               # with all the others held it may be either two
-            if self.cup and a < 6 and min(max(self.short(X, i)[0], self.short(X, j)[0]) for i, j in pairs if j < len(self.at.F[0])) < 0.1:     # the two held sides have clicked: twisting on only pushes against the stop
+            if self.cup and a < 6 and min(max(self.short(X, i)[0], self.short(X, j)[0]) for i, j in pairs if {i, j} <= set(self.met())) < 0.1:     # the two held sides have clicked: twisting on only pushes against the stop
                 twist = max(twist, abs(t))
                 self.say(f"the two held sides click at {a:.1f} degrees; at most {twist / arm:.1f} N on each hook so far")
                 break
@@ -303,7 +308,7 @@ class Last:
                 break
         squeezed, twisted = [], len(self.frames)
         if self.full or self.pinch:
-            self.say("twisted home; still short: " + " ".join("%.2f" % self.short(X, j)[0] for j in range(len(self.at.F[0]))) + " mm")
+            self.say("twisted home; still short: " + " ".join("%.2f" % self.short(X, j)[0] for j in self.met()) + " mm")
             X, squeezed = self.squeeze(X)
             bend = max(bend, self.bend(X))
         s.pull[:] = 0
