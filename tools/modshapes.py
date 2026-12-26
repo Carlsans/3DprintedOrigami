@@ -31,6 +31,7 @@ class Place:
 
     def __init__(self, solid, L):
         self.V, F = ph.solid(solid, L)
+        self.L = L
         self.F = [f[:1] + f[:0:-1] for f in F]                       # counter-clockwise seen from inside
         self.N = [ph.face_normal(self.V, f) for f in F]
         self.C = [self.V[f].mean(0) for f in F]
@@ -40,6 +41,10 @@ class Place:
         """Leave out all faces but these."""
         self.F, self.N, self.C = ([q[k] for k in keep] for q in (self.F, self.N, self.C))
         self.beside = {(f[i], f[(i + 1) % len(f)]): k for k, f in enumerate(self.F) for i in range(len(f))}
+
+    def outline(self, k):
+        """Corners of the flat piece k."""
+        return polygon(len(self.F[k]), self.L)
 
     def angle(self):
         """Between two faces, degrees (the same all over for the solids used here)."""
@@ -59,7 +64,16 @@ class Place:
 
 # One square with a fold from corner to corner, a unit on every edge of these. As in every
 # Sonobe model, a pyramid of three wings stands on each triangle, and wings meet at 90 degrees.
+# fold30-105: rhombic units instead, with 105 degrees at the tips: lower pyramids, a flatter fold.
 FOLDED = {"fold3": "dihedron", "fold6": "tetrahedron", "fold12": "octahedron", "fold30": "icosahedron"}
+
+
+def is_folded(solid):
+    return solid.split("-")[0] in FOLDED
+
+
+def tip_of(solid):
+    return float((solid.split("-") + ["90"])[1])
 
 
 class Wings(Place):
@@ -67,8 +81,9 @@ class Wings(Place):
     the pyramids left and right of it. L: side of the square."""
 
     def __init__(self, name, L):
-        V, F = ph.solid(FOLDED[name], L * math.sqrt(2))
-        T = ph.tips(V, F, 90)
+        self.tip, self.L = tip_of(name), L
+        V, F = ph.solid(FOLDED[name.split("-")[0]], 2 * L * math.sin(math.radians(self.tip / 2)))
+        T = ph.tips(V, F, self.tip)
         self.V, self.F = np.vstack([V, T]), []
         left = {(f[i], f[(i + 1) % 3]): len(V) + k for k, f in enumerate(F) for i in range(3)}
         for (a, b), tip in left.items():
@@ -87,8 +102,15 @@ class Wings(Place):
         self.F = [self.F[k] for k in keep]
         self._sides()
 
+    def outline(self, k):
+        w = math.radians(self.tip / 2)
+        return self.L * np.array([(math.sin(w), 0), (0, math.cos(w)), (-math.sin(w), 0), (0, -math.cos(w))])
+
     def angle(self):
-        return 90.0
+        f = self.F[0]
+        g = self.beside[(f[1], f[0])]
+        i = self.F[g].index(f[1])
+        return 180 - math.degrees(math.acos(np.clip(self.W[0][0] @ self.W[g][i // 2], -1, 1)))
 
     def fold(self, k=0):
         """Degrees the unit is folded; + : a ridge seen from outside, - : a valley."""
@@ -111,7 +133,7 @@ class Wings(Place):
         wing turned in its own plane instead, as it has to go through the slits (the sheet
         can't do that without twisting a little)."""
         p = np.asarray(p, float)
-        a = np.arcsin(np.clip(2 * up / (P[0] @ P[0]) ** 0.5, -0.9, 0.9))
+        a = np.arcsin(np.clip(2 * up / (P[1] @ P[1]) ** 0.5, -0.9, 0.9))
         C, N = self.C[k], self.N[k]
         c = unit(self.V[self.F[k][0]] - C)
         d = np.outer(p[:, 0], c)
@@ -129,7 +151,7 @@ class Wings(Place):
 
 
 def place(solid, L):
-    return Wings(solid, L) if solid in FOLDED else Place(solid, L)
+    return Wings(solid, L) if is_folded(solid) else Place(solid, L)
 
 
 def along(profile, s):
@@ -191,7 +213,7 @@ def ends(M, X, X0):
     at, out = M.place, []
     for k, f in enumerate(at.F):
         n, V = len(f), M.pieces[k].V
-        P = polygon(n, M.L)
+        P = at.outline(k)
         row = []
         for i in range(n):
             side = []
@@ -275,16 +297,15 @@ def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=
     t = thickness(defines)
     flats, pieces = {}, []
     for k, f in enumerate(at.F):
-        n = len(f)
-        P = polygon(n, L)
-        n = (n, k in keys)
+        P = at.outline(k)
+        n = (len(f), k in keys)
         if n not in flats:
-            o = ms.outlines(scad, [f"sides={n[0]}", f"edge={L}", *defines, *(key if n[1] else ())], at=0.1, inset=t / 2)
+            o = ms.outlines(scad, [f"sides={n[0]}", f"edge={L}", *([f"tip={at.tip}"] if tip_of(solid) != 90 else []), *defines, *(key if n[1] else ())], at=0.1, inset=t / 2)
             assert len(o) == 1, "the piece falls apart"
             U = (np.roll(P, -1, 0) - P) / L
             busy = [(p + q) / 2 + u * x + np.array([u[1], -u[0]]) * y for p, q, u in zip(P, np.roll(P, -1, 0), U) for x in hooked(o[0][0], p, q, u) for y in (-2, 0, 2)]
             folds = ()
-            if solid in FOLDED:                                          # the crease: one layer left of the two
+            if is_folded(solid):                                         # the crease: one layer left of the two
                 cuts = []
                 for ring in (o[0][0], *o[0][1]):
                     for p, q in zip(ring, np.roll(ring, -1, 0)):
@@ -293,14 +314,14 @@ def crossing(solid, L, scad, defines=(), h=3.5, fine=1.0, keys=(), key=(), near=
                 cuts = sorted(cuts)
                 folds = [((a + 0.02, 0.0), (b - 0.02, 0.0)) for a, b in zip(cuts[::2], cuts[1::2])]      # from slot to slot
             flats[n] = ms.meshed(*o[0], folds, h=h, fine=fine, t=t, crease=t / 2, groove=GROOVE, busy=busy)
-            if solid in FOLDED:                                          # no triangle may reach over the crease
+            if is_folded(solid):                                         # no triangle may reach over the crease
                 y = flats[n].V[flats[n].T][:, :, 1]
                 assert not ((y.min(1) < -0.06) & (y.max(1) > 0.06)).any(), "triangles across the crease"
         m = flats[n]
         pieces.append((m, at.lay(k, m.V, P)))
     M = ms.Model(pieces)
     M.place, M.L = at, L
-    M.corner = [[M.at[k] + int(np.argmin(np.linalg.norm(flats[len(f), k in keys].V - p, axis=1))) for p in polygon(len(f), L)] for k, f in enumerate(at.F)]
+    M.corner = [[M.at[k] + int(np.argmin(np.linalg.norm(flats[len(f), k in keys].V - p, axis=1))) for p in at.outline(k)] for k, f in enumerate(at.F)]
     return M
 
 
@@ -321,11 +342,11 @@ class WayIn:
         shape = {}
         for n in [("last", len(at.F[0])), *{len(f) for f in at.F}]:
             last = isinstance(n, tuple)
-            o = ms.outlines(scad, [f"sides={n[1] if last else n}", f"edge={L}", *defines, *((key or ()) if last else ())], at=0.1, inset=0.0)
+            o = ms.outlines(scad, [f"sides={n[1] if last else n}", f"edge={L}", *([f"tip={at.tip}"] if tip_of(solid) != 90 else []), *defines, *((key or ()) if last else ())], at=0.1, inset=0.0)
             assert len(o) == 1, "the piece falls apart"
             shape[n if not last else "last"] = [Path(np.vstack([c, c[:1]])) for c in (o[0][0], *o[0][1])]
         inside = lambda n, q: shape[n][0].contains_points(q) & ~np.any([h.contains_points(q) for h in shape[n][1:]], axis=0) if len(shape[n]) > 1 else shape[n][0].contains_points(q)
-        folded, f = solid in FOLDED, at.F[0]
+        folded, f = is_folded(solid), at.F[0]
         s = np.arange(-22, 22, 0.1)
         self.way = np.zeros((len(turns), len(lifts)))
         half = (thick or thickness(defines)) / 2
@@ -336,10 +357,10 @@ class WayIn:
             a, b = f[e], f[(e + 1) % len(f)]
             g = at.beside[(b, a)]
             j = at.F[g].index(b)
-            o1, a1, b1 = self._frame(lambda p: at.lay(g, p, polygon(len(at.F[g]), L)), 1 if j < 2 else -1)
+            o1, a1, b1 = self._frame(lambda p: at.lay(g, p, at.outline(g)), 1 if j < 2 else -1)
             N1 = at.W[g][j // 2] if folded else at.N[g]
             mid, d = (at.V[a] + at.V[b]) / 2, unit(at.V[b] - at.V[a])
-            P = polygon(len(f), L)
+            P = at.outline(0)
             for i, turn in enumerate(turns):
                 c, k = np.cos(-np.radians(turn)), np.sin(-np.radians(turn))
                 for l, z in enumerate(lifts):

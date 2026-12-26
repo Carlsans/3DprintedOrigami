@@ -31,8 +31,8 @@ class Shot:
         self.X0, self.part, self.T = d["X0"].astype(float), d["part"], d["tris"]
         F = d["frames"].astype(float)
         self.last = "last" in self.r
-        self.all = UNITS.get(self.r["solid"]) or len(ph.solid(self.r["solid"], 1.0)[1])
-        self.word = "unit" if self.r["solid"] in UNITS else "tile"
+        self.all = UNITS.get(self.r["solid"].split("-")[0]) or len(ph.solid(self.r["solid"], 1.0)[1])
+        self.word = "unit" if self.r["solid"].split("-")[0] in UNITS else "tile"
         # a finished model floats free: every picture is turned back to how it started
         self.F = F[:self.r["home_frame"] + 1] if self.last else [foldsim.kabsch(X, self.X0) for X in F]
         me = self.part == 0

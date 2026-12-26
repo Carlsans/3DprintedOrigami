@@ -139,11 +139,12 @@ class Solid:
     """Where the corners belong, from tools/polyhedra.py alone."""
 
     def __init__(self, X0, part, solid, L):
-        self.folded = solid in BASE
+        base, tip = (solid.split("-") + ["90"])[:2]                          # fold30-105: rhombic units with 105 degrees at the tips
+        self.folded, self.tip = base in BASE, float(tip)
         if self.folded:                                                    # a corner of a cube stands on every triangle, the units over its sides
-            a = L * 2 ** 0.5
-            V, B = ph.solid(BASE[solid], a)
-            T = [V[f].mean(0) + a / 6 ** 0.5 * ph.face_normal(V, f) for f in B]
+            a = 2 * L * np.sin(np.radians(self.tip / 2))                   # or a lower point, if the units are rhombic
+            V, B = ph.solid(BASE[base], a)
+            T = [V[f].mean(0) + (L * L - a * a / 3) ** 0.5 * ph.face_normal(V, f) for f in B]
             tip = {(f[i], f[(i + 1) % 3]): len(V) + k for k, f in enumerate(B) for i in range(3)}
             F = [(a, tip[a, b], b, tip[b, a]) for a, b in tip if a < b]
             V = np.vstack([V, T])
@@ -282,12 +283,19 @@ def check(name, change=None, log=print, play=True):
             bad.append(what)
 
     f0 = C.face[0]
-    angle = 90.0
+    angle, shape = 90.0, []
+    if C.folded and C.tip != 90:                                           # between the wings that meet at a side
+        shape = [f"tip={C.tip}"]
+        f1 = next(f for f in C.face[1:] if len({f0[0], f0[1]} & set(f)) == 2)
+        n0 = np.cross(C.V[f0[1]] - C.V[f0[0]], C.V[f0[2]] - C.V[f0[0]])
+        other = f1[1] if f1[1] in f0[:2] else f1[3]
+        n1 = np.cross(C.V[other] - C.V[f1[0]], C.V[f1[2]] - C.V[f1[0]]) * (1 if other == f1[1] else -1)
+        angle = 180 - np.degrees(np.arccos(n0 @ n1 / np.linalg.norm(n0) / np.linalg.norm(n1)))
     if not C.folded:
         f1 = next(f for f in C.face[1:] if len(set(f) & set(f0)) == 2)
         n0, n1 = (ph.face_normal(C.V, f) for f in (f0, f1))
         angle = 180 - np.degrees(np.arccos(n0 @ n1))
-    A, t = area(len(f0), r["edge"], r["sizes"], angle, os.path.join(os.path.dirname(FOLD), r.get("scad") or os.path.basename(FOLD)) if C.folded else SCAD, C.folded)
+    A, t = area(len(f0), r["edge"], [*shape, *r["sizes"]], angle, os.path.join(os.path.dirname(FOLD), r.get("scad") or os.path.basename(FOLD)) if C.folded else SCAD, C.folded)
     crease = C.crease(X0, part, S.H)
     me = T[part[T[:, 0]] == 0]
     mesh = 0.5 * np.linalg.norm(np.cross(X0[me[:, 1]] - X0[me[:, 0]], X0[me[:, 2]] - X0[me[:, 0]]), axis=1).sum()

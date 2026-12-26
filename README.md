@@ -262,7 +262,8 @@ the twist lock of the tiles on its four sides, **two hooks on each**. One unit s
 three wings make a pyramid on every triangle. **The wings always meet at a right angle**, so
 [one drawing](modular/fold-units/foldunit.scad) fits every model; only the number of units and the fold differ.
 
-**Version 2** has the joint that stayed in the [joint test](#joint-test): tooth 1.3 mm, slit 0.8 mm. The units themselves aren't printed yet. The first
+**Version 2** has the joint that stayed in the [joint test](#joint-test): tooth 1.3 mm, slit 0.8 mm. **Printed on 2026-12-25: the star of 12 goes
+together, but it is stiff, sits a little askew at the joints and comes apart when pressed from the side.** Why, and what to do: [room test](#room-test). The first
 version (tooth and slit 0.7 mm) was printed on 2026-12-24: 3 units went together but didn't stay, and even 2 came apart.
 
 | Units | Model | Wings, as you fold them | Simulated |
@@ -311,6 +312,21 @@ Printed on 2026-12-25 (PETG, 2 layers of 0.3 mm):
 | **Tooth 1.6 mm** | doesn't go together reliably | doesn't go together reliably | works |
 
 So the printed slits come out tighter than drawn: only the widest worked with every tooth. An even wider one wasn't tried.
+
+#### Room test
+
+**[`room-test.stl`](modular/joint-test/room-test.stl)**: 3 pairs like those of the joint test, 191 x 63 mm, 6 g. In the printed star the neighbour's tab has
+only 0.16 mm of room between its stop and the tooth. If every line comes out 0.1 mm fat, it doesn't fit: it rides up on the tooth. These pairs have
+more room: 1 round hole 0.3 mm more, 2 holes 0.5 mm, 3 holes 0.7 mm. Tooth and slit are the best ones of the joint test.
+
+What the simulator says about two units, with the lines printed fat (without friction; at most 0.5 mm open is home):
+
+| | 0.05 mm fat | 0.1 mm fat |
+|---|---|---|
+| As printed | 0.42 mm open, holds 8 N | **4.5 mm open, comes apart at 4 N** |
+| 0.3 mm more room | 0.37 mm, holds 8 N | 0.29 mm, holds 8 N, bends 2.8 % on the way in (limit 2.5) |
+| 0.5 mm more room | 0.59 mm, holds 8 N | 0.30 mm, holds 8 N |
+| 0.7 mm more room | 0.88 mm, holds 8 N | 0.56 mm, holds 8 N |
 
 #### Next test plate
 

@@ -55,8 +55,12 @@ function tw_polygon(n, edge) = let(r = edge / 2 / sin(180 / n)) [for (k = [0:n -
 // how much of a line across it a sheet t thick takes when it is met at this angle
 function tw_need(t, angle) = t * (1 + abs(cos(angle))) / sin(angle);
 
+// a rhombus with its crease along the x axis; tip: the angle at the two corners beside it, degrees; 90: a square
+function tw_rhombus(edge, tip) = let(a = edge * sin(tip / 2), b = edge * cos(tip / 2)) [[a, 0], [0, b], [-a, 0], [0, -b]];
+
+// at the point of the side nearest to the middle of the piece: the middle of the side, but not of a rhombus
 module tw_side(P, i) let(a = P[i], b = P[(i + 1) % len(P)], d = b - a)
-  translate((a + b) / 2) rotate(atan2(d[1], d[0])) mirror([0, 1]) children();
+  translate(a - d * (a * d) / (d * d)) rotate(atan2(d[1], d[0])) mirror([0, 1]) children();
 
 module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, play = tw_play, flare = tw_flare, lead = tw_lead,
                    bite = tw_bite, ramp = tw_ramp, loose = tw_loose, stop = tw_stop, room = tw_room, ear = tw_ear, up = tw_up, near = tw_near, round = tw_round, out = tw_out, blunt = tw_blunt) {
@@ -97,7 +101,8 @@ module twist_shape(n, edge, angle, t = 0.6, neck = tw_neck, petal = tw_petal, pl
 // away under it), from above into the left one (its petal is higher at the mouth). turn: how far
 // the tile is twisted when it is pressed down, degrees. deep: how much lower the way in is while
 // the tile is still turned, for folded units: their wings can't turn as freely as flat tiles.
-// hooks: only on these sides, such as [0]; without it on all.
+// hooks: only on these sides, such as [0]; without it on all. tip: a rhombus instead of a polygon;
+// shift: its hooks stand this much further from the tips.
 tw_spread = 14;
 tw_turn = 20;
 tw_deep = 2.5;
@@ -106,31 +111,31 @@ tw2_play = 0.2;      // with 0.7 and 0.1 two units came apart
 
 module twist2_shape(n, edge, angle, t = 0.6, neck = 4, petal = tw_petal, play = tw2_play, flare = 0.5, lead = 1.5, bite = tw2_bite, ramp = tw_ramp,
                     loose = tw_loose, stop = tw_stop, near = tw_near, round = tw_round, spread = tw_spread, turn = tw_turn,
-                    spare = 0.5, deep = tw_deep, hooks = undef) {
-  P = tw_polygon(n, edge);
-  r = edge / 2 / tan(180 / n);
+                    spare = 0.5, deep = tw_deep, hooks = undef, tip = undef, shift = 0) {
+  P = is_undef(tip) ? tw_polygon(n, edge) : tw_rhombus(edge, tip);
+  r = is_undef(tip) ? edge / 2 / tan(180 / n) : edge / 2 * sin(tip);
   need = tw_need(t, angle);
   gap = need + play;
   inset = need / 2 + near;
-  s = spread;
+  function left(i) = (i % 2 == 0 ? -shift : shift) - spread;           // where the two hooks of a side stand
+  function right(i) = left(i) + 2 * spread;
   function ring(x, q) = sqrt(max(0, r * r + q * q - x * x)) - r;       // height at x of the circle through (q, 0)
   function at(q, w) = [q * cos(w) + r * sin(w), r * cos(w) - q * sin(w) - r];
   lock = bite - need / 2;
-  far = at(s + neck + spare, turn + 2);
   function lower(w) = deep * max(0, min(1, (w - 6) / 6));            // nothing while the hooks are in their slits
   module sweep(a, b, from, to, up) for (k = [0:7]) hull() for (w = [from + (to - from) * k / 8, from + (to - from) * (k + 1) / 8])
     translate([0, -r]) rotate(-w) translate([a, r - gap / 2 - lower(w)]) square([b - a, up]);
   difference() {
     offset(delta = -inset) polygon(P);
-    for (i = [0:n - 1]) tw_side(P, i) {
+    for (i = [0:n - 1]) let(s = right(i), far = at(s + neck + spare, turn + 2)) tw_side(P, i) {
       sweep(s - stop, s + neck + spare, 0, turn + 2, 20);                // the right neck of the neighbour, all the way
       sweep(s - neck - spare, s + neck + spare, turn - 4, turn + 2, 20); // and its petal, while the tile is pressed down
-      translate([-s - stop, -gap / 2]) square([neck + ramp, 5]);
+      translate([left(i) - stop, -gap / 2]) square([neck + ramp, 5]);
       translate([far[0] - 1, far[1] - gap / 2 - deep]) square([edge, edge]);     // what is left of the corner
     }
   }
   for (i = is_undef(hooks) ? [0:n - 1] : hooks) tw_side(P, i) {
-    for (m = [-1, 1]) let(p = m * s, rise = m < 0 ? ring(p + neck, p) : 0) {
+    for (m = [-1, 1]) let(p = m < 0 ? left(i) : right(i), rise = m < 0 ? ring(p + neck, p) : 0) {
       translate([p - neck, -inset - 1]) square([neck - stop, inset + 1 + gap]);
       difference() {
         offset(r = round) offset(delta = -round) translate([p - neck, -gap / 2 - 2 * round]) square([2 * neck, gap / 2 + rise + petal + gap / 2 + 2 * round]);
@@ -139,6 +144,6 @@ module twist2_shape(n, edge, angle, t = 0.6, neck = 4, petal = tw_petal, play = 
         translate([p - 3 * neck, -9]) square([9 * neck, 9 - inset]);
       }
     }
-    if (bite > 0) let(a = -s + neck + loose) polygon([[a, -gap / 2 - 0.5], [a, lock], [a + 0.8, lock], [a + ramp, -gap / 2], [a + ramp, -gap / 2 - 0.5]]);
+    if (bite > 0) let(a = left(i) + neck + loose) polygon([[a, -gap / 2 - 0.5], [a, lock], [a + 0.8, lock], [a + ramp, -gap / 2], [a + ramp, -gap / 2 - 0.5]]);
   }
 }

@@ -57,9 +57,9 @@ class Last:
         self.s = ms.Sim(M, mu=mu, drag=1e-7)
         live(self.s, M, "the last piece goes in")
         self.mu, at = mu, M.place
-        self.f, self.P = M.pieces[0], sh.polygon(len(at.F[0]), L)
+        self.f, self.P = M.pieces[0], at.outline(0)
         self.N, self.C, self.at = at.N[0], at.C[0], at
-        self.folded = solid in sh.FOLDED
+        self.folded = sh.is_folded(solid)
         if self.folded:                                                    # a fingertip beside every petal; the crease was bent beforehand
             creased(self.s, M.X, spring)
             tips = [(self.P[i] + self.P[(i + 1) % 4]) / 2 * (1 - 10 / (L / 2)) for i in range(4)]
@@ -80,6 +80,7 @@ class Last:
         self.full, self.cup = full, cup
         self.beside = np.concatenate([M.at[k] + np.flatnonzero(np.linalg.norm(M.X[M.of(k)] - self.C, axis=1) < 0.75 * L) for k in range(1, len(at.F)) if len(set(at.F[k]) & set(at.F[0])) > 1])
         self.frames, self.force, self.rested, self.knock, self.ease = [], False, False, 0, False
+        self.pinch, self.open = False, 2 / 3
 
     def say(self, *a):
         self.log(f"{time.time() - self.t0:5.0f}s", *a, flush=True)
@@ -87,7 +88,7 @@ class Last:
     def pose(self, turn, lift, who=None, own=False):
         q = self.f.V if who is None else self.f.V[who - self.M.at[0]]
         if self.folded:                                                    # its wings swing out instead of the whole piece going up
-            return self.at.held(0, q, self.P, turn, lift * 2 / 3, max(lift, 0), own)
+            return self.at.held(0, q, self.P, turn, lift * self.open, max(lift, 0), own)
         c, k = np.cos(-np.radians(turn)), np.sin(-np.radians(turn))
         return self.at.lay(0, q @ np.array([[c, k], [-k, c]]), self.P) + lift * self.N
 
@@ -283,7 +284,8 @@ class Last:
             push, bend = max(push, f), max(bend, self.bend(X))
             trace.append([round(float(v), 2) for v in (a, z, f, abs(t), self.turned(X))])       # hand's turn and height, N, N mm, still to go
             self.keep(X)
-            if self.cup and a < 6 and max(self.short(X, 0)[0], self.short(X, 2)[0]) < 0.1:     # the two held sides have clicked: twisting on only pushes against the stop
+            pairs = ((0, 2),) if self.full else ((0, 2), (1, 3))               # with all the others held it may be either two
+            if self.cup and a < 6 and min(max(self.short(X, i)[0], self.short(X, j)[0]) for i, j in pairs if j < len(self.at.F[0])) < 0.1:     # the two held sides have clicked: twisting on only pushes against the stop
                 twist = max(twist, abs(t))
                 self.say(f"the two held sides click at {a:.1f} degrees; at most {twist / arm:.1f} N on each hook so far")
                 break
@@ -300,7 +302,7 @@ class Last:
             elif a < 0 and self.turned(X) < 0.05:                          # it sits: nobody twists on against the stop
                 break
         squeezed, twisted = [], len(self.frames)
-        if self.full:
+        if self.full or self.pinch:
             self.say("twisted home; still short: " + " ".join("%.2f" % self.short(X, j)[0] for j in range(len(self.at.F[0]))) + " mm")
             X, squeezed = self.squeeze(X)
             bend = max(bend, self.bend(X))
@@ -313,7 +315,7 @@ class Last:
         grip = max([twist / arm, *(n for _, n in squeezed)])
         r = dict(turn=turn, friction=self.mu, push=push, twist=twist, grip=grip, strain=bend, seams=float(a.max()), mean=float(a.mean()),
                  left=self.bend(X), trace=trace, twisted=twisted, between=self.between, settled=bool(s.settled), home=bool(a.max() < 0.5),
-                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), eased=bool(self.ease), cupped=bool(self.cup), by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
+                 rested=bool(self.rested), full=len(self.at.F) - 1, knock=self.knock, squeezed=squeezed, others_off=open_, forced=bool(self.force), eased=bool(self.ease), cupped=bool(self.cup), pinched=bool(self.pinch), opened=self.open, by_hand=bool(push <= HAND and grip <= HAND and bend <= LIMIT))
         self.say(f"in: push {push:.1f} N, twist {twist:.0f} N mm ({grip:.1f} N on each of two petals), bending {bend:.1f} %; let go without friction: seams up to {a.max():.2f} mm -> {'HOME' if r['home'] else 'not home'}, {'by hand' if r['by_hand'] else 'TOO HARD by hand'}")
         return X, r
 
@@ -379,7 +381,7 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
     M = sh.snap(solid, L, scad, defines) if folded else sh.crossing(solid, L, scad, defines, keys=keys, key=key, h=h, fine=fine)
     s = ms.Sim(M, mu=rub, drag=1e-7)
     live(s, M, "finished model, knocked and let go")
-    if solid in sh.FOLDED:                                                 # folded beforehand, no further than needed: it still wants to spring open
+    if sh.is_folded(solid):                                                # folded beforehand, no further than needed: it still wants to spring open
         creased(s, M.X, spring)
     at, X, rng = M.place, M.X, np.random.default_rng(seed)
     if folded:
@@ -387,7 +389,7 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
     res = dict(tiles=len(at.F), points=M.n, shake=shake, push=push, rub=rub)
     frames = [X]
     for k in range(len(at.F)):                                             # a knock: some newtons on a corner patch, any way
-        who = M.at[k] + outermost(M.pieces[k].V, sh.polygon(len(at.F[k]), L)[rng.integers(len(at.F[k]))])
+        who = M.at[k] + outermost(M.pieces[k].V, at.outline(k)[rng.integers(len(at.F[k]))])
         d = rng.normal(size=3)
         s.load[who] = shake * d / np.linalg.norm(d) / len(who)
     s.load -= s.load.sum(0) / M.n
@@ -410,7 +412,7 @@ def whole(solid, L, scad, defines, keys=(), key=(), shake=1.0, seed=1, push=5.0,
     s.mu, home, res["pushes"] = mu, X, {}
     far = max(range(1, len(at.F)), key=lambda k: np.linalg.norm(at.C[k] - at.C[0]))
     patch = lambda k, r: M.at[k] + np.flatnonzero(np.linalg.norm(M.pieces[k].V, axis=1) < r)
-    corner = M.at[0] + outermost(M.pieces[0].V, sh.polygon(len(at.F[0]), L)[0])
+    corner = M.at[0] + outermost(M.pieces[0].V, at.outline(0)[0])
     N, side = at.N[0], sh.unit(at.V[at.F[0][0]] - at.C[0])
     s.pull[patch(far, 9)], s.goal[patch(far, 9)] = 0.01, X[patch(far, 9)]
     for how, who, d in (("pull", patch(0, 9), N), ("push", patch(0, 9), -N), ("slide", patch(0, 9), side), ("twist", corner, np.cross(N, side)),
@@ -457,6 +459,8 @@ def main():
     ap.add_argument("--full", action="store_true", help="the last piece meets all the others, held only on the far side; without it, just its neighbours, all held")
     ap.add_argument("--cup", action="store_true", help="with --full: the other hand also holds two units beside the gap, with thumb and fingers")
     ap.add_argument("--ease", action="store_true", help="with --full: stop twisting at EASE on each hook, wherever that is, and squeeze the sides in one by one")
+    ap.add_argument("--pinch", action="store_true", help="squeeze the sides in one by one that didn't click, also without --full")
+    ap.add_argument("--open", type=float, default=2 / 3, help="how far the wings of a folded unit are swung out while it comes down: mm for every mm it is still up")
     ap.add_argument("--knock", type=int, default=0, help="with --rested: the half-built model is knocked before it settles, any way that goes with this number")
     ap.add_argument("--force", action="store_true", help="a folded unit is twisted on past its stop, 1 degree or more; without it the hand stops when it is home")
     ap.add_argument("--seed", type=int, default=1)
@@ -464,7 +468,7 @@ def main():
     ap.add_argument("--tests", default="twist,pull", help="how it is taken out again, without friction or with it: twist,twist:0.2")
     ap.add_argument("--out", help="where to write the result (.json) and the shapes (.npz)")
     a = ap.parse_args()
-    a.scad = a.scad or (FOLD if a.solid in sh.FOLDED else TWIST)
+    a.scad = a.scad or (FOLD if sh.is_folded(a.solid) else TWIST)
     if a.E:
         ms.PETG["E"] = a.E
     name = " ".join([a.solid, *a.set, *(["key", *a.key] if a.key else []), *([f"E={a.E:g}"] if a.E else []), *([f"mu={a.mu:g}"] if a.mu != 0.2 else [])])
@@ -487,7 +491,7 @@ def main():
     if L.folded:                                                           # turned first, high enough for its corners to pass over the neighbours
         most = a.turn or max(q[0] for q in way)                            # then down, and only then twisted home
         way = [(most, z, 0.0) for z in np.arange(10.5, 0.4, -0.5)] + [(float(q), 0.0, 0.0) for q in np.arange(most, -0.5, -1)]
-    L.force, L.rested, L.knock, L.ease = a.force, a.rested, a.knock, a.ease
+    L.force, L.rested, L.knock, L.ease, L.pinch, L.open = a.force, a.rested, a.knock, a.ease, a.pinch, a.open
     X, r = L.put_in(way)
     r.update(in_the_way=least, teeth=tooth)
     r["spring"], r["fine"] = a.spring, a.fine
