@@ -341,7 +341,8 @@ What the simulator says so far:
   one hand: 0.35 mm open, 10 N, bending 1.3 %. Both with lines exactly as drawn.
 * **The finished ball just misses:** its edges close to 0.39 mm, but a corner ends up 0.55 mm out of place and the limit is 0.5.
 * **Lines that really print 0.08 mm thinner make the ball looser:** its edges then rest 0.74 mm open and corners 1.07 mm out of place. The last unit still clicks into a
-  loose ball, with only 6 N on a hook, but settles 0.61 mm open. The printer's fat lines should bring it back towards the first figures; the printed units needed some force, so they aren't that thin.
+  loose ball, with only 6 N on a hook, but settles 0.61 mm open; at 0.04 mm thinner it takes 8 N and settles 0.51 mm open, corners 0.76 mm out of place. Only lines exactly as
+  drawn pass every limit. The printer's fat lines should bring it back towards the first figures; the printed units needed some force, so they aren't that thin.
 * **A looser unit helps as the last one:** with lines 0.03 mm too fat the last unit jams, but one drawn 0.1 mm thinner goes in there, 0.39 mm open at 10 N
   (neighbours held still).
 * **The line width of the printer matters:** if the lines come out 0.03 mm fatter than meant, the last unit jams. If they come out 0.05 mm thinner, a pair opens at 8 N in one

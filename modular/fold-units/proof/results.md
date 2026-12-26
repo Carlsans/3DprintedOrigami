@@ -260,16 +260,16 @@ rests past, or short of, the angle it needs by 11°.
 | same | -0.18 | hold, 1.78 mm |
 | Two units, same push, two runs | -0.18 | **one of two opens** (the other 1.14 mm) |
 | Second / third unit goes in | -0.18 | in: 0.17 / 0.17 mm open, 7.4 N to press, 0.9 / 1.0 N on a hook, bending 2.0 % |
-| **Last unit into a loose ball of 29**, cupped in one hand, two sides click, the other two squeezed in | 0 | in: 0.35 mm open, 7.4 N to press, 10.0 N on a hook, bending 1.3 % |
+| **Last unit into a loose ball of 29**, cupped in one hand, two sides click, the other two squeezed in | 0 | in: 0.35 mm open, corners 0.47 mm out (checker: OK), 7.4 N to press, 10.0 N on a hook, bending 1.3 % |
 | Finished ball, knocked with 1 N on every unit, let go without friction | 0 | **just not true**: edges 0.39 mm, corners 0.55 mm out (limit 0.5) |
 | Finished ball, one unit pushed with 5 N, six ways (pull, push, slide, lift a corner, twist, twist back) | 0 | comes back every time, to 0.42 to 0.54 mm; the two twists hadn't quite come to rest |
 | Last unit, four neighbours held still, sides squeezed in one by one | -0.08 | in: 0.29 mm open, 7.7 N on a hook, bending 1.9 % |
 | same, but the last unit is drawn 0.1 mm thinner than the others | others +0.03, last -0.07 | in: 0.39 mm open, 10.0 N on a hook, bending 1.9 % (with an equal last unit: not in) |
 | Finished ball, knocked with 1 N on every unit, let go without friction | -0.08 | **not true**: edges 0.74 mm, corners 1.07 mm out (limit 0.5) |
 | Finished ball, one unit pushed with 5 N, three ways | -0.08 | pull and push come back to 0.76 and 0.86 mm; after a twist it stays 1.09 mm open: **just over the limit** (1.0) |
-| Last unit into a loose ball of 29, cupped in one hand | -0.08 | all four sides click, 8.5 N to press, 6.0 N on a hook, bending 1.4 %, but it settles at 0.61 mm: **just over the limit** (0.5) |
-| Last unit into a loose ball of 29, cupped in one hand | -0.04 | all four sides click, 7.9 N to press, 8.0 N on a hook, bending 1.3 %, settles at 0.51 mm: **a hair over the limit** (0.5) |
-| same, but the last unit is drawn 0.1 mm thinner than the others | others -0.04, last -0.14 | all four sides click, 7.4 N to press, 6.0 N on a hook, bending 1.3 %, edges 0.49 mm |
+| Last unit into a loose ball of 29, cupped in one hand | -0.08 | all four sides click, 8.5 N to press, 6.0 N on a hook, bending 1.4 %, but it doesn't sit true: edges 0.61 mm, corners 1.06 mm out: **over the limit** (0.5; checker: turned down) |
+| Last unit into a loose ball of 29, cupped in one hand | -0.04 | all four sides click, 7.9 N to press, 8.0 N on a hook, bending 1.3 %, but it doesn't sit true: edges 0.51 mm, corners 0.76 mm out: **over the limit** (0.5; separate checker: turned down) |
+| same, but the last unit is drawn 0.1 mm thinner than the others | others -0.04, last -0.14 | all four sides click, 7.4 N to press, 6.0 N on a hook, bending 1.3 %, edges 0.49 mm but corners 0.80 mm out: **over the limit** (checker: turned down) |
 | Finished ball, knocked with 1 N on every unit, let go without friction | -0.04 | **not true**: edges 0.58 mm, corners 0.79 mm out |
 | Finished ball, one unit pushed with 5 N, three ways | -0.04 | comes back: pull 0.56, push 0.61, twist 0.81 mm (still moving a little) |
 | 54 mm unit, last one into a loose ball of 29 | 0 | **not in**: two sides stay 0.6 and 1.0 mm short, 2.5 mm open after |
