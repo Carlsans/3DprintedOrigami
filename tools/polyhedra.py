@@ -64,7 +64,34 @@ def _hull_faces(V, size):
 
 
 def solid(name, edge=1.0):
-    """Vertices and faces (CCW from outside) of a regular solid, given edge length."""
+    """Vertices and faces (CCW from outside) of a regular solid, given edge length. raised-X: X with a
+    pyramid of equal triangles on every face that isn't a triangle. big-X: X twice as large, every
+    triangle cut into four; edge is the length of the small ones."""
+    if name.startswith("raised-"):
+        V, F = solid(name[7:], edge)
+        V, G = list(V), []
+        for f in F:
+            if len(f) == 3:
+                G.append(list(f))
+                continue
+            c = np.mean([V[i] for i in f], 0)
+            r = np.linalg.norm(V[f[0]] - c)
+            V.append(c + face_normal(np.array(V), f) * math.sqrt(edge ** 2 - r ** 2))
+            G += [[f[i], f[(i + 1) % len(f)], len(V) - 1] for i in range(len(f))]
+        return np.array(V), G
+    if name.startswith("big-"):
+        V, F = solid(name[4:], 2 * edge)
+        V, G, half = list(V), [], {}
+        for f in F:
+            m = []
+            for a, b in zip(f, f[1:] + f[:1]):
+                k = (min(a, b), max(a, b))
+                if k not in half:
+                    V.append((V[a] + V[b]) / 2)
+                    half[k] = len(V) - 1
+                m.append(half[k])
+            G += [[f[0], m[0], m[2]], [m[0], f[1], m[1]], [m[2], m[1], f[2]], m]
+        return np.array(V), G
     if name == "tetrahedron":
         V = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], float)
     elif name == "cube":

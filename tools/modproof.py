@@ -51,12 +51,14 @@ def live(s, M, stage):
 class Last:
     """A model whose piece 0 comes last."""
 
-    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None, fine=1.0, spring=1.0, full=False, cup=False, grip=0.0):
+    def __init__(self, solid, L, scad, defines, mu, keys=(0,), key=(), log=print, have=None, fine=1.0, spring=1.0, full=False, cup=False, grip=0.0, wing=False):
         self.t0, self.log = time.time(), log
         self.M = M = sh.crossing(solid, L, scad, defines, keys=keys, key=key, near=not full and (have or True), h=3.5 * fine, fine=fine)
         self.s = ms.Sim(M, mu=mu, drag=1e-7)
         live(self.s, M, "the last piece goes in")
         self.mu, at = mu, M.place
+        if wing:
+            at.by_wing()
         self.f, self.P = M.pieces[0], at.outline(0)
         self.N, self.C, self.at = at.N[0], at.C[0], at
         self.folded = sh.is_folded(solid)
@@ -452,6 +454,7 @@ def main():
     ap.add_argument("--set", nargs="*", default=[], help="sizes for the drawing, such as petal=4")
     ap.add_argument("--key", nargs="*", default=[], help="sizes of the key tiles, such as flap=8; the last piece is one")
     ap.add_argument("--keys", default="0", help="which pieces are keys")
+    ap.add_argument("--wing", action="store_true", help="folded units: only one wing has neighbours, and the hand turns it in its own plane")
     ap.add_argument("--have", type=lambda x: [int(q) for q in x.split(",")] if "," in x else int(x), help="how many neighbours are already there, or on which sides (0,3); without it: all, the last piece")
     ap.add_argument("--whole", action="store_true", help="the finished model instead of the last piece")
     ap.add_argument("--push", type=float, default=5.0, help="N on one tile of the finished model; 0: none")
@@ -488,7 +491,7 @@ def main():
         save(*whole(a.solid, a.edge, a.scad, a.set, [int(k) for k in a.keys.split(",")] if a.key else (), a.key, a.shake, a.seed, a.push,
                            log=lambda *x, **k: print(f"[{name}]", *x, **k), fine=a.fine, h=3.5 * a.fine, save=save, rub=a.rub, hows=a.how and a.how.split(","), spring=a.spring))
         return
-    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have, fine=a.fine, spring=a.spring, full=a.full, cup=a.cup, grip=a.grip)
+    L = Last(a.solid, a.edge, a.scad, a.set, a.mu, [int(k) for k in a.keys.split(",")], a.key, log=lambda *x, **k: print(f"[{name}]", *x, **k), have=a.have, fine=a.fine, spring=a.spring, wing=a.wing, full=a.full, cup=a.cup, grip=a.grip)
     W = sh.WayIn(a.solid, a.edge, a.scad, a.set, key=a.key, turns=np.arange(-6, 61, 1.0))
     tooth, _ = W.best()
     W.way[:, W.lifts < 0.6] *= 0.01                                        # the teeth are meant to be in the way

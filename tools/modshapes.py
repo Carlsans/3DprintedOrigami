@@ -65,24 +65,27 @@ class Place:
 # One square with a fold from corner to corner, a unit on every edge of these. As in every
 # Sonobe model, a pyramid of three wings stands on each triangle, and wings meet at 90 degrees.
 # fold30-105: rhombic units instead, with 105 degrees at the tips: lower pyramids, a flatter fold.
-FOLDED = {"fold3": "dihedron", "fold6": "tetrahedron", "fold12": "octahedron", "fold30": "icosahedron"}
+FOLDED = {"fold3": "dihedron", "fold6": "tetrahedron", "fold12": "octahedron", "fold30": "icosahedron",
+          "fold36": "raised-cube", "fold48": "big-octahedron", "fold90": "raised-dodecahedron", "fold120": "big-icosahedron"}
 
 
 def is_folded(solid):
-    return solid.split("-")[0] in FOLDED
+    return solid.split("-")[0].split("@")[0] in FOLDED
 
 
 def tip_of(solid):
-    return float((solid.split("-") + ["90"])[1])
+    return float((solid.split("@")[0].split("-") + ["90"])[1])
 
 
 class Wings(Place):
     """Where folded squares go: corner 0 and 2 on an edge of the base, 1 and 3 the tips of
-    the pyramids left and right of it. L: side of the square."""
+    the pyramids left and right of it. L: side of the square. If the units of a
+    model aren't all folded alike, unit 0 (the last one in, for modproof) is of the flattest
+    kind, or with fold36@steep of the steepest."""
 
     def __init__(self, name, L):
         self.tip, self.L = tip_of(name), L
-        V, F = ph.solid(FOLDED[name.split("-")[0]], 2 * L * math.sin(math.radians(self.tip / 2)))
+        V, F = ph.solid(FOLDED[name.split("@")[0].split("-")[0]], 2 * L * math.sin(math.radians(self.tip / 2)))
         T = ph.tips(V, F, self.tip)
         self.V, self.F = np.vstack([V, T]), []
         left = {(f[i], f[(i + 1) % 3]): len(V) + k for k, f in enumerate(F) for i in range(3)}
@@ -90,6 +93,11 @@ class Wings(Place):
             if a < b:
                 self.F.append([a, tip, b, left[b, a]])               # counter-clockwise seen from inside
         self._sides()
+        folds = [round(self.fold(k)) for k in range(len(self.F))]
+        if len(set(folds)) > 1:
+            first = folds.index((min if name.endswith("@steep") else max)(folds))
+            self.F = self.F[first:] + self.F[:first]
+            self._sides()
 
     def _sides(self):
         V = self.V
@@ -127,6 +135,16 @@ class Wings(Place):
             out[wing] = np.column_stack([p[wing], np.ones(wing.sum())]) @ M
         return out
 
+    def by_wing(self):
+        """Only one wing of unit 0 has neighbours: the hand turns and lifts that wing in its own plane, and
+        the other one comes along. (Turned about the middle of a steep fold it would hit them.)"""
+        f = self.F[0]
+        w = {i // 2 for i in range(4) if (f[(i + 1) % 4], f[i]) in self.beside}
+        assert len(w) == 1, "both wings have neighbours"
+        self.N[0], self.one = self.W[0][w.pop()], True
+
+    one = False
+
     def held(self, k, p, P, turn=0.0, up=0.0, lift=0.0, own=False):
         """Unit k in the hand: both wings swung outwards about the crease, their edges up mm
         above their place, then the whole of it turned about the middle and lifted. own: every
@@ -143,7 +161,7 @@ class Wings(Place):
         ex, ey = c, self.V[self.F[k][1]] - self.V[self.F[k][3]]
         w = -np.radians(turn) * np.sign(np.cross(ex, ey) @ N)
         n = np.tile(N, (len(p), 1))
-        if own:
+        if own and not self.one:
             for i, wing in enumerate((p[:, 1] >= 0, p[:, 1] < 0)):
                 away = unit(self.V[self.F[k][1 + 2 * i]] - C)
                 n[wing] = self.W[k][i] * math.cos(a) - away * math.sin(a)

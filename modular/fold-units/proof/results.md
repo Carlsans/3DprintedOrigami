@@ -237,7 +237,7 @@ rests past, or short of, the angle it needs by 11°.
 
 ## Icosahedron of 30 small units (2026-12-25)
 
-[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Printed on 2026-12-25: 3 units drawn 0.08 mm thinner fit into each other but need some force; 0.18 mm thinner is a little loose. The full plates have 0.08.
+[The unit](../../icosahedron/icosa-unit.scad): sides 50 mm, hook 3.5 mm, tooth 1.3, slit play 0.2, deeper way in on the second and fourth side. Printed on 2026-12-25: 3 units drawn 0.08 mm thinner fit into each other but need some force; 0.18 mm thinner is a little loose. The full plates have 0.08. **2026-12-28: the whole ball of 30 is built and "works well".**
 "Line width" is how much every line comes out fatter (+) or thinner (-) than drawn, all round.
 
 | Test | Line width, mm | Result |
@@ -276,3 +276,18 @@ rests past, or short of, the angle it needs by 11°.
 | 54 mm unit, last one into a loose ball of 29 | 0 | **not in**: two sides stay 0.6 and 1.0 mm short, 2.5 mm open after |
 
 Not done: the loose ball with other starting positions, and with fatter lines.
+
+## Harder models from the same unit (2026-12-28)
+
+Unit of the icosahedron, lines 0.04 mm thinner. Shapes screened first: equal triangles, no wings crossing, and stiff as a frame of hinged triangles (smallest singular value; ball of 30: 0.77,
+star of 12: 1.00). Dropped: octahedron cut into 3 (108 units), 8 soft ways.
+
+| Model | Stiffness | Steep unit goes in, one half joined | Three units, 8 N, two runs | Last unit, four neighbours held, sides squeezed in |
+|---|--:|---|---|---|
+| 36, raised cube | 0.29 | 2.8 N to press, 6.0 N on a hook, 0.40 mm | hold, 0.95 mm | 4.9 N, 10.0 N, 1.3 % bending, 0.20 mm |
+| 48, big octahedron | 0.30 | 2.8 N, 6.0 N, 0.38 mm | hold, 0.90 mm | 4.9 N, 9.0 N, 1.3 %, 0.26 mm |
+| 90, raised dodecahedron | 0.21 | 2.8 N, 6.0 N, 0.39 mm | hold, 0.99 mm | 7.9 N, 8.9 N, 1.9 %, 0.20 mm |
+| 120, big icosahedron | 0.21 | not run | not run | 7.9 N, 9.0 N, 1.9 %, 0.16 mm |
+
+A steep unit turned about the middle of its fold instead of in the plane of the joining half doesn't go in (16 to 23 N, 5 mm open, or it can't even be laid on).
+Not done: whole models at rest and pushed, the last unit into a loose model.

@@ -271,7 +271,7 @@ version (tooth and slit 0.7 mm) was printed on 2026-12-24: 3 units went together
 | 3 | double pyramid | 110°, a ridge | not yet with version 2 (the first one just missed, 0.52 mm open) |
 | 6 | cube | flat, not folded | not yet |
 | 12 | star on an octahedron, 139 mm | 141°, a valley | holds, and can be closed by hand, but it is stiff: see below |
-| 30 | star on an icosahedron, 198 mm | 112°, a valley | the last unit doesn't go in; the [smaller unit](#icosahedron-of-30-small-units) does, with its neighbours held still |
+| 30 | star on an icosahedron, 198 mm | 112°, a valley | the last unit doesn't go in; the [smaller unit](#icosahedron-of-30-small-units) **works in print** |
 
 What the simulator says about the star of 12, version 2:
 
@@ -315,6 +315,8 @@ So the printed slits come out tighter than drawn: only the widest worked with ev
 
 #### Icosahedron of 30 small units
 
+**Printed and built, 2026-12-28: "the icosahedron works well with the 0.6 mm thick module".** The first ball of 30 that works in print.
+
 **To print**, 2 layers of 0.3 mm. All plates have the same units, only packed differently:
 
 | Plate | Size | Between units | Slicer |
@@ -355,6 +357,22 @@ What the simulator says so far:
   has a deeper way in on two sides.
 * **Flat triangles were tried too,** 20 of them with two hooks a side. The last one goes in with 3 N on a hook, but a pair opens at 4 to 8 N and the ball ends up 1 to 2 mm out of
   true: at 138° the slits have to be more than twice as wide as the sheet.
+
+#### Harder models from the same unit
+
+[![](modular/fold-units/proof/harder.png)](modular/fold-units/proof/results.md)
+
+Every shape made only of equal triangles can be built from these units, one on every edge. New here: **two kinds of fold in one model** (steep ones orange). Not printed yet.
+
+| Units | Model | Folds | Simulated so far (lines 0.04 mm thinner) |
+|:-:|---|---|---|
+| 36 | cube with a pyramid on every side, 17 cm | 24 at 141°, 12 at 51° | steep unit goes in (6 N on a hook), three units hold 8 N, last unit goes in with its neighbours held (10 N, the limit) |
+| 48 | big octahedron, 20 cm | 24 at 141°, 24 at 70° | the same: 6 N, hold, 9 N |
+| 90 | dodecahedron with a pyramid on every side, 25 cm | 60 at 112°, 30 at 59° | the same: 6 N, hold, 9 N |
+| 120 | big icosahedron, 28 cm | 60 at 112°, 60 at 70° | only the last unit: 9 N |
+
+A steep unit has to go in while only one of its halves has neighbours: turn that half in its own plane. Up to 90 units there is an order that never needs more. The bigger models are
+softer than the ball of 30. Whole models haven't been tested yet.
 
 #### Room test
 
