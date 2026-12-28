@@ -3,11 +3,12 @@
 
     python3 tools/modfilm.py OUT.mp4 RESULT [RESULT ...]     # assembly steps in order, then the finished model
     python3 tools/modfilm.py --stills OUT RESULT             # OUT-1.png ...: laid on, pressed down, home
-    python3 tools/modfilm.py --stages OUT RESULT             # OUT-stage1.png ...: the star of 12 units, how it is built up
+    python3 tools/modfilm.py --stages OUT RESULT             # OUT-stage1.png ...: the star of 12 or ball of 30 units, how it is built up
 
 Left the whole model, right one joint from close by. The tile going in is orange.
 Nothing is made up: every shape shown comes out of the simulation."""
-import argparse, json, os, subprocess, sys
+import argparse
+import json, math, os, subprocess, sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -145,32 +146,51 @@ def stills(out, name):
             Image.fromarray(np.asarray(s.draw(s.F[k], (700, 600), close, ss=2, el=52, room=1.02), np.uint8)).save(f"{out}-{i + 1}{tag}.png")
 
 
+def layers(D):
+    """Way up and stage of every unit, from the directions of their middles: the units round one hollow
+    first, then down the model. Star of 12: 4 + 4 + 4. Ball of 30: 5 + 5 + 10 + 5 + 5."""
+    n = len(D)
+    if n == 12:                                                            # to the middles of the edges of an octahedron
+        up = max((D[i] + D[j] for i in range(n) for j in range(i) if abs(D[i] @ D[j]) < 0.1), key=lambda v: v[2])      # opposite edges at one of its points
+        up = up / np.linalg.norm(up)
+        return up, np.digitize(-(D @ up), (-0.3, 0.3)), (4, 4, 4)
+    best = None
+    for i in range(n):                                                     # an icosahedron: its point is 31.7 degrees from the middles of five edges
+        for j in range(i):
+            if abs(D[i] @ D[j] - math.cos(math.radians(36))) < 0.03:
+                m, w = D[i] + D[j], np.cross(D[i], D[j])
+                m, w = m / np.linalg.norm(m), w / np.linalg.norm(w)
+                c = math.cos(math.radians(31.72)) / (m @ D[i])
+                for up in (c * m + math.sqrt(1 - c * c) * w, c * m - math.sqrt(1 - c * c) * w):
+                    if (D @ up > 0.8).sum() == 5 and (best is None or up[2] > best[2]):
+                        best = up
+    return best, np.digitize(-(D @ best), (-0.7, -0.3, 0.3, 0.7)), (5, 5, 10, 5, 5)
+
+
 def stages(out, name):
-    """The finished star at rest, first only the units round one point (its top), then with the
-    four round its middle, then turned over and closed. New units are orange."""
+    """The finished model at rest, built up in stages from the units round one hollow (its top);
+    turned over once the lower half begins. New units are orange."""
     from PIL import Image
     s = Shot(name)
     X = foldsim.kabsch(s.F[min(2, len(s.F) - 1)], s.X0)
     n = int(s.part.max()) + 1
     C = np.array([X[s.part == k].mean(0) for k in range(n)])
     o = C.mean(0)
-    D = (C - o) / np.linalg.norm(C - o, axis=1)[:, None]                   # to the middles of the edges of an octahedron
-    up = max((D[i] + D[j] for i in range(n) for j in range(i) if abs(D[i] @ D[j]) < 0.1), key=lambda v: v[2])      # opposite edges at one of its points
-    up = up / np.linalg.norm(up)
+    D = (C - o) / np.linalg.norm(C - o, axis=1)[:, None]
+    up, layer, sizes = layers(D)
+    assert tuple(np.bincount(layer)) == sizes, "not a model this knows"
     x = np.cross(up, D[np.argmin(np.abs(D @ up))])
     R = np.array([x / np.linalg.norm(x), np.cross(up, x / np.linalg.norm(x)), up]).T
-    layer = np.where(D @ up > 0.3, 0, np.where(D @ up > -0.3, 1, 2))
-    assert (np.bincount(layer) == n // 3).all(), "not a star of twelve"
-    for k in range(3):
+    for k in range(len(sizes)):
         Y = (X - o) @ R
-        if k == 2:
+        if k > len(sizes) // 2:
             Y = Y * (1, -1, -1)                                            # turned over
         show = layer[s.part[s.T[:, 0]]] <= k
         col = np.where((layer[s.part[s.T[:, 0]]] == k)[:, None], COL[0], (.62, .74, .86))[show]
         on = np.isin(s.part, np.flatnonzero(layer <= k))
         view = SimpleNamespace(tris=s.T[show], draw_edges=[e for e in s.view.draw_edges if on[e[0]]])
         r = np.linalg.norm(Y, axis=1).max()
-        Image.fromarray(np.asarray(render3d.render(Y, view, az=-62, el=40, size=(700, 600), ss=2, fit=0.98 * r * foldsim.SPHERE, colors=col, crease_px=1, edge_px=1.6), np.uint8)).save(f"{out}-stage{k + 1}.png")
+        Image.fromarray(np.asarray(render3d.render(Y, view, az=-62, el=40 if n == 12 else (74, 74, 48, 74, 74)[k], size=(700, 600), ss=2, fit=0.98 * r * foldsim.SPHERE, colors=col, crease_px=1, edge_px=1.6), np.uint8)).save(f"{out}-stage{k + 1}.png")
 
 
 if __name__ == "__main__":

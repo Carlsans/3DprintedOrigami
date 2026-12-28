@@ -260,6 +260,7 @@ rests past, or short of, the angle it needs by 11°.
 | same | -0.18 | hold, 1.78 mm |
 | Two units, same push, two runs | -0.18 | **one of two opens** (the other 1.14 mm) |
 | Second / third unit goes in | -0.18 | in: 0.17 / 0.17 mm open, 7.4 N to press, 0.9 / 1.0 N on a hook, bending 2.0 % |
+| A unit with three neighbours goes in | 0 / -0.08 | in: 0.20 / 0.17 mm open, 7.4 N to press, 10.0 / 6.1 N on a hook, bending 1.8 / 1.9 %. As drawn, sides had to be squeezed in; at -0.08 twisting alone does it |
 | **Last unit into a loose ball of 29**, cupped in one hand, two sides click, the other two squeezed in | 0 | in: 0.35 mm open, corners 0.47 mm out (checker: OK), 7.4 N to press, 10.0 N on a hook, bending 1.3 % |
 | Finished ball, knocked with 1 N on every unit, let go without friction | 0 | **just not true**: edges 0.39 mm, corners 0.55 mm out (limit 0.5) |
 | Finished ball, one unit pushed with 5 N, six ways (pull, push, slide, lift a corner, twist, twist back) | 0 | comes back every time, to 0.42 to 0.54 mm; the two twists hadn't quite come to rest |

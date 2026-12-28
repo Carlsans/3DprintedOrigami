@@ -327,6 +327,10 @@ So the printed slits come out tighter than drawn: only the widest worked with ev
 thinner ([one round hole](modular/icosahedron/icosa-try-3b.stl)) is a little loose. The plates have 0.08. All 30 make a star on an icosahedron, about 165 mm across. The [unit](modular/icosahedron/icosa-unit.scad) has sides of 50 mm, hooks of 3.5 mm, and the
 tooth and slit that stayed in the joint test. It doesn't fit the units of the star of 12.
 
+**How to assemble it: [guide](modular/icosahedron/icosahedron.pdf)**, with a map of all 30 units in building order (5, 5, 10, 5, 5).
+
+[![](modular/icosahedron/icosahedron-2.png)](modular/icosahedron/icosahedron.pdf)
+
 Fold every unit towards its smooth side until the wings stand at about 112°. Hold it a little towards its two tips, turn it about 20° to the left, press it down, and keep
 pressing while you twist it to the right. Keep twisting until every side clicks. Only the last
 unit is different: cup the ball in one hand, stop twisting when two sides click, and squeeze in the other two one at a time.
