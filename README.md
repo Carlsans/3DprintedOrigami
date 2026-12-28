@@ -364,14 +364,15 @@ What the simulator says so far:
 
 Every shape made only of equal triangles can be built from these units, one on every edge. New here: **two kinds of fold in one model** (steep ones orange). Not printed yet.
 
-| Units | Model | Folds | Simulated so far (lines 0.04 mm thinner) |
-|:-:|---|---|---|
-| 36 | cube with a pyramid on every side, 17 cm | 24 at 141°, 12 at 51° | steep unit goes in (6 N on a hook), three units hold 8 N, last unit goes in with its neighbours held (10 N, the limit) |
-| 48 | big octahedron, 20 cm | 24 at 141°, 24 at 70° | the same: 6 N, hold, 9 N |
-| 90 | dodecahedron with a pyramid on every side, 25 cm | 60 at 112°, 30 at 59° | the same: 6 N, hold, 9 N |
-| 120 | big icosahedron, 28 cm | 60 at 112°, 60 at 70° | only the last unit: 9 N |
+| Units | Model | Folds | Simulated so far (lines 0.04 mm thinner) | Guide |
+|:-:|---|---|---|---|
+| 36 | cube with a pyramid on every side, 17 cm | 24 at 141°, 12 at 51° | steep unit goes in (6 N on a hook), three units hold 8 N, last unit goes in with its neighbours held (10 N, the limit) | [cube-36](modular/harder/cube-36.pdf) |
+| 48 | big octahedron, 20 cm | 24 at 141°, 24 at 70° | the same: 6 N, hold, 9 N | [octahedron-48](modular/harder/octahedron-48.pdf) |
+| 90 | dodecahedron with a pyramid on every side, 25 cm | 60 at 112°, 30 at 59° | the same: 6 N, hold, 9 N | [dodecahedron-90](modular/harder/dodecahedron-90.pdf) |
+| 120 | big icosahedron, 28 cm | 60 at 112°, 60 at 70° | 6 N, 9 N; three units not pushed | [icosahedron-120](modular/harder/icosahedron-120.pdf) |
 
-A steep unit has to go in while only one of its halves has neighbours: turn that half in its own plane. Up to 90 units there is an order that never needs more. The bigger models are
+A steep unit has to go in while only one of its halves has neighbours: turn that half in its own plane. All four have an order that never needs more, in rounds of 4 or 5 equal
+units; the guides show every round. The 48 and the 120 also have one round where every unit catches all four sides at once. The bigger models are
 softer than the ball of 30. Whole models haven't been tested yet.
 
 #### Room test

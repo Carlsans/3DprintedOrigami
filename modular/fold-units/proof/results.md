@@ -287,7 +287,9 @@ star of 12: 1.00). Dropped: octahedron cut into 3 (108 units), 8 soft ways.
 | 36, raised cube | 0.29 | 2.8 N to press, 6.0 N on a hook, 0.40 mm | hold, 0.95 mm | 4.9 N, 10.0 N, 1.3 % bending, 0.20 mm |
 | 48, big octahedron | 0.30 | 2.8 N, 6.0 N, 0.38 mm | hold, 0.90 mm | 4.9 N, 9.0 N, 1.3 %, 0.26 mm |
 | 90, raised dodecahedron | 0.21 | 2.8 N, 6.0 N, 0.39 mm | hold, 0.99 mm | 7.9 N, 8.9 N, 1.9 %, 0.20 mm |
-| 120, big icosahedron | 0.21 | not run | not run | 7.9 N, 9.0 N, 1.9 %, 0.16 mm |
+| 120, big icosahedron | 0.21 | 2.8 N, 6.0 N, 0.38 mm | not run | 7.9 N, 9.0 N, 1.9 %, 0.16 mm |
 
 A steep unit turned about the middle of its fold instead of in the plane of the joining half doesn't go in (16 to 23 N, 5 mm open, or it can't even be laid on).
+A steep unit with one side: 3.5 N to press, 3.0 N on a hook, 0.37 mm open. A flat unit with three sides: 4.9 N, 9.0 N, 0.37 mm (141°) and 7.9 N, 9.0 N, 0.33 mm (112°).
+
 Not done: whole models at rest and pushed, the last unit into a loose model.
