@@ -13,7 +13,7 @@ For every result it works out again, from the shapes alone:
   wobble    how far a corner of a stiff tile can go in the play of the slits, without
             friction, whatever pushes it (linear programme): the shape alone holds it
 
-Folded units (fold3, fold6, fold12, fold30) are two stiff wings and a hinge here; only
+Folded units (fold3, fold6, fold12, fold30 and the bigger ones) are two stiff wings and a hinge here; only
 their crease may bend further than the limit.
 """
 import argparse, json, os, sys
@@ -28,7 +28,8 @@ import polyhedra as ph  # noqa: E402
 MOST, LIMIT = 0.5, 2.5                                                     # mm, %
 SCAD = os.path.join(HERE, "../modular/twist-tiles/twisttiles.scad")
 FOLD = os.path.join(HERE, "../modular/fold-units/foldunit.scad")
-BASE = {"fold3": "dihedron", "fold6": "tetrahedron", "fold12": "octahedron", "fold30": "icosahedron"}
+BASE = {"fold3": "dihedron", "fold6": "tetrahedron", "fold12": "octahedron", "fold30": "icosahedron",
+        "fold36": "raised-cube", "fold48": "big-octahedron", "fold90": "raised-dodecahedron", "fold120": "big-icosahedron"}
 
 
 def fitted(X, Y, Z=None):
@@ -139,7 +140,7 @@ class Solid:
     """Where the corners belong, from tools/polyhedra.py alone."""
 
     def __init__(self, X0, part, solid, L):
-        base, tip = (solid.split("-") + ["90"])[:2]                          # fold30-105: rhombic units with 105 degrees at the tips
+        base, tip = (solid.split("@")[0].split("-") + ["90"])[:2]                          # fold30-105: rhombic units with 105 degrees at the tips
         self.folded, self.tip = base in BASE, float(tip)
         if self.folded:                                                    # a corner of a cube stands on every triangle, the units over its sides
             a = 2 * L * np.sin(np.radians(self.tip / 2))                   # or a lower point, if the units are rhombic

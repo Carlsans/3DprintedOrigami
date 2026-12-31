@@ -373,7 +373,11 @@ Every shape made only of equal triangles can be built from these units, one on e
 
 A steep unit has to go in while only one of its halves has neighbours: turn that half in its own plane. All four have an order that never needs more, in rounds of 4 or 5 equal
 units; the guides show every round. The 48 and the 120 also have one round where every unit catches all four sides at once. The bigger models are
-softer than the ball of 30. Whole models haven't been tested yet.
+softer than the ball of 30.
+
+Whole models of 36, 48 and 90, simulated: nothing comes apart when a unit is pushed with 5 N, but **none sits true**: corners rest 1.1 to 1.4 mm out of place (limit 0.5; the ball
+of 30, which works in print: 0.8), and after a push 2.4 to 3.5 mm (ball: 1.3). The last unit clicks in on all sides in the 36 and the 48 (8 to 9 N on a hook). **In the 90 it
+failed** (42 N): stop twisting as soon as it gets stiff, and squeeze the sides in. That way hasn't been simulated on the 90 yet, and no whole 120. Start with steps 1 and 2 of the 36.
 
 #### Room test
 

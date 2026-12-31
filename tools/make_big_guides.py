@@ -162,13 +162,17 @@ def guide(name, D):
 
 HARD = ("Cup the model in one hand, the gap up. Thumb and fingers hold two units that face each other\nacross the gap.",
         "Open the unit's wings a little, turn it about 20° to the left over the gap, and press it down.\nCheck that all eight hooks are through.",
-        "Keep pressing and twist to the right, only until two sides click. They are the two you hold.\nThen stop: more twisting pulls the model apart.",
-        "Squeeze in the third side: finger and thumb push the two units past each other along that side.",
-        "Then the fourth side the same way.")
-ONE = "Simulated with lines 0.04 mm thinner than drawn: a steep unit goes in with one or two sides of one half (3 N to press, 6 N on a hook), a flat one with three sides (9 N), three units together hold a push of 8 N, "
-SIM = {"fold36": ONE, "fold48": ONE, "fold90": ONE, "fold120": ONE}
-for k, t in (("fold36", "5 N to press, 10 N"), ("fold48", "5 N to press, 9 N"), ("fold90", "8 N to press, 9 N"), ("fold120", "8 N to press, 9 N")):
-    SIM[k] += f"and the last unit goes in with its neighbours held still ({t} on a hook). The limit is 10 N. The whole model hasn't been tested yet."
+        "Keep pressing and twist to the right, until two sides click (the two you hold) or until it gets stiff.\nThen stop, whichever comes first: more twisting pulls the model apart.",
+        "Squeeze in a side that hasn't clicked: finger and thumb push the two units past each other along\nthat side, until it clicks.",
+        "Then the next side the same way, until all four have clicked.")
+ONE = "Simulated with lines 0.04 mm thinner than drawn. Single units go in within the limit of 10 N on a hook. "
+SIM = {"fold36": ONE + "The whole model stays together when a unit is pushed with 5 N, but it is looser than the ball of 30: corners rest 1.1 mm out of place (ball: 0.8; my limit: 0.5). "
+                       "The last unit clicks in on all four sides with 8 N, about as on the ball.",
+       "fold48": ONE + "The whole model stays together when a unit is pushed with 5 N, but it is looser than the ball of 30: corners rest 1.4 mm out of place (ball: 0.8; my limit: 0.5). "
+                       "The last unit clicks in on all four sides with 9 N.",
+       "fold90": ONE + "The whole model stays together when a unit is pushed with 5 N, but it is looser than the ball of 30: corners rest 1.4 mm out of place (ball: 0.8; my limit: 0.5). "
+                       "THE LAST UNIT FAILED: twisted until two sides clicked it took 42 N and pulled the model apart. Stopping earlier, as on the last page, hasn't been tested yet.",
+       "fold120": ONE + "The whole model hasn't been tested. In the 90, which is much like it, the last unit failed when it was twisted too far."}
 
 
 if __name__ == "__main__":

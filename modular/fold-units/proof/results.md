@@ -292,4 +292,28 @@ star of 12: 1.00). Dropped: octahedron cut into 3 (108 units), 8 soft ways.
 A steep unit turned about the middle of its fold instead of in the plane of the joining half doesn't go in (16 to 23 N, 5 mm open, or it can't even be laid on).
 A steep unit with one side: 3.5 N to press, 3.0 N on a hook, 0.37 mm open. A flat unit with three sides: 4.9 N, 9.0 N, 0.37 mm (141°) and 7.9 N, 9.0 N, 0.33 mm (112°).
 
-Not done: whole models at rest and pushed, the last unit into a loose model.
+### Whole models (2026-12-30)
+
+Lines 0.04 mm thinner, creases without spring, no friction. Limits: at rest 0.5 mm at edges and corners; after a push 1.0 mm at the edges.
+
+| | Ball of 30 | 36 | 48 | 90 |
+|---|---|---|---|---|
+| Knocked with 1 N on every unit, let go: edges / corners | 0.58 / 0.79 mm | 0.63 / 1.12 | 0.62 / 1.41 | 0.68 / 1.40 |
+| **Sits true?** | **no** | **no** | **no** | **no** |
+| One unit pushed with 5 N, let go: worst edges | 0.81 mm | 0.92 | 0.82 | 0.96 |
+| the same, worst corners | 1.31 mm | 3.15 | 2.43 | 3.54 |
+| while pushed, worst corners | 6.6 mm | 9.5 | 12.0 | 21.9 |
+| Pushes tried | pull, push, twist | pull, push, slide, twist | push, twist | push, twist |
+| Last unit into the loose model, cupped: on a hook | 8 N | 8 N | 9 N | **42 N** |
+| edges / corners afterwards | 0.51 / 0.76 mm | 0.51 / 1.09 | 0.63 / 1.49 | **4.82 / 3.84** |
+| **Last unit home?** | **no**, all sides click | **no**, all sides click | **no**, all sides click | **no**, forced |
+
+Nothing came apart when pushed. The edges come back within the limit, the corners stay further out than those of the ball of 30, which works in print.
+The last unit of the 90 failed because the hand went on twisting: the two held sides only clicked 6.5 degrees past home. To be repeated with a hand that stops when it gets stiff.
+
+The separate checker (`modcheck.py`) didn't know these models until 2026-12-30, so the tables above rested on the simulator alone. It now agrees with every single
+join (11 of 11: edges at most 0.40 mm, corners 0.30 mm), turns down the two that failed, and notices all six spoilt copies. Whole model of 48: turned down, sits (as above) and
+wobble 1.75 mm (limit 1.5). Edges and corners of the other whole models are from its measuring part; its full run on them isn't finished. For three units alone it can't
+say much: their free wings swing.
+
+Not done: a whole model of 120; the 36 with lines 0.08 mm thinner.
